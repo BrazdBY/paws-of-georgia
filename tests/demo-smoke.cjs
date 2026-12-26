@@ -384,6 +384,13 @@ run('resetDemo();PawsAuth.signOut()');
     nodes.get('#dog-detail-content').innerHTML,
     /aria-pressed="false" data-dog-view="supporters"/,
   );
+  // Switching the timeline view redraws the tabs, so the focus returns to the chosen one.
+  const viewTab = element();
+  nodes.set('[data-dog-view="supporters"]', viewTab);
+  const chosen = { dataset: { dogView: 'supporters' } };
+  fire('click', { target: { closest: s => (s === 'button' ? chosen : null) } });
+  assert.equal(new URL(location.href).search, '?view=supporters');
+  assert.equal(focused, viewTab);
   for (const lang of ['ka', 'ru']) {
     const text = fs.readFileSync(path.join(root, 'assets', 'lang-' + lang + '.js'), 'utf8');
     for (const key of ['Skip to content', 'Filter contributions', 'Filter Hall of Fame', 'Timeline view'])

@@ -1018,6 +1018,8 @@ document.addEventListener('click', e => {
     navigate('/dogs/' + openedDog + (d.dogView === 'supporters' ? '?view=supporters' : ''), {
       scroll: false,
     });
+    // The tabs were redrawn with the page; keep the focus on the chosen one.
+    q('[data-dog-view="' + d.dogView + '"]')?.focus({ preventScroll: true });
     return;
   }
   if (d.allocation) {
