@@ -318,6 +318,8 @@ assert.match(nodes.get('#dog-list').innerHTML, /alt="Illustrative mixed-breed do
 assert.match(nodes.get('#dog-list').innerHTML, /2 years · gentle · medium size/);
 assert.match(nodes.get('#dog-list').innerHTML, /Next step: Medical readiness/);
 assert.match(nodes.get('#care-dog').innerHTML, /<option value="luna">Luna<\/option>/);
+// An option written in index.html would stay chosen, instead of the first dog.
+assert.match(html, /<select id="care-dog"><\/select>/);
 run(
   "dogConfig.rex={name:'Rex <b>',photo:'/assets/photos/milo.webp',alt:'Illustrative tan dog',bio:'1 year · calm · small size',needs:{exam:1},baseStage:1};navigate('/dogs')",
 );
