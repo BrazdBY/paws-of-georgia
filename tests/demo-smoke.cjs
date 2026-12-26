@@ -309,6 +309,46 @@ run('resetDemo();PawsAuth.signOut()');
         .includes('does not allow saving data'),
     );
 }
+// Dog cards, dog choices and campaign totals are built from dogConfig and the needs catalog.
+run("resetDemo();navigate('/dogs')");
+assert.equal(run('Object.keys(dogConfig).join()'), 'luna,milo,sunny');
+const cards = () => [...nodes.get('#dog-list').innerHTML.matchAll(/data-dog="([^"]+)"/g)].map(m => m[1]);
+assert.deepEqual(cards(), ['luna', 'milo', 'sunny']);
+assert.match(nodes.get('#dog-list').innerHTML, /alt="Illustrative mixed-breed dog"/);
+assert.match(nodes.get('#dog-list').innerHTML, /2 years · gentle · medium size/);
+assert.match(nodes.get('#dog-list').innerHTML, /Next step: Medical readiness/);
+assert.match(nodes.get('#care-dog').innerHTML, /<option value="luna">Luna<\/option>/);
+run(
+  "dogConfig.rex={name:'Rex <b>',photo:'/assets/photos/milo.webp',alt:'Illustrative tan dog',bio:'1 year · calm · small size',needs:{exam:1},baseStage:1};navigate('/dogs')",
+);
+assert.deepEqual(cards(), ['luna', 'milo', 'sunny', 'rex']);
+assert.match(nodes.get('#dog-list').innerHTML, /<h3>Rex &lt;b&gt;<\/h3>/);
+assert.doesNotMatch(nodes.get('#dog-list').innerHTML, /Rex <b>/);
+assert.match(nodes.get('#care-dog').innerHTML, /<option value="rex">Rex &lt;b&gt;<\/option>/);
+assert.equal(nodes.get('#dog-filter-status').textContent, 'Showing 4 of 4 dogs');
+run("setLanguage('ru')");
+assert.match(nodes.get('#dog-list').innerHTML, /Пройдено этапов: 2 из 5/);
+run("setLanguage('en')");
+run('delete dogConfig.rex');
+run("navigate('/')");
+// Totals: funded units times price in the catalog, plus pledges. The goal is one named value.
+const catalogTotal = run('needs.reduce((t, n) => t + n.done * n.usd, 0)');
+assert.equal(catalogTotal, 1988);
+assert.equal(run('campaignGoal'), 8000);
+assert.equal(nodes.get('#total-raised').textContent, '$1,988');
+assert.equal(nodes.get('#goal-text').textContent, 'of $8,000 example goal');
+assert.equal(nodes.get('#overall-bar').style.width, (1988 / 8000) * 100 + '%');
+assert.equal(Number(nodes.get('#safe-count').textContent), 91);
+assert.equal(Number(nodes.get('#food-count').textContent), 7);
+run("PawsAuth.signIn('donor');add('foster');add('food');confirmPledge()");
+assert.equal(nodes.get('#total-raised').textContent, '$' + (1988 + 11 + 26).toLocaleString('en-US'));
+assert.equal(nodes.get('#overall-bar').style.width, ((1988 + 37) / 8000) * 100 + '%');
+assert.equal(Number(nodes.get('#safe-count').textContent), 92);
+assert.equal(Number(nodes.get('#food-count').textContent), 8);
+run("setLanguage('ka')");
+assert.equal(nodes.get('#goal-text').textContent, 'სანიმუშო მიზანი: $8,000');
+run("setLanguage('en');resetDemo();PawsAuth.signOut()");
+assert.equal(nodes.get('#total-raised').textContent, '$1,988');
 // Values rendered into the page are escaped, so injected markup stays inert text.
 const payload = '<img src=x onerror=alert(1)>';
 run(

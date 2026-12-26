@@ -22,10 +22,10 @@
   <div class="hero-image"><img loading="lazy" src="/assets/photos/hero.webp" alt="Illustrative portrait of a tan dog outdoors"><span class="imagecap">Illustrative stock photo</span></div>
 </section>
 <section data-pages="home" class="impact-panel" aria-label="Example emergency campaign status" hidden>
-  <div><div class="big" id="total-raised">$2,840</div><div class="sub">of $8,000 example goal</div><div class="track"><i id="overall-bar" style="width:35.5%"></i></div></div>
+  <div><div class="big" id="total-raised"></div><div class="sub" id="goal-text"></div><div class="track"><i id="overall-bar" style="width:0"></i></div></div>
   <div class="border"><div class="big">50</div><div class="sub">dogs in the example rescue cohort</div></div>
-  <div class="border"><div class="big" id="safe-count">91</div><div class="sub">foster nights funded</div></div>
-  <div class="border"><div class="big" id="food-count">7</div><div class="sub">bags of food funded</div></div>
+  <div class="border"><div class="big" id="safe-count"></div><div class="sub">foster nights funded</div></div>
+  <div class="border"><div class="big" id="food-count"></div><div class="sub">bags of food funded</div></div>
 </section>
 <div class="workflow-links" data-pages="home" hidden><div><strong>See your support in action</strong><div class="muted">Sign in to follow sponsored dogs or post caregiver updates.</div></div><div class="group"><a class="btn sec" href="/members/impact">My impact →</a><a class="btn sec" href="/members/caregiver">Caregiver workspace →</a></div></div>
 <section class="section route-page" id="needs" data-pages="home give" hidden>
@@ -37,11 +37,7 @@
  <div class="section-head"><div><h2>Meet the dogs</h2><p>See the steps from rescue to a forever home.</p></div><small>Illustrative profiles and stock photographs</small></div>
  <div class="tabs" id="dog-tabs" role="group" aria-label="Filter dogs"><button class="tab active" data-dog-filter="all" aria-pressed="true">All dogs <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="sponsor" aria-pressed="false">Needs a sponsor <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="foster" aria-pressed="false">In foster care <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="future" aria-pressed="false">Future adoption <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="adopted" aria-pressed="false">Adopted <span class="tab-count" translate="no"></span></button></div>
  <p class="subtle" id="dog-filter-status" role="status" translate="no"></p>
- <div class="tiles">
-  <article class="dog" data-dog="luna"><div class="dog-img"><img loading="lazy" src="/assets/photos/luna.webp" alt="Illustrative mixed-breed dog"><div class="dog-pills"><span class="pill">In foster care</span></div></div><div class="dog-body"><h3>Luna</h3><p>2 years · gentle · medium size</p><div class="steps" aria-label="2 of 5 example milestones complete"><span class="step done"></span><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span></div><p class="dog-next">Next step: vet check, chip and passport</p><div class="dog-support"></div><button class="btn sec" data-dog-link="luna">View journey & sponsor →</button></div></article>
-  <article class="dog" data-dog="milo"><div class="dog-img"><img loading="lazy" src="/assets/photos/milo.webp" alt="Illustrative brown and white dog"><div class="dog-pills"><span class="pill">Needs a sponsor</span></div></div><div class="dog-body"><h3>Milo</h3><p>3 years · playful · medium size</p><div class="steps" aria-label="1 of 5 example milestones complete"><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span><span class="step"></span></div><p class="dog-next">Next step: safe foster placement</p><div class="dog-support"></div><button class="btn sec" data-dog-link="milo">View journey & sponsor →</button></div></article>
-  <article class="dog" data-dog="sunny"><div class="dog-img"><img loading="lazy" src="/assets/photos/sunny.webp" alt="Illustrative tan dog"><div class="dog-pills"><span class="pill">Future adoption</span></div></div><div class="dog-body"><h3>Sunny</h3><p>4 years · sociable · medium size</p><div class="steps" aria-label="3 of 5 example milestones complete"><span class="step done"></span><span class="step done"></span><span class="step done"></span><span class="step now"></span><span class="step"></span></div><p class="dog-next">Next step: approved travel preparation</p><div class="dog-support"></div><button class="btn sec" data-dog-link="sunny">View journey & sponsor →</button></div></article>
- </div>
+ <div class="tiles" id="dog-list"></div>
 </section>
 <section class="section route-page" id="dog-detail" data-pages="dog" hidden>
   <a class="back-link" href="/dogs">← All dogs</a>
@@ -78,7 +74,7 @@
  <div class="care-grid">
   <form class="care-card" id="care-form">
    <h3>New update</h3><div class="muted">Choose a dog or a collective need, then add a note or photo.</div>
-   <label for="care-dog">Who is this update for?</label><select id="care-dog"><option value="luna">Luna</option><option value="milo">Milo</option><option value="sunny">Sunny</option><option value="pooled">Collective needs</option></select>
+   <label for="care-dog">Who is this update for?</label><select id="care-dog"><option value="pooled">Collective needs</option></select>
    <label for="care-type">Update type</label><select id="care-type"><option value="photo">Photo / care update</option><option value="milestone">Completed rescue milestone</option><option value="need">New request for help</option><option value="spent">Record purchase / expense evidence</option><option value="verified">Verify funded outcome</option></select>
    <div id="care-milestone-row" hidden><label for="care-milestone">Milestone</label><select id="care-milestone"></select></div>
    <div id="care-allocation-row" hidden><label for="care-allocation">Linked funded item</label><select id="care-allocation"></select><div class="muted" id="care-allocation-hint" style="margin-top:5px"></div></div>

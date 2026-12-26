@@ -187,11 +187,17 @@ function availableUnits(dog, id) {
   return Math.max(0, remaining);
 }
 function renderSummary() {
-  const total = 2840 + sum(pledge);
+  // Everything comes from the needs catalog: funded units times price, plus this visitor's pledges.
+  const total = needs.reduce((t, n) => t + n.done * n.usd, 0) + sum(pledge);
+  const funded = id => {
+    const n = needById(id);
+    return n ? Math.min(n.target, n.done + count(pledge, id)) : 0;
+  };
   q('#total-raised').textContent = fmt(total);
-  q('#overall-bar').style.width = Math.min(100, (total / 8000) * 100) + '%';
-  q('#safe-count').textContent = Math.min(140, 91 + count(pledge, 'foster'));
-  q('#food-count').textContent = Math.min(11, 7 + count(pledge, 'food'));
+  q('#goal-text').textContent = tr('of {goal} example goal', { goal: fmt(campaignGoal) });
+  q('#overall-bar').style.width = Math.min(100, (total / campaignGoal) * 100) + '%';
+  q('#safe-count').textContent = funded('foster');
+  q('#food-count').textContent = funded('food');
   const items = cartRows().reduce((t, r) => t + r.units, 0);
   q('#nav-count').textContent = items;
   q('#fab-total').textContent = fmt(cartSum());
@@ -648,9 +654,6 @@ function renderDogFilters() {
       b.setAttribute('aria-pressed', String(name === active));
       b.querySelector('.tab-count').textContent = dogsMatching(name).length;
     });
-  document.querySelectorAll('.dog[data-dog]').forEach(el => {
-    el.hidden = !shown.includes(el.dataset.dog);
-  });
   q('#dog-filter-status').textContent = shown.length
     ? tr('Showing {count} of {total} dogs', {
         count: shown.length,
@@ -663,45 +666,81 @@ q('#dog-tabs').addEventListener('click', e => {
   if (!name || name === currentDogFilter()) return;
   navigate('/dogs' + (name === 'all' ? '' : '?status=' + name), { scroll: false });
 });
-function renderDogCards() {
-  renderDogFilters();
-  document.querySelectorAll('.dog[data-dog]').forEach(el => {
-    const id = el.dataset.dog,
-      stage = stageOfDog(id),
-      amount = dogSupport(id);
-    el.querySelector('.dog-pills').innerHTML = Object.values(dogFilters)
+// The dog choice in the caregiver form: every dog in dogConfig, then the collective option.
+function renderDogChoices() {
+  const select = q('#care-dog'),
+    chosen = select.value;
+  select.innerHTML =
+    Object.keys(dogConfig)
+      .map(id => '<option value="' + esc(id) + '">' + esc(tr(dogConfig[id].name)) + '</option>')
+      .join('') +
+    '<option value="pooled">' +
+    esc(tr('Collective needs')) +
+    '</option>';
+  if (chosen) select.value = chosen;
+}
+// One card per dog in dogConfig. Dogs outside the chosen filter are hidden.
+function dogCardHtml(id, shown) {
+  const d = dogConfig[id],
+    stage = stageOfDog(id),
+    amount = dogSupport(id);
+  return (
+    '<article class="dog" data-dog="' +
+    esc(id) +
+    '"' +
+    (shown ? '' : ' hidden') +
+    '><div class="dog-img"><img loading="lazy" src="' +
+    esc(d.photo) +
+    '" alt="' +
+    esc(tr(d.alt || 'Illustrative {dog}', { dog: tr(d.name) })) +
+    '"><div class="dog-pills">' +
+    Object.values(dogFilters)
       .filter(f => f.label && f.matches(id))
       .map(f => '<span class="pill">' + esc(tr(f.label)) + '</span>')
-      .join('');
-    const next = el.querySelector('.dog-next'),
-      steps = el.querySelector('.steps'),
-      support = el.querySelector('.dog-support');
-    if (next)
-      next.textContent =
-        stage >= 5
-          ? tr('Journey complete: adopted')
-          : tr('Next step: {step}', { step: tr(milestoneNames[stage]) });
-    if (steps) {
-      steps.innerHTML = milestoneNames
-        .map(
-          (s, i) =>
-            '<span class="step ' +
-            (i < stage ? 'done' : i === stage ? 'now' : '') +
-            '" title="' +
-            esc(tr(s)) +
-            '"></span>',
-        )
-        .join('');
-      steps.setAttribute(
-        'aria-label',
-        tr('{count} of 5 milestones completed', { count: stage }),
-      );
-    }
-    if (support)
-      support.textContent = amount
+      .join('') +
+    '</div></div><div class="dog-body"><h3>' +
+    esc(tr(d.name)) +
+    '</h3><p>' +
+    esc(tr(d.bio)) +
+    '</p><div class="steps" aria-label="' +
+    esc(tr('{count} of 5 milestones completed', { count: stage })) +
+    '">' +
+    milestoneNames
+      .map(
+        (s, i) =>
+          '<span class="step ' +
+          (i < stage ? 'done' : i === stage ? 'now' : '') +
+          '" title="' +
+          esc(tr(s)) +
+          '"></span>',
+      )
+      .join('') +
+    '</div><p class="dog-next">' +
+    esc(
+      stage >= 5
+        ? tr('Journey complete: adopted')
+        : tr('Next step: {step}', { step: tr(milestoneNames[stage]) }),
+    ) +
+    '</p><div class="dog-support">' +
+    esc(
+      amount
         ? tr('{amount} in example support tracked', { amount: fmt(amount) })
-        : tr('Needs support');
-  });
+        : tr('Needs support'),
+    ) +
+    '</div><button class="btn sec" data-dog-link="' +
+    esc(id) +
+    '">' +
+    esc(tr('View journey & sponsor')) +
+    ' →</button></div></article>'
+  );
+}
+function renderDogCards() {
+  renderDogFilters();
+  const shown = dogsMatching(currentDogFilter());
+  q('#dog-list').innerHTML = Object.keys(dogConfig)
+    .map(id => dogCardHtml(id, shown.includes(id)))
+    .join('');
+  renderDogChoices();
 }
 function refreshCare() {
   const id = q('#care-dog').value;

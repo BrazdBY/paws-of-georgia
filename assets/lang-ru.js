@@ -70,8 +70,8 @@ const langRu = {
     'Иллюстративное фото',
   'Example emergency campaign status':
     'Пример состояния срочного сбора',
-  'of $8,000 example goal':
-    'из $8,000 (пример цели)',
+  'of {goal} example goal':
+    'из {goal} (пример цели)',
   'dogs in the example rescue cohort':
     'собак в примере группы спасения',
   'foster nights funded':
@@ -242,20 +242,8 @@ const langRu = {
     'Иллюстративное фото: рыжая собака',
   'Illustrative {dog}':
     'Иллюстративное фото: {dog}',
-  '1 of 5 example milestones complete':
-    'Пройден 1 из 5 примерных этапов',
-  '2 of 5 example milestones complete':
-    'Пройдено 2 из 5 примерных этапов',
-  '3 of 5 example milestones complete':
-    'Пройдено 3 из 5 примерных этапов',
   '{count} of 5 milestones completed':
     'Пройдено этапов: {count} из 5',
-  'Next step: vet check, chip and passport':
-    'Следующий шаг: ветеринар, чип и паспорт',
-  'Next step: safe foster placement':
-    'Следующий шаг: безопасная передержка',
-  'Next step: approved travel preparation':
-    'Следующий шаг: подготовка к поездке',
   'Next step: {step}':
     'Следующий шаг: {step}',
   'Journey complete: adopted':
