@@ -382,6 +382,8 @@ const langRu = {
     'Для этого раздела нужен аккаунт донора. Выберите демо-роль ниже.',
   'This workspace requires a caregiver or coordinator account. Choose a demo role below.':
     'Для этого раздела нужен аккаунт опекуна или координатора. Выберите демо-роль ниже.',
+  'Your browser does not allow saving data, so the demo sign-in cannot work. Allow site storage or free up space, then try again.':
+    'Ваш браузер не разрешает сохранять данные, поэтому демо-вход невозможен. Разрешите сохранение данных для сайта или освободите место и попробуйте снова.',
   'Signed in as {name}.':
     'Вы вошли как {name}.',
   'Open your workspace':

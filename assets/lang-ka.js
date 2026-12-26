@@ -381,6 +381,8 @@ const langKa = {
     'ამ სივრცისთვის საჭიროა დონორის ანგარიში. აირჩიე დემო როლი ქვემოთ.',
   'This workspace requires a caregiver or coordinator account. Choose a demo role below.':
     'ამ სივრცისთვის საჭიროა მზრუნველის ან კოორდინატორის ანგარიში. აირჩიე დემო როლი ქვემოთ.',
+  'Your browser does not allow saving data, so the demo sign-in cannot work. Allow site storage or free up space, then try again.':
+    'თქვენი ბრაუზერი მონაცემების შენახვას არ იძლევა, ამიტომ დემო-შესვლა ვერ მუშაობს. ნება დართეთ საიტს მონაცემების შენახვაზე ან გაათავისუფლეთ ადგილი და სცადეთ ხელახლა.',
   'Signed in as {name}.':
     'შესული ხარ ანგარიშით: {name}.',
   'Open your workspace':

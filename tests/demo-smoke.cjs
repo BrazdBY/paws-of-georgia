@@ -286,6 +286,29 @@ run('confirmPledge()');
 assert.equal(run('records.length'), 7);
 assert.equal(memory.get('pog-cart'), '{}');
 run('resetDemo();PawsAuth.signOut()');
+// When storage refuses the write, sign-in shows a message and does not pretend to succeed.
+{
+  const okSet = ctx.localStorage.setItem;
+  ctx.localStorage.setItem = () => {
+    throw new Error('Storage is blocked');
+  };
+  const box = nodes.get('#signin-error');
+  box.hidden = true;
+  const click = {
+    target: { closest: s => (s === '[data-signin]' ? { dataset: { signin: 'donor' } } : null) },
+  };
+  for (const fn of events.click) fn(click);
+  ctx.localStorage.setItem = okSet;
+  assert.equal(box.hidden, false);
+  assert.match(box.textContent, /does not allow saving data/);
+  assert.equal(run('PawsAuth.current()'), null);
+  for (const lang of ['ka', 'ru'])
+    assert.ok(
+      fs
+        .readFileSync(path.join(root, 'assets', 'lang-' + lang + '.js'), 'utf8')
+        .includes('does not allow saving data'),
+    );
+}
 // Values rendered into the page are escaped, so injected markup stays inert text.
 const payload = '<img src=x onerror=alert(1)>';
 run(

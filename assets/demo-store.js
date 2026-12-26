@@ -40,7 +40,7 @@ const PawsAuth = {
   },
   signIn(role) {
     if (!demoAccounts[role]) return null;
-    PawsStore.write('pog-session', role);
+    if (!PawsStore.write('pog-session', role)) return null;
     return demoAccounts[role];
   },
   signOut() {

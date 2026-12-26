@@ -125,6 +125,7 @@ function renderRoute() {
     else el.removeAttribute('aria-current');
   });
   document.title = tr(route.title) + ' | Paws of Georgia';
+  q('#signin-error').hidden = true;
   if (route.page === 'members') {
     const requested = url.searchParams.get('next'),
       requestedRoute = requested ? routeFor(requested.split('?')[0]) : null;
@@ -203,7 +204,17 @@ document.addEventListener('click', e => {
   if (role) {
     const params = new URLSearchParams(location.search),
       account = PawsAuth.signIn(role.dataset.signin);
-    if (!account) return;
+    if (!account) {
+      if (demoAccounts[role.dataset.signin]) {
+        const box = q('#signin-error');
+        box.textContent = tr(
+          'Your browser does not allow saving data, so the demo sign-in cannot work. Allow site storage or free up space, then try again.',
+        );
+        box.hidden = false;
+      }
+      return;
+    }
+    q('#signin-error').hidden = true;
     const next = nextMemberRoute(params.get('next'), account) || defaultMemberRoute(account);
     navigate(next);
     if (params.get('checkout') === '1' && account.role === 'donor' && cartRows().length) openCart();
