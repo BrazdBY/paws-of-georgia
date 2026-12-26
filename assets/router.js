@@ -92,6 +92,14 @@ function renderMemberBar() {
   q('#impact-view-label').textContent =
     (account?.role === 'donor' ? tr(account.name) + ' · ' : '') + tr('Demo donor account');
 }
+let shownPath = null;
+/* After moving to another page, focus its main heading so screen readers announce it. */
+function focusPageHeading() {
+  const heading = document.querySelector('main [data-pages]:not([hidden]) :is(h1, h2)');
+  if (!heading) return;
+  heading.setAttribute('tabindex', '-1');
+  heading.focus({ preventScroll: true });
+}
 function renderRoute() {
   let url = new URL(location.href),
     route = routeFor(url.pathname);
@@ -178,6 +186,10 @@ function renderRoute() {
         );
     }
   } else refreshCare();
+  // The first load and a re-render of the same page keep the focus where it is.
+  const moved = shownPath !== null && shownPath !== route.path;
+  shownPath = route.path;
+  if (moved) focusPageHeading();
 }
 function refreshDogPage() {
   const route = routeFor(location.pathname);
@@ -200,6 +212,12 @@ function navigate(path, { scroll = true, replace = false } = {}) {
   if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 document.addEventListener('click', e => {
+  if (e.target.closest('.skip-link')) {
+    // Move focus without changing the address, so Back keeps working.
+    e.preventDefault();
+    q('#top').focus();
+    return;
+  }
   const role = e.target.closest('[data-signin]');
   if (role) {
     const params = new URLSearchParams(location.search),

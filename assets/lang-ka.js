@@ -221,6 +221,14 @@ const langKa = {
     '3 წლის · მხიარული · საშუალო ზომის',
   '4 years · sociable · medium size':
     '4 წლის · მეგობრული · საშუალო ზომის',
+  'Skip to content':
+    'შინაარსზე გადასვლა',
+  'Filter contributions':
+    'შენატანების გაფილტვრა',
+  'Filter Hall of Fame':
+    'დიდების დარბაზის გაფილტვრა',
+  'Timeline view':
+    'ქრონოლოგიის ხედი',
   'Filter dogs':
     'ძაღლების გაფილტვრა',
   'Showing {count} of {total} dogs':

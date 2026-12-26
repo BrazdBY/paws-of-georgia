@@ -448,12 +448,18 @@ function renderDogDialog(id, view = 'public') {
     fmt(cartSum()) +
     '</button></div><div class="dog-timeline-label"><h3 style="margin:0">' +
     tr('Timeline') +
-    '</h3><div class="tabs"><button class="tab ' +
+    '</h3><div class="tabs" role="group" aria-label="' +
+    esc(tr('Timeline view')) +
+    '"><button class="tab ' +
     (view === 'public' ? 'active' : '') +
+    '" aria-pressed="' +
+    (view === 'public') +
     '" data-dog-view="public">' +
     tr('Public') +
     '</button><button class="tab ' +
     (view === 'supporters' ? 'active' : '') +
+    '" aria-pressed="' +
+    (view === 'supporters') +
     '" data-dog-view="supporters">' +
     tr('Sponsor view') +
     '</button></div></div><p class="subtle">' +
@@ -993,9 +999,7 @@ q('#impact-tabs').addEventListener('click', e => {
   const btn = e.target.closest('[data-impact-filter]');
   if (!btn) return;
   impactFilter = btn.dataset.impactFilter;
-  q('#impact-tabs')
-    .querySelectorAll('button')
-    .forEach(b => b.classList.toggle('active', b === btn));
+  markActiveTab(q('#impact-tabs'), btn);
   renderImpact();
 });
 document.addEventListener('click', e => {

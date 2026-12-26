@@ -133,22 +133,25 @@ function renderFame() {
     )
     .join('');
 }
+/* Shows the chosen tab visually and to assistive technology. */
+function markActiveTab(group, active) {
+  group.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b === active);
+    b.setAttribute('aria-pressed', String(b === active));
+  });
+}
 q('#need-tabs').addEventListener('click', e => {
   const t = e.target.closest('[data-filter]');
   if (!t) return;
   filter = t.dataset.filter;
-  q('#need-tabs')
-    .querySelectorAll('button')
-    .forEach(b => b.classList.toggle('active', b === t));
+  markActiveTab(q('#need-tabs'), t);
   renderNeeds();
 });
 q('#fame-tabs').addEventListener('click', e => {
   const t = e.target.closest('[data-fame]');
   if (!t) return;
   fameTab = t.dataset.fame;
-  q('#fame-tabs')
-    .querySelectorAll('button')
-    .forEach(b => b.classList.toggle('active', b === t));
+  markActiveTab(q('#fame-tabs'), t);
   renderFame();
 });
 q('#mission-form').addEventListener('submit', e => {
