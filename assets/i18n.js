@@ -54,15 +54,17 @@ function applyLanguage(code) {
   document.querySelector('#language').value = language;
   pageText.forEach(update => update());
 }
-function setLanguage(code) {
+function setLanguage(code, save = true) {
+  const form = routeFor(location.pathname).page === 'caregiver' ? saveCareForm() : null;
   applyLanguage(code);
-  PawsStore.write('pog-language', language);
+  if (save) PawsStore.write('pog-language', language);
   renderNeeds();
   renderSummary();
   renderFame();
   renderReferral();
   setCareStatus('');
   renderRoute();
+  if (form && routeFor(location.pathname).page === 'caregiver') restoreCareForm(form);
 }
 rememberPageText();
 applyLanguage(PawsStore.read('pog-language', 'en'));

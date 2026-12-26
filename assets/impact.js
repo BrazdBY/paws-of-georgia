@@ -1053,10 +1053,49 @@ function renderSavedData() {
   refreshDogPage();
   if (routeFor(location.pathname).page === 'badges') renderBadges();
 }
+/* The caregiver form is rebuilt from the address when the page is drawn again, so a
+   language change would otherwise drop what was typed or selected. */
+const careFields = [
+  'care-dog',
+  'care-type',
+  'care-milestone',
+  'care-allocation',
+  'care-note',
+  'care-expense',
+  'care-reference',
+  'care-request',
+];
+function saveCareForm() {
+  return Object.fromEntries(careFields.map(id => [id, q('#' + id).value]));
+}
+function restoreCareForm(saved) {
+  for (const id of ['care-dog', 'care-type']) q('#' + id).value = saved[id];
+  refreshCare();
+  for (const id of careFields.slice(2)) q('#' + id).value = saved[id];
+  refreshCare();
+}
 // Fires only when another tab saves something.
 window.addEventListener('storage', e => {
-  if (!['pog-impact-v2', 'pog-cart'].includes(e.key)) return;
-  loadSaved();
+  // A null key means all site data was cleared; treat it like a sign-out.
+  const cleared = e.key === null || e.key === undefined;
+  if (!cleared && !['pog-impact-v2', 'pog-cart', 'pog-session', 'pog-language'].includes(e.key))
+    return;
+  if (cleared) {
+    records = copyData(seedRecords);
+    careEvents = copyData(seedEvents);
+    cart = readCart();
+    countPledges();
+  } else if (e.key === 'pog-impact-v2' || e.key === 'pog-cart') loadSaved();
+  const signedOut = !PawsAuth.current();
+  const form =
+    !signedOut && routeFor(location.pathname).page === 'caregiver' ? saveCareForm() : null;
+  if (signedOut) {
+    setCareStatus('');
+    q('#care-form').reset();
+  }
+  if (cleared || e.key === 'pog-language') setLanguage(PawsStore.read('pog-language', 'en'), false);
+  else renderRoute();
+  if (form && routeFor(location.pathname).page === 'caregiver') restoreCareForm(form);
   renderSavedData();
   if (q('#dialog-body').querySelector('[data-action="confirm-pledge"]')) renderCart();
 });

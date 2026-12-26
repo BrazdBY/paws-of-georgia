@@ -83,7 +83,13 @@ const ctx = vm.createContext({
       current = new URL(u, current.origin);
     },
   },
-  window: { scrollTo() {}, addEventListener() {} },
+  window: {
+    scrollTo() {},
+    addEventListener(t, f) {
+      events['window:' + t] ??= [];
+      events['window:' + t].push(f);
+    },
+  },
   localStorage: {
     getItem: k => memory.get(k) ?? null,
     setItem: (k, v) => memory.set(k, v),
@@ -308,6 +314,49 @@ run('resetDemo();PawsAuth.signOut()');
         .readFileSync(path.join(root, 'assets', 'lang-' + lang + '.js'), 'utf8')
         .includes('does not allow saving data'),
     );
+}
+// Role, language and caregiver form text follow changes made in another tab.
+{
+  const fire = key => events['window:storage'].forEach(f => f({ key }));
+  const here = () => location.pathname;
+  run("resetDemo();PawsAuth.signIn('caregiver');navigate('/members/caregiver')");
+  nodes.get('#care-note').value = 'Ate well today';
+  nodes.get('#care-type').value = 'need';
+  nodes.get('#care-request').value = '40';
+  // Language changed in another tab.
+  memory.set('pog-language', '"ka"');
+  fire('pog-language');
+  assert.equal(run('language'), 'ka');
+  assert.equal(here(), '/members/caregiver');
+  assert.equal(nodes.get('#care-note').value, 'Ate well today');
+  assert.equal(nodes.get('#care-type').value, 'need');
+  assert.equal(nodes.get('#care-request').value, '40');
+  // Language changed in this tab.
+  run("setLanguage('ru')");
+  assert.equal(run('language'), 'ru');
+  assert.equal(nodes.get('#care-note').value, 'Ate well today');
+  assert.equal(nodes.get('#care-type').value, 'need');
+  // Role change to one that may not open the page.
+  memory.set('pog-session', '"donor"');
+  fire('pog-session');
+  assert.equal(here(), '/members');
+  assert.equal(new URL(location.href).searchParams.get('next'), '/members/caregiver');
+  // Role change that keeps the page.
+  run("PawsAuth.signIn('caregiver');navigate('/members/caregiver')");
+  memory.set('pog-session', '"coordinator"');
+  fire('pog-session');
+  assert.equal(here(), '/members/caregiver');
+  // Sign-out in another tab.
+  memory.delete('pog-session');
+  fire('pog-session');
+  assert.equal(here(), '/members');
+  // Clearing all site data is handled like a sign-out.
+  run("PawsAuth.signIn('caregiver');navigate('/members/caregiver')");
+  memory.clear();
+  fire(null);
+  assert.equal(here(), '/members');
+  assert.equal(run('language'), 'en');
+  run('resetDemo();PawsAuth.signOut()');
 }
 // Values rendered into the page are escaped, so injected markup stays inert text.
 const payload = '<img src=x onerror=alert(1)>';
