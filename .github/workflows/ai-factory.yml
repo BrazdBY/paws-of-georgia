@@ -1,0 +1,180 @@
+name: AI factory
+
+# Takes the oldest open issue labelled `ai-ready`, lets Claude implement it,
+# runs the demo checks and opens a pull request. Then takes the next one.
+# Guide: docs/ai-factory.md
+
+on:
+  issues:
+    types: [labeled]
+  schedule:
+    - cron: "17 */3 * * *" # Resumes the queue after a usage limit or an outage.
+  workflow_dispatch:
+
+permissions: {}
+
+# One task at a time. Every run reads the queue itself, so a replaced pending run loses nothing.
+concurrency:
+  group: ai-factory
+  cancel-in-progress: false
+
+jobs:
+  work:
+    name: Work on the next issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write # Starts the run for the next issue.
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # Only the repository owner's issues and comments are read: strangers can write
+      # in a public repository, and their text must never reach the agent.
+      - name: Pick the oldest ready issue
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          issue=$(gh issue list --repo "$REPO" --state open --label ai-ready --author "$OWNER" \
+            --limit 200 --json number --jq 'map(.number) | min // empty')
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+          if [ -z "$issue" ]; then echo "The queue is empty."; exit 0; fi
+          gh issue view "$issue" --repo "$REPO" --json title --jq .title > "$RUNNER_TEMP/title"
+          {
+            echo "# Issue #$issue: $(cat "$RUNNER_TEMP/title")"
+            gh issue view "$issue" --repo "$REPO" --json body --jq .body
+            echo "# Owner's comments, oldest first"
+            gh api --paginate "repos/$REPO/issues/$issue/comments?per_page=100" \
+              --jq '.[] | select(.user.login == env.OWNER) | "- " + .body'
+          } > "$RUNNER_TEMP/task.md"
+
+      - name: Check out main
+        if: steps.pick.outputs.issue
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Start or continue the task branch
+        if: steps.pick.outputs.issue
+        env:
+          BRANCH: ai/issue-${{ steps.pick.outputs.issue }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+            git switch -c "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit main || echo "Claude resolves the conflicts."
+          else
+            git switch -c "$BRANCH"
+          fi
+
+      - name: Let Claude do the task
+        id: claude
+        if: steps.pick.outputs.issue
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::Secret CLAUDE_CODE_OAUTH_TOKEN is missing. See docs/ai-factory.md."; exit 1
+          fi
+          npm install --global --silent @anthropic-ai/claude-code@2.1.352
+          {
+            cat <<'PROMPT'
+          Implement the GitHub issue below in this repository. You run unattended: nobody can answer questions.
+
+          - Follow AGENTS.md and CONTRIBUTING.md. Stay strictly within the issue.
+          - Add or update a regression test when behaviour changes. Never weaken a test.
+          - Run these before finishing, and fix what fails: node scripts/check-demo.cjs, node tests/demo-smoke.cjs, node tests/server-smoke.cjs
+          - Do not touch .github/. Do not use git: the workflow commits and opens the pull request.
+          - If files contain merge conflict markers, resolve them.
+          - Existing changes on this branch are your earlier attempt. The owner's latest comments say what to change.
+          - If the issue is unclear, needs an owner decision, or is unsafe to do, change no files and explain what you need, in the language of the issue.
+          - Otherwise finish with a short pull request summary in English: what changed and why, tests added, and any effect on access, donations, data, dependencies or deployment.
+
+          PROMPT
+            cat "$RUNNER_TEMP/task.md"
+          } > "$RUNNER_TEMP/prompt.md"
+
+          code=0
+          timeout 50m claude -p --permission-mode dontAsk --strict-mcp-config --no-session-persistence \
+            --tools "Read,Edit,Write,Glob,Grep,Bash" \
+            --allowedTools "Read,Glob,Grep,Edit(./**),Bash(node scripts/check-demo.cjs),Bash(node tests/demo-smoke.cjs),Bash(node tests/server-smoke.cjs)" \
+            < "$RUNNER_TEMP/prompt.md" > "$RUNNER_TEMP/summary.md" || code=$?
+          cat "$RUNNER_TEMP/summary.md"
+          if [ "$code" = 124 ]; then
+            echo "The task did not fit into 50 minutes. Split it into smaller issues." > "$RUNNER_TEMP/summary.md"
+            echo "blocked=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" != 0 ]; then
+            echo "::error::Claude did not run (usage limit, expired token or outage). The issue stays in the queue."
+            exit 1
+          fi
+
+      # No credentials in this step: it runs code that Claude has just changed.
+      - name: Check the result
+        id: check
+        if: steps.pick.outputs.issue && steps.claude.outputs.blocked != 'true'
+        run: |
+          stop() { echo "$1" > "$RUNNER_TEMP/summary.md"; echo "blocked=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          git add --all
+          if [ ! -f .git/MERGE_HEAD ] && git diff --cached --quiet HEAD; then echo "blocked=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! git diff --cached --quiet main -- .github; then stop "The task needs changes in .github/, which the factory may not make."; fi
+          if git grep --cached -qE '^(<{7}|>{7}) '; then stop "Merge conflicts with main are not resolved."; fi
+          for file in scripts/check-demo.cjs tests/demo-smoke.cjs tests/server-smoke.cjs; do
+            if ! node "$file" > "$RUNNER_TEMP/check.log" 2>&1; then
+              cat "$RUNNER_TEMP/check.log"
+              stop "\`node $file\` fails after the change. Details are in the run log."
+            fi
+          done
+
+      - name: Open or update the pull request
+        id: deliver
+        if: steps.pick.outputs.issue && steps.claude.outputs.blocked != 'true' && steps.check.outputs.blocked != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.pick.outputs.issue }}
+          BRANCH: ai/issue-${{ steps.pick.outputs.issue }}
+        run: |
+          title=$(cat "$RUNNER_TEMP/title")
+          git commit --quiet -m "$title" -m "Refs #$ISSUE" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$BRANCH"
+          {
+            echo "## What changed?"; echo; echo "Closes #$ISSUE"; echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo; echo "## Verification"; echo
+            echo "The three demo checks passed in [this run]($RUN_URL). Not checked in a browser."
+          } > "$RUNNER_TEMP/body.md"
+          pr=$(gh pr list --repo "$REPO" --state open --head "$BRANCH" --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr comment "$pr" --repo "$REPO" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          gh issue edit "$ISSUE" --repo "$REPO" --remove-label ai-ready --remove-label ai-blocked
+
+      - name: Hand the issue back to the owner
+        if: >-
+          !cancelled() && steps.pick.outputs.issue && (steps.claude.outputs.blocked == 'true' ||
+          steps.check.outputs.blocked == 'true' || steps.check.outcome == 'failure' || steps.deliver.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.pick.outputs.issue }}
+          FAILED: ${{ steps.check.outcome == 'failure' || steps.deliver.outcome == 'failure' }}
+        run: |
+          if [ "$FAILED" = true ]; then echo "The factory could not open the pull request." > "$RUNNER_TEMP/summary.md"; fi
+          { cat "$RUNNER_TEMP/summary.md"; echo; echo "[Run log]($RUN_URL). To retry, answer here and add \`ai-ready\` again."; } > "$RUNNER_TEMP/comment.md"
+          gh issue comment "$ISSUE" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"
+          gh issue edit "$ISSUE" --repo "$REPO" --remove-label ai-ready --add-label ai-blocked
+
+      # Skipped when Claude could not run: the schedule retries later.
+      - name: Start the next issue
+        if: "!cancelled() && steps.pick.outputs.issue && steps.claude.outcome == 'success'"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ai-factory.yml --repo "$REPO" --ref main
