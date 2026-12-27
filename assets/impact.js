@@ -351,10 +351,19 @@ function pieceRecord(p, id, now) {
     ledgerIds: [id + ':1'],
   };
 }
+// Bags of the shared food need that days of food have paid for, in full or in part.
+const bagsFromDays = () => PawsLedger.foodFunded(ledger, null) / needById('food').price;
+// Units of a need that are funded, including bags that days of food have covered in full.
+function fundedUnits(n) {
+  const days = n.id === 'food' ? Math.floor(bagsFromDays()) : 0;
+  return Math.min(n.target, n.done + count(pledge, n.id) + days);
+}
 function availableUnits(dog, id) {
   const n = needById(id);
   if (!n) return 0;
   let remaining = n.target - n.done - count(pledge, id) - cartNeedCount(id);
+  // A bag that days of food have started is no longer free to fund as a whole.
+  if (id === 'food') remaining -= Math.ceil(bagsFromDays());
   if (dog !== 'pooled') {
     const target = dogConfig[dog]?.needs[id] || 0;
     remaining = Math.min(remaining, target - dogFunded(dog, id) - count(cart, cartKey(dog, id)));
@@ -370,7 +379,7 @@ function renderSummary() {
     records.filter(r => !r.sample && r.purpose).reduce((t, r) => t + r.amount, 0);
   const funded = id => {
     const n = needById(id);
-    return n ? Math.min(n.target, n.done + count(pledge, id)) : 0;
+    return n ? fundedUnits(n) : 0;
   };
   q('#total-raised').textContent = fmt(total);
   q('#goal-text').textContent = tr('of {goal} example goal', { goal: fmt(campaignGoal) });
@@ -610,6 +619,7 @@ function cartLineHtml(r) {
     '" data-by="' +
     by +
     '"' +
+    (r.kind === 'gift' ? ' class="remove"' : '') +
     (disabled ? ' disabled' : '') +
     '>' +
     text +
@@ -1042,9 +1052,11 @@ function renderImpact() {
             ' · ' +
             (r.purpose === 'general'
               ? tr('The coordinator decides how to use this gift.')
-              : r.purpose
-                ? tr('Any amount, no item chosen')
-                : tr('{n} unit|{n} units', { n: r.units })) +
+              : r.purpose === 'day'
+                ? tr('One day of food') + ' × ' + r.units
+                : r.purpose
+                  ? tr('Any amount, no item chosen')
+                  : tr('{n} unit|{n} units', { n: r.units })) +
             ' · ' +
             (r.sample ? tr('Example history') : tr('Your simulated contribution')) +
             '</div></div><span class="allocation-price">' +

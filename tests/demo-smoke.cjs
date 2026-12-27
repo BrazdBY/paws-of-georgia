@@ -831,13 +831,26 @@ run("setLanguage('en');navigate('/')");
   run("openAllocation(records.at(-1).id)");
   assert.match(nodes.get('#dialog-body').innerHTML, /Held in the general fund/);
   run("setLanguage('ru');navigate('/members/impact')");
-  assert.match(nodes.get('#my-allocations').innerHTML, /Подарок в общий фонд/);
+  assert.match(nodes.get('#my-allocations').innerHTML, /Пожертвование в общий фонд/);
   run("setLanguage('ka');navigate('/members/impact')");
-  assert.match(nodes.get('#my-allocations').innerHTML, /საჩუქარი ზოგად ფონდს/);
+  assert.match(nodes.get('#my-allocations').innerHTML, /შემოწირულობა ზოგად ფონდს/);
   run("setLanguage('en')");
   // The dog's timeline records the gift for that dog only.
   assert.ok(run("careEvents.some(e => e.type === 'allocation' && e.dog === 'luna' && recordById(e.allocation)?.purpose === 'dog')"));
   assert.match(run("eventNote(careEvents.find(e => e.type === 'allocation' && recordById(e.allocation)?.purpose === 'dog'))"), /A gift for Luna/);
+
+  // Days of food for the shared need take bags away from what is left to fund, and a bag they
+  // cover in full counts as funded.
+  run('resetDemo()');
+  const bagsLeft = run("availableUnits('pooled', 'food')");
+  const bagsFunded = run("fundedUnits(needById('food'))");
+  run("cart['day:pooled'] = 1;persist();confirmPledge()");
+  assert.equal(run("availableUnits('pooled', 'food')"), bagsLeft - 1, 'A started bag is not sold twice');
+  assert.equal(run("fundedUnits(needById('food'))"), bagsFunded);
+  run("cart['day:pooled'] = 19;persist();confirmPledge()");
+  assert.equal(run("availableUnits('pooled', 'food')"), bagsLeft - 1);
+  assert.equal(run("fundedUnits(needById('food'))"), bagsFunded + 1);
+  assert.equal(nodes.get('#food-count').textContent, bagsFunded + 1);
 
   // One day of food: 3.50 GEL each, for a dog or for the shared need.
   run('resetDemo()');

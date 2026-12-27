@@ -25,7 +25,7 @@ function renderNeeds() {
   q('#need-list').innerHTML = needs
     .filter(n => filter === 'all' || n.group === filter)
     .map(n => {
-      const done = Math.min(n.target, n.done + count(pledge, n.id)),
+      const done = fundedUnits(n),
         remaining = Math.max(0, n.target - done);
       return (
         '<article class="need"><div class="need-head"><div class="need-icon" aria-hidden="true">' +

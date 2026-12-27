@@ -961,7 +961,7 @@ const langRu = {
   'Give any amount':
     'Пожертвовать любую сумму',
   'Give without choosing a purpose. The coordinator decides how to use this gift.':
-    'Пожертвуйте, не выбирая цель. Как использовать этот подарок, решает координатор.',
+    'Пожертвуйте, не выбирая цель. Как использовать эти средства, решает координатор.',
   'Amounts in USD · GEL shown beside them':
     'Суммы в долларах США · рядом показаны лари',
   'Amount in USD':
@@ -969,11 +969,11 @@ const langRu = {
   '{n} day of food for the shared food need|{n} days of food for the shared food need':
     '{n} день корма для общей потребности в корме|{n} дня корма для общей потребности в корме|{n} дней корма для общей потребности в корме',
   '{n} day of food for {dog}|{n} days of food for {dog}':
-    '{n} день корма для {dog}|{n} дня корма для {dog}|{n} дней корма для {dog}',
+    '{n} день корма: {dog}|{n} дня корма: {dog}|{n} дней корма: {dog}',
   'A gift for {dog}':
-    'Подарок для {dog}',
+    'Пожертвование: {dog}',
   'A gift to the general fund':
-    'Подарок в общий фонд',
+    'Пожертвование в общий фонд',
   'Enter an amount in US dollars.':
     'Введите сумму в долларах США.',
   'The amount must be a number, for example 10.':
@@ -997,35 +997,35 @@ const langRu = {
   'Add one day of food':
     'Добавить один день корма',
   'A gift to the general fund added to your basket':
-    'Подарок в общий фонд добавлен в корзину',
+    'Пожертвование в общий фонд добавлено в корзину',
   'A gift for {dog} added to your basket':
-    'Подарок для {dog} добавлен в корзину',
+    'Пожертвование ({dog}) добавлено в корзину',
   'The basket cannot hold more days of food.':
     'В корзину нельзя добавить больше дней корма.',
   'A day of food for the shared food need added to your basket':
     'День корма для общей потребности добавлен в корзину',
   'A day of food for {dog} added to your basket':
-    'День корма для {dog} добавлен в корзину',
+    'День корма ({dog}) добавлен в корзину',
   'The rest, {amount}, goes to the general fund.':
     'Остаток, {amount}, идёт в общий фонд.',
   'The rest, {amount}, goes to {dog}.':
-    'Остаток, {amount}, идёт для {dog}.',
+    'Остаток, {amount}, достанется той же собаке: {dog}.',
   '{amount} goes to the food need.':
     '{amount} идёт на потребность в корме.',
   'This food need is already covered.':
     'Эта потребность в корме уже покрыта.',
   'The coordinator decides how to use this gift.':
-    'Как использовать этот подарок, решает координатор.',
+    'Как использовать эти средства, решает координатор.',
   'Remove: {need}':
     'Удалить: {need}',
   'Remove':
     'Удалить',
   'Give any amount to {dog}':
-    'Любая сумма для {dog}',
+    'Любая сумма: {dog}',
   'Your gift':
-    'Ваш подарок',
+    'Ваше пожертвование',
   'Held in the general fund. The coordinator decides how to use this gift.':
-    'Хранится в общем фонде. Как использовать этот подарок, решает координатор.',
+    'Хранится в общем фонде. Как использовать эти средства, решает координатор.',
   'Kept for this dog; not yet spent.':
     'Сохранено для этой собаки; пока не потрачено.',
   'Any amount, no item chosen':
