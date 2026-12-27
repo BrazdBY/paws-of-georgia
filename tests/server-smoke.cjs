@@ -32,6 +32,8 @@ async function main() {
       '/assets/router.js',
       '/assets/badges.js',
       '/assets/partners.js',
+      '/assets/my-coupons.js',
+      '/assets/vendor/qrcode.js',
       '/assets/ledger.js',
       '/assets/i18n.js',
       '/assets/lang-ka.js',
