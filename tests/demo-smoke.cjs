@@ -142,6 +142,7 @@ for (const name of [
   'catalog',
   'impact',
   'badges',
+  'partners',
   'router',
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', name + '.js'), 'utf8'), ctx, {
@@ -532,7 +533,55 @@ run("setLanguage('ru')");
 assert.equal(run("tr('More')"), 'Ещё');
 run("setLanguage('en')");
 assert.equal(run("tr('More')"), 'More');
-assert.equal((html.match(/<nav class="navlinks"[^>]*>(.*?)<\/nav>/)[1].match(/<a /g) || []).length, 5);
+assert.equal((html.match(/<nav class="navlinks"[^>]*>(.*?)<\/nav>/)[1].match(/<a /g) || []).length, 6);
+assert.match(html, /<nav class="navlinks"[^>]*>.*<a href="\/partners">Partners<\/a>/);
+// Catalog prices are tetri; the GEL text and (for new items) USD are made from them.
+assert.equal(run('planningRate'), 2.7);
+assert.equal(
+  run("needs.every(n => Number.isInteger(n.price) && n.price > 0 && n.gel === gelLabel(n.price, n.per))"),
+  true,
+);
+assert.equal(
+  run("needs.map(n => n.id + ':' + n.price + ':' + n.usd + ':' + n.gel).slice(0, 6).join()"),
+  'food:7000:26:70 GEL / bag,foster:3000:11:30 GEL / night,exam:4000:15:40 GEL / visit,chip:4500:17:45 GEL / chip,passport:1500:6:15 GEL / passport,neuter:20000:75:200 GEL / procedure',
+);
+for (const id of ['leash', 'deworm', 'flea', 'toy', 'trainer']) {
+  assert.equal(run(`needById('${id}').usd`), Math.round(run(`needById('${id}').price`) / 100 / 2.7), id);
+  assert.equal(run(`needById('${id}').done`), 0, id);
+}
+assert.equal(run("needs.map(n => n.id + ':' + n.kind).join()").includes('trainer:service'), true);
+assert.equal(run("needs.every(n => n.kind === 'product' || n.kind === 'service')"), true);
+// Providers: who provides what, at which agreed price.
+assert.equal(run("partners.map(p => p.id + ':' + p.locations.length).join()"), 'bramblepaw:3,fernhollow:1,quillon:1');
+assert.equal(
+  run("needs.filter(n => n.providers.length).map(n => n.id + '@' + n.providers.map(p => p.partner + '=' + p.price)).join()"),
+  'food@bramblepaw=7000,exam@fernhollow=4000,leash@bramblepaw=2500,deworm@bramblepaw=1800,flea@bramblepaw=3500,toy@bramblepaw=1200,trainer@quillon=6000',
+);
+assert.equal(run("needs.every(n => n.providers.every(p => partners.some(x => x.id === p.partner) && Number.isInteger(p.price)))"), true);
+assert.equal(run("needById('foster').providers.length"), 0);
+// New items are on /give with a filter, and dogs need some of them.
+run("navigate('/give');filter='supplies';renderNeeds()");
+assert.match(nodes.get('#need-list').innerHTML, /A leash/);
+assert.match(nodes.get('#need-list').innerHTML, /A trainer visit/);
+assert.doesNotMatch(nodes.get('#need-list').innerHTML, /A vet check/);
+assert.match(html, /data-filter="supplies"/);
+run("filter='all';renderNeeds()");
+assert.match(nodes.get('#need-list').innerHTML, /Flea and tick treatment/);
+assert.ok(run("Object.values(dogConfig).some(d => d.needs.leash || d.needs.trainer)"));
+// The partners page lists partners, places and items, and explains the coupon in three steps.
+run("navigate('/partners')");
+assert.equal(location.pathname, '/partners');
+const partnerHtml = nodes.get('#partner-list').innerHTML;
+for (const text of ['Bramblepaw Pet Shops', 'Fernhollow Vet Clinic', 'Quillon Dog Training', 'Kutaisi', 'Batumi', 'A leash', 'Product', 'Service', '70 GEL'])
+  assert.ok(partnerHtml.includes(text), text);
+assert.equal((html.match(/<li>/g) || []).length >= 3, true);
+assert.match(html, /id="partners" data-pages="partners"/);
+run("setLanguage('ru')");
+assert.match(nodes.get('#partner-list').innerHTML, /Тбилиси/);
+assert.match(nodes.get('#partner-list').innerHTML, /70 лари/);
+run("setLanguage('ka')");
+assert.match(nodes.get('#partner-list').innerHTML, /თბილისი/);
+run("setLanguage('en');navigate('/')");
 require('./ledger.cjs');
 console.log(
   'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',
