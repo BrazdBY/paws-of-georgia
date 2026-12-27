@@ -202,6 +202,26 @@ assert.match(nodes.get('#dog-detail-content').innerHTML, /Members-only updates/)
 run("add('foster','milo');confirmPledge()");
 assert.equal(run('myRecords().length'), 4);
 assert.equal(run("canSeeSupporter('milo')"), true);
+// A badge counts only money that was really used for the thing it names: a gift that is only
+// received does not earn the foster badge yet; once a coupon paid from it is redeemed, it does.
+assert.equal(run("currentBadges().some(b=>b.id==='foster-milo')"), false);
+assert.ok(run("currentBadges().some(b=>b.id==='supporter')"));
+run(`{
+  const now = Date.now(), donation = ledger.donations.find(x => x.dog === 'milo' && x.item === 'foster');
+  const check = out => { if (!out.ok) throw new Error(out.reason); return out; };
+  let out = check(PawsLedger.createRequest(ledger, { id: 'badge-request', dog: 'milo', item: 'foster', requester: 'demo-caregiver-nino', partnerId: 'bramblepaw', price: donation.amount, now }));
+  out = check(PawsLedger.approveRequest(out.state, { requestId: 'badge-request', actor: 'demo-coordinator-mariam', now }));
+  out = check(PawsLedger.issueCoupon(out.state, { couponId: 'badge-coupon', code: 'BADGETESTCODE2345678', requestId: 'badge-request', partnerId: 'bramblepaw', price: donation.amount, actor: 'demo-coordinator-mariam', now }));
+  savedImpact(records, careEvents, out.state);
+  loadSaved();
+}`);
+assert.equal(run("currentBadges().some(b=>b.id==='foster-milo')"), false, 'Reserved is not used');
+run(`{
+  const out = PawsLedger.redeemCoupon(ledger, { code: 'BADGETESTCODE2345678', partnerId: 'bramblepaw', location: 'bramblepaw-tbilisi', actor: 'partner-test', now: Date.now() });
+  if (!out.ok) throw new Error(out.reason);
+  savedImpact(records, careEvents, out.state);
+  loadSaved();
+}`);
 assert.ok(run("currentBadges().some(b=>b.id==='foster-milo')"));
 run("navigate('/members/caregiver')");
 assert.equal(location.pathname, '/members');
@@ -2102,6 +2122,216 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   run("setLanguage('ru')");
   assert.match(nodes.get('#settle-partners').innerHTML, /Оплачено: /);
   assert.match(nodes.get('#settle-list').innerHTML, /Номер платежа: Transfer 42/);
+  run("setLanguage('en')");
+  run('resetDemo();PawsAuth.signOut()');
+}
+// Where the money went: the donor's path from gift to result, the dog's public page, the
+// transparency totals, and money that comes back.
+{
+  const L = require('../assets/ledger.js');
+  const saved = () => JSON.parse(run('JSON.stringify(ledger)'));
+  const write = state => run(`savedImpact(records, careEvents, ${JSON.stringify(state)}); loadSaved()`);
+  const ok = out => {
+    assert.equal(out.ok, true, 'Expected success, got ' + JSON.stringify(out.reason));
+    return out.state;
+  };
+  const as = role => run(`PawsAuth.signIn('${role}')`);
+  const impact = () => nodes.get('#my-allocations').innerHTML;
+  const dogPage = () => nodes.get('#dog-detail-content').innerHTML;
+  const gel = tetri => run(`gelText(${tetri})`);
+  const PHOTO = 'data:image/jpeg;base64,AAAA';
+  const NINO = 'demo-caregiver-nino';
+  const MARIAM = 'demo-coordinator-mariam';
+  run('resetDemo()');
+  run('PawsAuth.signOut()');
+  // Another donor already gave 10 GEL for Luna's leash, so a 25 GEL leash is paid by two donors.
+  write(
+    ok(L.addDonation(saved(), { id: 'other-gift', dog: 'luna', item: 'leash', amount: 1000, donor: 'other-donor', actor: 'other-donor', now: Date.now() })),
+  );
+  as('donor');
+  run("add('leash','luna');confirmPledge()");
+  assert.equal(run('myRecords().length'), 4, 'The donor gave a leash for Luna');
+  as('caregiver');
+  assert.equal(run("createHelpRequest({ dog: 'luna', offer: 'leash|bramblepaw', reason: 'A leash for Luna' }).ok"), true);
+  as('coordinator');
+  assert.equal(run(`deskApprove(${JSON.stringify(saved().requests[0].id)}).issued`), true);
+  const coupon = saved().coupons[0];
+  assert.deepEqual(coupon.allocations.map(a => a.amount), [1000, 1500]);
+
+  // The donor sees the purpose, the four amounts, the coupon, the partner and the own share.
+  as('donor');
+  run("navigate('/members/impact')");
+  let card = impact().split('<article').find(c => c.includes('Your share')) || '';
+  assert.match(card, /Available<\/span><b>10 GEL<\/b>[\s\S]*Reserved<\/span><b>15 GEL<\/b>[\s\S]*Spent<\/span><b>0 GEL<\/b>[\s\S]*Confirmed<\/span><b>0 GEL<\/b>/);
+  assert.match(card, /allocation-title">[^<]*<\/div><div class="muted">Luna/);
+  assert.match(card, /<strong>[^<]*<\/strong> · <span translate="no">Bramblepaw Pet Shops<\/span> · [^<]*<span class="tag">Coupon issued<\/span>/);
+  assert.match(card, /Your share: 15 GEL of 25 GEL\. Other gifts paid the rest\./);
+  assert.doesNotMatch(card, /other-donor|other-gift|10 GEL<\/b><\/div><\/div><ul/, 'No other donor');
+  assert.ok(!impact().includes(coupon.code), 'No coupon code');
+
+  // Redeemed: spent, not yet confirmed. The volunteer adds the result; nothing is shown early.
+  write(ok(L.redeemCoupon(saved(), { code: coupon.code, partnerId: 'bramblepaw', location: 'bramblepaw-tbilisi', actor: 'clerk', now: Date.now() })));
+  run("navigate('/members/impact')");
+  card = impact().split('<article').find(c => c.includes('Your share')) || '';
+  assert.match(card, /Spent<\/span><b>15 GEL<\/b>[\s\S]*Confirmed<\/span><b>0 GEL<\/b>/);
+  assert.match(card, /<span class="tag">Used<\/span>/);
+  assert.doesNotMatch(card, /<span class="tag">Verified<\/span>/);
+  as('caregiver');
+  run("navigate('/members/coupons')");
+  assert.equal(run(`openCoupon(${JSON.stringify(coupon.id)})`), true);
+  assert.match(nodes.get('#dialog-body').innerHTML, /id="result-photo" type="file" accept="image\/\*"[\s\S]*id="result-note"[\s\S]*data-result-save=/);
+  assert.match(nodes.get('#dialog-body').innerHTML, /<label for="result-photo">/);
+  nodes.set('#result-note', { ...element(), value: '' });
+  nodes.set('#result-photo', { ...element(), files: [] });
+  nodes.set('#result-status', element());
+  run(`saveResult(${JSON.stringify(coupon.id)})`);
+  assert.equal(nodes.get('#result-status').textContent, 'Add a photo or write a note first.');
+  assert.equal(saved().coupons[0].result, undefined);
+  nodes.get('#result-note').value = 'Luna loves it';
+  run(`saveResult(${JSON.stringify(coupon.id)})`);
+  assert.equal(saved().coupons[0].result.note, 'Luna loves it');
+  assert.equal(saved().coupons[0].result.by, NINO);
+  assert.match(nodes.get('#dialog-body').innerHTML, /Waiting for a coordinator to confirm the result\./);
+  write(ok(L.addResult(saved(), { couponId: coupon.id, photo: PHOTO, actor: NINO, now: Date.now() })));
+  // A donor cannot add a result, and only the requester sees the coupon.
+  as('donor');
+  assert.equal(run(`saveResult(${JSON.stringify(coupon.id)}), openCoupon(${JSON.stringify(coupon.id)})`), false);
+  as('coordinator');
+  assert.equal(run(`openCoupon(${JSON.stringify(coupon.id)})`), false, 'Not the coordinator\u2019s own coupon');
+
+  // The dog's page, signed out: the item and the day, but no price, code, names or note.
+  run('PawsAuth.signOut()');
+  run("navigate('/dogs/luna')");
+  let page = dogPage();
+  assert.match(page, /Received: [^<]*<\/span><span class="tag">Received<\/span>/);
+  assert.match(page, /Waiting for a coordinator to confirm the result\./);
+  assert.doesNotMatch(page, /data:image\/jpeg/, 'The photo waits for the confirmation');
+  const secrets = [coupon.code, coupon.code.slice(0, 8), 'Nino', 'Mariam', 'Alex', 'other-donor', 'Bramblepaw', 'Luna loves it', 'demo-', 'clerk'];
+  for (const secret of secrets) assert.ok(!page.includes(secret), 'The public page shows ' + secret);
+  assert.ok(!page.includes(gel(2500)), 'No price');
+
+  // A coordinator other than the requester confirms; the requester cannot.
+  as('coordinator');
+  run("navigate('/members/coordinator')");
+  const waiting = nodes.get('#desk-results').innerHTML;
+  assert.match(waiting, /Luna loves it/);
+  assert.match(waiting, /data-desk="confirm"/);
+  assert.match(waiting, /alt="Photo of the result"/);
+  assert.doesNotMatch(waiting, / disabled/);
+  // The coordinator's own request: its button is off, and the ledger refuses anyway.
+  let s = saved();
+  s = ok(L.addDonation(s, { id: 'own-gift', dog: 'luna', item: 'deworm', amount: 1800, donor: 'other-donor', actor: 'other-donor', now: Date.now() }));
+  s = ok(L.createRequest(s, { id: 'own-request', dog: 'luna', item: 'deworm', requester: MARIAM, partnerId: 'bramblepaw', price: 1800, now: Date.now() }));
+  s = ok(L.approveRequest(s, { requestId: 'own-request', actor: NINO, now: Date.now() }));
+  s = ok(L.issueCoupon(s, { couponId: 'own-coupon', code: 'OWNCODE2345678ABCDE', requestId: 'own-request', partnerId: 'bramblepaw', price: 1800, actor: NINO, now: Date.now() }));
+  s = ok(L.redeemCoupon(s, { code: 'OWNCODE2345678ABCDE', partnerId: 'bramblepaw', location: 'bramblepaw-tbilisi', actor: 'clerk', now: Date.now() }));
+  s = ok(L.addResult(s, { couponId: 'own-coupon', note: 'Mine', actor: MARIAM, now: Date.now() }));
+  write(s);
+  run("navigate('/members/coordinator')");
+  const own = nodes.get('#desk-results').innerHTML.split('<article').find(c => c.includes('own-coupon')) || '';
+  assert.match(own, /data-desk="confirm" data-id="own-coupon"[^>]* disabled/);
+  assert.match(own, /You cannot confirm the result of your own request\./);
+  assert.equal(run("runDeskAction('confirm', 'own-coupon', '').reason"), 'own_result');
+  assert.equal(saved().coupons.find(c => c.id === 'own-coupon').verifiedAt, undefined);
+  assert.match(nodes.get('#desk-status').textContent, /You cannot confirm the result of your own request\./);
+  assert.equal(run(`runDeskAction('confirm', ${JSON.stringify(coupon.id)}, '').ok`), true);
+  assert.equal(saved().coupons[0].verifiedBy, MARIAM);
+  assert.match(nodes.get('#desk-status').textContent, /Result confirmed\./);
+  assert.doesNotMatch(nodes.get('#desk-results').innerHTML, /Luna loves it/);
+  assert.equal(run(`runDeskAction('confirm', ${JSON.stringify(coupon.id)}, '').reason`), 'already_verified');
+
+  // The donor now sees Verified, the confirmed amount, the volunteer's note and photo.
+  as('donor');
+  run("navigate('/members/impact')");
+  card = impact().split('<article').find(c => c.includes('Your share')) || '';
+  assert.match(card, /<span class="tag">Verified<\/span>/);
+  assert.match(card, /Confirmed<\/span><b>15 GEL<\/b>/);
+  assert.match(card, /Note from the volunteer: Luna loves it/);
+  // The short status agrees with the amounts, and only new gifts lose the older expense form.
+  // This gift used 15 of its 25 GEL, so it is spent in part.
+  const leash = run("JSON.stringify(myRecords().find(r => r.need === 'leash'))");
+  assert.equal(JSON.parse(leash).stage, 1);
+  assert.equal(JSON.parse(leash).spentAmount, Math.round((100 * JSON.parse(leash).amount * 15) / 25) / 100);
+  run("openAllocation(myRecords().find(r => r.need === 'leash').id)");
+  assert.match(nodes.get('#dialog-body').innerHTML, /class="trail"/);
+  assert.doesNotMatch(nodes.get('#dialog-body').innerHTML, /data-care-record|not yet spent/);
+  assert.match(card, /<img class="receipt-photo"[^>]*src="data:image\/jpeg;base64,AAAA"[^>]*alt="Photo of the result"/);
+  // The public page now shows Verified and the photo, still without private data.
+  run('PawsAuth.signOut()');
+  run("navigate('/dogs/luna')");
+  page = dogPage();
+  assert.match(page, /<span class="tag">Verified<\/span>/);
+  assert.match(page, /A coordinator confirmed the result\./);
+  assert.match(page, /src="data:image\/jpeg;base64,AAAA"/);
+  for (const secret of secrets) assert.ok(!page.includes(secret), 'The public page shows ' + secret);
+  // Nobody else's dog is touched.
+  run("navigate('/dogs/milo')");
+  assert.doesNotMatch(dogPage(), /Received: /);
+
+  // Badges count only money that was used: a unit that was paid in part is not counted yet, a
+  // day of food counts per whole day spent, and the examples keep their stored status.
+  const used = (record, donations) => run(`usedUnits(${JSON.stringify(record)}, { donations: ${JSON.stringify(donations)} })`);
+  const part = (id, amount, spent) => ({ id, amount, spent, bSpent: 0 });
+  as('donor');
+  assert.equal(run('usedUnits(myRecords().at(-1), ledger)'), 0, 'Only 15 of 25 GEL were used');
+  assert.equal(used({ ledgerIds: ['a', 'b'], units: 2 }, [part('a', 100, 100), part('b', 100, 50)]), 1);
+  assert.equal(used({ ledgerIds: ['a'], units: 5, purpose: 'day' }, [part('a', 1750, 700)]), 2);
+  assert.equal(used({ ledgerIds: ['a'], units: 1, purpose: 'day' }, [part('a', 350, 350)]), 1);
+  assert.equal(used({ ledgerIds: ['a'], units: 2 }, []), 0, 'A missing donation counts for nothing');
+  assert.equal(used({ units: 3 }, []), 3, 'Examples and older gifts keep their status');
+
+  // The totals of the transparency page are those of the ledger.
+  run('PawsAuth.signOut()');
+  run("navigate('/transparency')");
+  const totals = L.totals(saved());
+  const totalsHtml = nodes.get('#transparency-totals').innerHTML;
+  for (const [label, value] of [
+    ['Received', totals.received],
+    ['Reserved', totals.reserved],
+    ['Spent', totals.spent],
+    ['Owed to partners', totals.owed],
+  ])
+    assert.ok(totalsHtml.includes('<span class="trail-label">' + label + '</span><b>' + gel(value) + '</b>'), label + ' ' + gel(value));
+  assert.equal(totals.owed, 2500 + 1800, 'Both redeemed coupons are owed');
+  assert.equal(totals.received, totals.available + totals.reserved + totals.spent);
+  assert.doesNotMatch(totalsHtml, /Alex|Nino|other-donor|demo-/, 'Only totals');
+
+  // Expired or cancelled: the money is available again, and the donor is told it was not lost.
+  as('donor');
+  assert.ok(!run("addGift('luna', 20)"), 'No error');
+  run('confirmPledge()');
+  as('caregiver');
+  run("createHelpRequest({ dog: 'luna', offer: 'toy|bramblepaw', reason: 'A toy' })");
+  as('coordinator');
+  const second = saved().requests.find(r => r.reason === 'A toy');
+  assert.equal(run(`deskApprove(${JSON.stringify(second.id)}).issued`), true);
+  const secondCoupon = saved().coupons.find(c => c.requestId === second.id);
+  s = saved();
+  s.coupons.find(c => c.id === secondCoupon.id).expiresAt = 1;
+  write(s);
+  as('donor');
+  run("navigate('/members/impact')");
+  assert.match(impact(), /<span class="tag">Expired<\/span>/);
+  assert.match(impact(), /This money is available again\. It was not lost\./);
+  assert.equal(saved().coupons.find(c => c.id === secondCoupon.id).status, 'issued', 'The page does not change data');
+  as('coordinator');
+  assert.equal(run(`deskCancel(${JSON.stringify(secondCoupon.id)}, 'No longer needed').ok`), true);
+  as('donor');
+  run("navigate('/members/impact')");
+  assert.match(impact(), /<span class="tag">Cancelled<\/span>/);
+  assert.match(impact(), /This money is available again\. It was not lost\./);
+  assert.equal(saved().donations.filter(d => d.donor === 'demo-donor-alex').reduce((t, d) => t + d.reserved, 0), 0);
+  // The languages.
+  run("setLanguage('ru')");
+  assert.match(impact(), /Доступно[\s\S]*Зарезервировано[\s\S]*Потрачено[\s\S]*Подтверждено/);
+  assert.match(impact(), /Эти деньги снова доступны\. Они не потеряны\./);
+  run("setLanguage('ka')");
+  assert.match(impact(), /ეს თანხა ისევ ხელმისაწვდომია\. ის არ დაკარგულა\./);
+  run('PawsAuth.signOut()');
+  run("navigate('/transparency')");
+  assert.match(nodes.get('#transparency-totals').innerHTML, /ვალი/);
+  run("setLanguage('ru')");
+  assert.match(nodes.get('#transparency-totals').innerHTML, /Долг перед партнёрами/);
   run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }

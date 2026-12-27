@@ -32,14 +32,14 @@ const isLedgerBacked = r => Array.isArray(r.ledgerIds);
 function withLedgerStatus(r) {
   if (!isLedgerBacked(r)) return r;
   const { stage, spentAmount, ...rest } = r;
-  const found = r.ledgerIds.map(id => ledger.donations.find(d => d.id === id));
-  const isSpent = d => d && d.spent >= d.amount;
-  const spentUnits = found.filter(isSpent).length;
-  const all = found.length > 0 && spentUnits === found.length;
+  // Spent money includes what was used through the site budget; confirmed money is the part
+  // whose result a coordinator has confirmed. The amount in dollars follows the same share.
+  const t = PawsLedger.giftTrail(ledger, { donationIds: r.ledgerIds, now: Date.now() });
+  const all = part => t.amount > 0 && part >= t.amount;
   return {
     ...rest,
-    stage: all ? 2 : 1,
-    spentAmount: Math.round((r.amount * spentUnits) / Math.max(1, found.length)),
+    stage: all(t.confirmed) ? 3 : all(t.spent) ? 2 : 1,
+    spentAmount: t.amount ? Math.round((100 * r.amount * t.spent) / t.amount) / 100 : 0,
   };
 }
 let records = copyData(seedRecords),
@@ -192,6 +192,114 @@ function eventHtml(e) {
     photosHtml(e.photos) +
     '</article>'
   );
+}
+// Items the dog has received, as timeline entries for everyone. They show the item, the day and
+// whether a coordinator confirmed the result: never a price, a code, a partner or a name.
+function receivedHtml(u) {
+  return (
+    '<article class="event"><div class="event-title"><span>' +
+    esc(tr('Received: {item}', { item: needLabel(u.item) })) +
+    '</span><span class="tag">' +
+    esc(u.verified ? tr('Verified') : tr('Received')) +
+    '</span></div><div class="event-meta">' +
+    esc(dateText(u.at)) +
+    '</div><p>' +
+    esc(
+      u.verified
+        ? tr('A coordinator confirmed the result.')
+        : u.recorded
+          ? tr('Paid by the coordinator')
+          : tr('Waiting for a coordinator to confirm the result.'),
+    ) +
+    '</p>' +
+    photosHtml(u.photo ? [u.photo] : []) +
+    '</article>'
+  );
+}
+// The care updates and the received items of a dog, newest first.
+function timelineItems(id, view) {
+  return [
+    ...entriesFor(id, view).map(e => ({ at: new Date(e.at).valueOf() || 0, html: eventHtml(e) })),
+    ...PawsLedger.receivedItems(ledger, id).map(u => ({ at: u.at, html: receivedHtml(u) })),
+  ].sort((a, b) => b.at - a.at);
+}
+// The path of one gift: how much is available, reserved, spent and confirmed, and every
+// coupon or expense it paid for. Only this donor's own gift is shown, never other donors.
+const trailStates = {
+  issued: msg('Coupon issued'),
+  redeemed: msg('Used'),
+  expired: msg('Expired'),
+  cancelled: msg('Cancelled'),
+  reserved: msg('Reserved for an expense'),
+  recorded: msg('Expense recorded'),
+};
+function trailUseHtml(u) {
+  const state = u.verified ? tr('Verified') : tr(trailStates[u.status] || u.status);
+  const back = ['expired', 'cancelled'].includes(u.status);
+  return (
+    '<li><strong>' +
+    esc(needLabel(u.item)) +
+    '</strong> · <span' +
+    (u.kind === 'coupon' ? ' translate="no"' : '') +
+    '>' +
+    esc(u.kind === 'coupon' ? partnerName(u.partnerId) : tr('Paid by the coordinator')) +
+    '</span>' +
+    (u.at ? ' · ' + esc(dateText(u.at)) : '') +
+    ' <span class="tag">' +
+    esc(state) +
+    '</span><br>' +
+    esc(
+      u.share < u.total
+        ? tr('Your share: {share} of {total}. Other gifts paid the rest.', {
+            share: gelText(u.share),
+            total: gelText(u.total),
+          })
+        : tr('Your share: {share}.', { share: gelText(u.share) }),
+    ) +
+    (back ? '<br><b>' + esc(tr('This money is available again. It was not lost.')) + '</b>' : '') +
+    (u.result?.note ? '<br>' + esc(tr('Note from the volunteer: {note}', { note: u.result.note })) : '') +
+    (u.result?.photo && safePhoto(u.result.photo)
+      ? '<br><img class="receipt-photo" loading="lazy" src="' +
+        esc(u.result.photo) +
+        '" alt="' +
+        esc(tr('Photo of the result')) +
+        '">'
+      : '') +
+    '</li>'
+  );
+}
+function trailHtml(r) {
+  const t = PawsLedger.giftTrail(ledger, { donationIds: r.ledgerIds, now: Date.now() });
+  const cell = (label, tetri) =>
+    '<div><span class="trail-label">' + esc(label) + '</span><b>' + esc(gelText(tetri)) + '</b></div>';
+  return (
+    '<div class="trail"><div class="trail-grid">' +
+    cell(tr('Available'), t.available) +
+    cell(tr('Reserved'), t.reserved) +
+    cell(tr('Spent'), t.spent) +
+    cell(tr('Confirmed'), t.confirmed) +
+    '</div>' +
+    (t.uses.length
+      ? '<ul class="trail-uses">' + t.uses.map(trailUseHtml).join('') + '</ul>'
+      : '<p class="muted">' + esc(tr('Not used yet. The money is waiting for a request.')) + '</p>') +
+    '</div>'
+  );
+}
+// The money of the whole demo, from the ledger, for the transparency page.
+function renderTransparency() {
+  loadSaved();
+  const t = PawsLedger.totals(ledger);
+  const row = (label, tetri) =>
+    '<div class="trail-total"><span class="trail-label">' +
+    esc(label) +
+    '</span><b>' +
+    esc(gelText(tetri)) +
+    '</b></div>';
+  q('#transparency-totals').innerHTML =
+    row(tr('Received'), t.received) +
+    row(tr('Reserved'), t.reserved) +
+    row(tr('Spent'), t.spent) +
+    row(tr('Owed to partners'), t.owed);
 }
 function stageOfDog(id) {
   const d = dogConfig[id];
@@ -854,7 +962,7 @@ function renderDogDialog(id, view = 'public') {
   openedDog = id;
   dogView = view;
   const step = stageOfDog(id),
-    events = entriesFor(id, view),
+    events = timelineItems(id, view),
     locked = view === 'supporters' && !canSeeSupporter(id);
   const heads = Object.entries(d.needs)
     .map(([need, target]) => {
@@ -958,7 +1066,7 @@ function renderDogDialog(id, view = 'public') {
         '</a>.</div>'
       : '') +
     '<div class="timeline">' +
-    (events.length ? events.map(eventHtml).join('') : '<p>' + tr('No updates yet.') + '</p>') +
+    (events.length ? events.map(e => e.html).join('') : '<p>' + tr('No updates yet.') + '</p>') +
     '</div><div class="notice">' +
     tr('All profiles and activity are illustrative. This is not an actual adoption listing.') +
     '</div><button class="btn sec" data-care-dog="' +
@@ -992,7 +1100,8 @@ function openAllocation(id) {
     '<div class="receipt-box"><b>' +
     esc(stageName(r)) +
     '</b><br>' +
-    ([
+    // A gift that is used in part is explained by its list below.
+    (r.stage === 1 && spentOf(r) > 0 ? '' : [
       tr('Donation recorded.'),
       r.purpose === 'general'
         ? tr('Held in the general fund. The coordinator decides how to use this gift.')
@@ -1010,7 +1119,9 @@ function openAllocation(id) {
     '</div><h3 style="margin:0 0 12px">' +
     tr('Linked updates and evidence') +
     '</h3>' +
-    (evidence.length
+    (isLedgerBacked(r)
+      ? trailHtml(r)
+      : evidence.length
       ? '<div class="timeline">' + evidence.map(eventHtml).join('') + '</div>'
       : '<p>' + tr('No expense evidence yet. The money is allocated, not yet spent.') + '</p>') +
     (dogConfig[r.dog]
@@ -1020,11 +1131,14 @@ function openAllocation(id) {
         esc(tr('View {dog}’s full journey', { dog: dogLabel(r.dog) })) +
         '</button>'
       : '') +
-    '<button class="btn sec" style="margin-top:8px" data-care-record="' +
-    esc(r.id) +
-    '">' +
-    tr('Try recording the next step') +
-    ' →</button>';
+    // New gifts are spent on the coordinator desk, not with the older expense form.
+    (isLedgerBacked(r)
+      ? ''
+      : '<button class="btn sec" style="margin-top:8px" data-care-record="' +
+        esc(r.id) +
+        '">' +
+        tr('Try recording the next step') +
+        ' →</button>');
   panelOpen(true);
 }
 function renderImpact() {
@@ -1072,7 +1186,9 @@ function renderImpact() {
             esc(r.id) +
             '">' +
             (r.stage >= 2 ? tr('View evidence') : tr('Track allocation')) +
-            ' →</button></div></article>'
+            ' →</button></div>' +
+            (isLedgerBacked(r) ? trailHtml(r) : '') +
+            '</article>'
           );
         })
         .join('')

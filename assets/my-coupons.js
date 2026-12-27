@@ -153,6 +153,95 @@ function renderMyCoupons() {
     : '<p class="muted">' + esc(tr('You have no coupons yet.')) + '</p>';
 }
 
+/* ---- What was received ---- */
+
+// After the partner has redeemed a coupon, the volunteer adds a photo and a note. A coordinator
+// other than the volunteer then confirms it, and the donors see "Verified".
+function resultHtml(c) {
+  const verified = Boolean(c.verifiedAt),
+    result = c.result;
+  const shown = result
+    ? (result.note ? '<p>' + esc(tr('Your note: {note}', { note: result.note })) + '</p>' : '') +
+      (result.photo && safePhoto(result.photo)
+        ? '<img class="receipt-photo" src="' + esc(result.photo) + '" alt="' + esc(tr('Photo of the result')) + '">'
+        : '')
+    : '';
+  if (verified)
+    return (
+      '<h3>' +
+      esc(tr('What you received')) +
+      '</h3><p class="notice" role="status">' +
+      esc(tr('Verified. A coordinator confirmed the result.')) +
+      '</p>' +
+      shown
+    );
+  return (
+    '<h3>' +
+    esc(tr('What you received')) +
+    '</h3>' +
+    (result
+      ? '<p class="notice" role="status">' + esc(tr('Waiting for a coordinator to confirm the result.')) + '</p>'
+      : '<p class="muted">' + esc(tr('Add a photo and a note, so that a coordinator can confirm that the dog received it.')) + '</p>') +
+    shown +
+    '<label for="result-photo">' +
+    esc(tr('Photo (optional)')) +
+    '</label><input id="result-photo" type="file" accept="image/*"><label for="result-note">' +
+    esc(tr('Note')) +
+    '</label><textarea id="result-note" maxlength="500" rows="3">' +
+    esc(result?.note || '') +
+    '</textarea><div class="form-status" id="result-status" role="status" aria-live="polite"></div>' +
+    '<div class="action-pair"><button class="btn small" type="button" data-result-save="' +
+    esc(c.id) +
+    '">' +
+    esc(tr('Save result')) +
+    '</button></div>'
+  );
+}
+const resultErrors = {
+  not_allowed: msg('Sign in as a caregiver or coordinator to do this.'),
+  not_requester: msg('Only the person who asked for this item can add its result.'),
+  already_verified: msg('A coordinator has already confirmed this result.'),
+  wrong_status: msg('This was changed in another tab or window. The page now shows how it is.'),
+  not_found: msg('This was changed in another tab or window. The page now shows how it is.'),
+  invalid_reason: msg('The note is too long. Use at most 500 characters.'),
+  invalid_photo: msg('The photo could not be used. Choose another one.'),
+  empty_result: msg('Add a photo or write a note first.'),
+  storage: msg('Unable to save demo data on this device. Try resetting the demo.'),
+};
+// Saves the photo and note on the latest saved data. The photo is made small first.
+async function saveResult(couponId) {
+  const status = q('#result-status');
+  const show = (text, error) => {
+    status.textContent = text;
+    status.classList.toggle('error', error);
+  };
+  let photo = null;
+  const file = q('#result-photo')?.files?.[0];
+  if (file) {
+    try {
+      photo = await photoToJpeg(file);
+    } catch {
+      return show(tr(resultErrors.invalid_photo), true);
+    }
+  }
+  const note = q('#result-note').value;
+  const out = commitLedger(['caregiver', 'coordinator'], (state, actor, now) =>
+    PawsLedger.addResult(state, { couponId, photo, note, actor, now }),
+  );
+  if (!out.ok) {
+    loadSaved();
+    return show(tr(resultErrors[out.reason] || msg('This could not be done.')), true);
+  }
+  renderMyCoupons();
+  openCoupon(couponId);
+  const done = q('#result-status');
+  if (done) done.textContent = tr('Saved. A coordinator will confirm it.');
+}
+document.addEventListener('click', e => {
+  const button = e.target?.closest?.('[data-result-save]');
+  if (button) saveResult(button.dataset.resultSave);
+});
+
 /* ---- One coupon ---- */
 
 function openCoupon(id) {
@@ -185,8 +274,9 @@ function openCoupon(id) {
   } else {
     body =
       '<p class="notice" role="status">' +
-      esc(couponOutcome(c) + ' ' + tr('It has no QR code.')) +
-      '</p>';
+      esc(couponOutcome(c).replace(/\.?$/, '. ') + tr('It has no QR code.')) +
+      '</p>' +
+      (state === 'redeemed' ? resultHtml(c) : '');
   }
   q('#dialog-body').innerHTML =
     '<h2 id="dialog-title">' +

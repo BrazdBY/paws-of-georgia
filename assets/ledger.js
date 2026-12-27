@@ -503,9 +503,57 @@
       c.redeemedAt = null;
       c.redeemedLocation = null;
       delete c.redeemedBy;
+      // What was reported about the redemption goes with it.
+      delete c.result;
+      delete c.verifiedAt;
+      delete c.verifiedBy;
       return {
         entry: { action: 'redemption_undone', amount: c.price, ref: c.id, detail: { reason: why } },
       };
+    });
+  }
+
+  const isJpeg = p =>
+    typeof p === 'string' && p.startsWith('data:image/jpeg;base64,') && p.length <= MAX_PHOTO;
+  const wasRedeemed = c => c.status === 'redeemed' || c.status === 'paid';
+
+  // After a redemption the person who asked for the item adds what they received: a photo
+  // (a JPEG data URL, already made small by the caller), a note, or both. It can be replaced
+  // until the coordinator has confirmed it; a photo or note that is not given (null) keeps the
+  // one sent before.
+  function addResult(state, { couponId, photo = null, note = null, actor, now }) {
+    return operate(state, actor, now, s => {
+      const c = couponOf(s, couponId);
+      if (!c) return fail('not_found');
+      const r = requestOf(s, c.requestId);
+      if (!r || r.requester !== actor) return fail('not_requester');
+      if (!wasRedeemed(c)) return fail('wrong_status', { status: c.status });
+      if (c.verifiedAt) return fail('already_verified');
+      if (photo !== null && !isJpeg(photo)) return fail('invalid_photo');
+      const text = note === null ? null : cleanReason(note);
+      if (note !== null && String(note).trim() !== '' && text === null) return fail('invalid_reason');
+      // What is not given is kept; an empty note ('') clears the note.
+      const keptPhoto = photo ?? c.result?.photo ?? null;
+      const keptNote = note === null ? (c.result?.note ?? null) : text;
+      if (keptPhoto === null && keptNote === null) return fail('empty_result');
+      c.result = { photo: keptPhoto, note: keptNote, at: now, by: actor };
+      return { entry: { action: 'result_added', ref: c.id } };
+    });
+  }
+
+  // A coordinator confirms the result. The person who asked for the item cannot.
+  function confirmResult(state, { couponId, actor, now }) {
+    return operate(state, actor, now, s => {
+      const c = couponOf(s, couponId);
+      if (!c) return fail('not_found');
+      const r = requestOf(s, c.requestId);
+      if (r && r.requester === actor) return fail('own_result');
+      if (!wasRedeemed(c)) return fail('wrong_status', { status: c.status });
+      if (c.verifiedAt) return fail('already_verified');
+      if (!c.result) return fail('no_result');
+      c.verifiedAt = now;
+      c.verifiedBy = actor;
+      return { entry: { action: 'result_confirmed', ref: c.id } };
     });
   }
 
@@ -708,6 +756,104 @@
     });
   }
 
+  // The path of one donor's gift (the ledger donations in `donationIds`), in tetri. `available`
+  // is not yet committed to anything, `reserved` is held for a coupon or an expense, `spent`
+  // was really used (a coupon redeemed, an expense recorded) and `confirmed` is the part of
+  // that for coupons whose result a coordinator has confirmed. A coupon past its date counts
+  // as expired at `now`, so its money is shown as available again.
+  // `uses` lists every coupon and expense the gift paid for (newest first), with the gift's
+  // `share` and the `total` of the item. Only the gift's own share is given; who else paid is
+  // not. The result (note and photo) of a coupon is given only once it is confirmed.
+  function giftTrail(state, { donationIds, now }) {
+    const ids = new Set(donationIds);
+    const gift = state.donations.filter(d => ids.has(d.id));
+    const shareOf = list => (list || []).filter(a => ids.has(a.donationId)).reduce((t, a) => t + a.amount, 0);
+    const uses = [];
+    let lapsed = 0;
+    let confirmed = 0;
+    for (const c of state.coupons) {
+      const share = shareOf(c.allocations);
+      if (!share) continue;
+      const verified = wasRedeemed(c) && Boolean(c.verifiedAt);
+      let status = c.status === 'paid' ? 'redeemed' : c.status;
+      if (status === 'issued' && now >= c.expiresAt) {
+        status = 'expired';
+        lapsed += share;
+      }
+      if (verified) confirmed += share;
+      uses.push({
+        kind: 'coupon',
+        item: c.item,
+        dog: c.dog,
+        partnerId: c.partnerId,
+        at: wasRedeemed(c) ? c.redeemedAt : c.issuedAt,
+        status,
+        verified,
+        share,
+        total: c.price,
+        result: verified && c.result ? { note: c.result.note ?? null, photo: c.result.photo ?? null } : null,
+      });
+    }
+    for (const e of state.expenses) {
+      const recorded = e.status === 'recorded';
+      const share = shareOf(recorded ? e.spentAllocations : e.allocations);
+      if (!share) continue;
+      const r = requestOf(state, e.requestId);
+      const reservedAt = state.history.find(h => h.action === 'expense_reserved' && h.ref === e.id);
+      uses.push({
+        kind: 'expense',
+        item: r ? r.item : null,
+        dog: r ? r.dog : null,
+        partnerId: null,
+        at: recorded ? (e.paidOn ?? e.recordedAt) : (reservedAt ? reservedAt.at : null),
+        status: e.status,
+        verified: false,
+        share,
+        total: recorded ? e.actual : e.max,
+        result: null,
+      });
+    }
+    uses.sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+    const amount = gift.reduce((t, d) => t + d.amount, 0);
+    const spent = gift.reduce((t, d) => t + d.spent + d.bSpent, 0);
+    const reserved = gift.reduce((t, d) => t + d.reserved + d.bReserved, 0) - lapsed;
+    return { amount, available: amount - reserved - spent, reserved, spent, confirmed, uses };
+  }
+
+  // What the public may see of the items a dog has received: the item, the day and whether a
+  // coordinator confirmed the result. No price, code, partner, name or receipt. The photo of
+  // the volunteer is given only after the confirmation. `recorded` marks an expense that the
+  // coordinator paid and recorded: nobody confirms it separately. Newest first.
+  function receivedItems(state, dog) {
+    const out = [];
+    for (const c of state.coupons) {
+      if (c.dog !== dog || !wasRedeemed(c)) continue;
+      const verified = Boolean(c.verifiedAt);
+      const photo = verified && isJpeg(c.result?.photo) ? c.result.photo : null;
+      out.push({ item: c.item, at: c.redeemedAt, verified, photo });
+    }
+    for (const e of state.expenses) {
+      const r = requestOf(state, e.requestId);
+      if (e.status !== 'recorded' || !r || r.dog !== dog) continue;
+      out.push({ item: r.item, at: e.paidOn ?? e.recordedAt, verified: false, photo: null, recorded: true });
+    }
+    return out.sort((a, b) => b.at - a.at);
+  }
+
+  // The money of the whole demo, in tetri: received = available + reserved + spent. `owed` is
+  // what was redeemed at partners and is not yet paid to them (it is part of `spent`).
+  function totals(state) {
+    const t = { received: 0, available: 0, reserved: 0, spent: 0, owed: 0 };
+    for (const d of state.donations) {
+      t.received += d.amount;
+      t.reserved += d.reserved + d.bReserved;
+      t.spent += d.spent + d.bSpent;
+    }
+    t.available = t.received - t.reserved - t.spent;
+    for (const c of state.coupons) if (c.status === 'redeemed') t.owed += c.price;
+    return t;
+  }
+
   const key = d => (d.dog ?? '*') + '/' + (d.item ?? '*');
 
   // received = available + reserved + spent for every purpose and for the budget. For the
@@ -835,6 +981,11 @@
     checkCoupon,
     redeemCoupon,
     undoRedemption,
+    addResult,
+    confirmResult,
+    giftTrail,
+    receivedItems,
+    totals,
     MAX_REFERENCE,
     settlementCandidates,
     createSettlement,

@@ -880,4 +880,166 @@ const balance = (s, k) => L.balances(s).groups[k];
   refuse(check(cancelled), 'cancelled');
   refuse(redeem(cancelled), 'cancelled');
 }
+// The path of a gift: a coupon paid by two donors, the result and its confirmation, what money
+// comes back, and what the public may see.
+{
+  const PHOTO = 'data:image/jpeg;base64,AAAA';
+  const trail = (s, ids, now = T0 + 10) => L.giftTrail(s, { donationIds: ids, now });
+  let s = L.createState();
+  s = ok(L.addDonation(s, { id: 'alex-1', item: 'food', amount: GEL(40), donor: 'alex', actor: 'alex', now: T0 }));
+  s = ok(L.addDonation(s, { id: 'bea-1', item: 'food', amount: GEL(50), donor: 'bea', actor: 'bea', now: T0 }));
+  s = approved(s, { id: 'rs' });
+  s = ok(issue(s, { requestId: 'rs', couponId: 'cs', code: 'SHAREDCODE2345678AB' }));
+  // Two donors paid: each sees only the own share and the total of the item.
+  const mineA = trail(s, ['alex-1']);
+  assert.deepEqual(
+    [mineA.amount, mineA.available, mineA.reserved, mineA.spent, mineA.confirmed],
+    [GEL(40), 0, GEL(40), 0, 0],
+  );
+  assert.equal(mineA.uses.length, 1);
+  assert.deepEqual(
+    [mineA.uses[0].status, mineA.uses[0].share, mineA.uses[0].total, mineA.uses[0].verified],
+    ['issued', GEL(40), GEL(70), false],
+  );
+  const mineB = trail(s, ['bea-1']);
+  assert.deepEqual([mineB.reserved, mineB.available, mineB.uses[0].share], [GEL(30), GEL(20), GEL(30)]);
+  assert.doesNotMatch(JSON.stringify(mineA), /bea|SHAREDCODE/, 'No other donor and no code');
+  // A gift that paid for nothing has no uses.
+  assert.deepEqual(trail(s, ['nothing']).uses, []);
+
+  // Nothing can be added before the coupon is redeemed.
+  refuse(L.addResult(s, { couponId: 'cs', note: 'Hi', actor: 'vol', now: T0 + 1 }), 'wrong_status');
+  refuse(L.confirmResult(s, { couponId: 'cs', actor: 'coord', now: T0 + 1 }), 'wrong_status');
+  s = ok(L.redeemCoupon(s, { code: 'SHAREDCODE2345678AB', partnerId: 'shop-a', location: 'a1', actor: 'clerk', now: T0 + 2 }));
+  const spentA = trail(s, ['alex-1']);
+  assert.deepEqual([spentA.reserved, spentA.spent, spentA.confirmed], [0, GEL(40), 0]);
+  assert.equal(spentA.uses[0].status, 'redeemed');
+  assert.equal(L.totals(s).owed, GEL(70));
+
+  // The result: only the person who asked for the item adds it; a photo must be a small JPEG.
+  refuse(L.addResult(s, { couponId: 'cs', note: 'Hi', actor: 'someone', now: T0 + 3 }), 'not_requester');
+  refuse(L.addResult(s, { couponId: 'nope', note: 'Hi', actor: 'vol', now: T0 + 3 }), 'not_found');
+  refuse(L.addResult(s, { couponId: 'cs', actor: 'vol', now: T0 + 3 }), 'empty_result');
+  refuse(L.addResult(s, { couponId: 'cs', note: '   ', actor: 'vol', now: T0 + 3 }), 'empty_result');
+  refuse(L.addResult(s, { couponId: 'cs', note: 'x'.repeat(501), actor: 'vol', now: T0 + 3 }), 'invalid_reason');
+  refuse(L.addResult(s, { couponId: 'cs', photo: 'https://example.com/a.jpg', actor: 'vol', now: T0 + 3 }), 'invalid_photo');
+  refuse(L.addResult(s, { couponId: 'cs', photo: 'data:image/png;base64,AAAA', actor: 'vol', now: T0 + 3 }), 'invalid_photo');
+  refuse(L.confirmResult(s, { couponId: 'cs', actor: 'coord', now: T0 + 3 }), 'no_result');
+  s = ok(L.addResult(s, { couponId: 'cs', photo: PHOTO, note: 'Eating well', actor: 'vol', now: T0 + 4 }));
+  // A later note keeps the photo; nothing is public or shown to donors before the confirmation.
+  s = ok(L.addResult(s, { couponId: 'cs', note: 'Eating very well', actor: 'vol', now: T0 + 5 }));
+  assert.equal(s.coupons[0].result.photo, PHOTO);
+  assert.equal(s.coupons[0].result.note, 'Eating very well');
+  // A photo alone keeps the note; an empty note clears it, and then a photo or note is needed.
+  s = ok(L.addResult(s, { couponId: 'cs', photo: PHOTO, actor: 'vol', now: T0 + 5 }));
+  assert.equal(s.coupons[0].result.note, 'Eating very well');
+  const cleared = ok(L.addResult(s, { couponId: 'cs', note: '', actor: 'vol', now: T0 + 5 }));
+  assert.equal(cleared.coupons[0].result.note, null);
+  assert.equal(cleared.coupons[0].result.photo, PHOTO);
+  assert.equal(trail(s, ['alex-1']).uses[0].result, null);
+  assert.equal(trail(s, ['alex-1']).uses[0].verified, false);
+  assert.deepEqual(L.receivedItems(s, 'luna'), [{ item: 'food', at: T0 + 2, verified: false, photo: null }]);
+
+  // The person who asked cannot confirm; another person can, once.
+  refuse(L.confirmResult(s, { couponId: 'cs', actor: 'vol', now: T0 + 6 }), 'own_result');
+  assert.equal(s.coupons[0].verifiedAt, undefined);
+  const before = JSON.stringify(s);
+  s = ok(L.confirmResult(s, { couponId: 'cs', actor: 'coord', now: T0 + 7 }));
+  refuse(L.confirmResult(s, { couponId: 'cs', actor: 'coord2', now: T0 + 8 }), 'already_verified');
+  refuse(L.addResult(s, { couponId: 'cs', note: 'Changed', actor: 'vol', now: T0 + 9 }), 'already_verified');
+  assert.notEqual(JSON.stringify(s), before);
+  const doneA = trail(s, ['alex-1']);
+  assert.deepEqual([doneA.spent, doneA.confirmed], [GEL(40), GEL(40)]);
+  assert.equal(doneA.uses[0].verified, true);
+  assert.deepEqual(doneA.uses[0].result, { note: 'Eating very well', photo: PHOTO });
+  assert.equal(trail(s, ['bea-1']).confirmed, GEL(30));
+  // After a settlement and a payment the coupon is still a verified, used one.
+  const later = ok(L.createSettlement(s, { id: 'st1', partnerId: 'shop-a', from: 0, to: T0 + 100, actor: 'coord', now: T0 + 50 }));
+  const paid = ok(L.markSettlementPaid(later, { settlementId: 'st1', actor: 'coord', now: T0 + 60 }));
+  assert.deepEqual(
+    [trail(paid, ['alex-1']).uses[0].status, trail(paid, ['alex-1']).uses[0].verified, L.totals(paid).owed],
+    ['redeemed', true, 0],
+  );
+
+  // What the public gets: item, day, whether confirmed, and the photo only after confirmation.
+  const shown = L.receivedItems(s, 'luna');
+  assert.deepEqual(shown, [{ item: 'food', at: T0 + 2, verified: true, photo: PHOTO }]);
+  assert.deepEqual(Object.keys(shown[0]).sort(), ['at', 'item', 'photo', 'verified']);
+  assert.deepEqual(L.receivedItems(s, 'milo'), []);
+  assert.doesNotMatch(
+    JSON.stringify(shown),
+    /SHAREDCODE|alex|bea|vol|coord|clerk|shop-a|7000|Eating/,
+    'No code, name, partner, price or note',
+  );
+
+  // Undoing the redemption takes the result and the confirmation with it.
+  const undone = ok(L.undoRedemption(s, { couponId: 'cs', reason: 'Mistake', actor: 'coord', now: T0 + 20 }));
+  assert.equal(undone.coupons[0].result, undefined);
+  assert.equal(undone.coupons[0].verifiedAt, undefined);
+  assert.deepEqual(L.receivedItems(undone, 'luna'), []);
+  assert.deepEqual([trail(undone, ['alex-1']).confirmed, trail(undone, ['alex-1']).reserved], [0, GEL(40)]);
+}
+// A coupon that is cancelled or has expired gives the money back: the donor sees it available.
+{
+  let s = donate(L.createState(), { item: 'food', amount: GEL(70), donor: 'alex' });
+  const id = s.donations[0].id;
+  s = approved(s, { id: 'r1' });
+  s = ok(issue(s, { requestId: 'r1', couponId: 'c1', code: 'BACKCODE12345678ABC' }));
+  const live = L.giftTrail(s, { donationIds: [id], now: T0 + 1 });
+  assert.deepEqual([live.available, live.reserved], [0, GEL(70)]);
+  // Past its date the money is shown as available even before the expiry is saved.
+  const late = L.giftTrail(s, { donationIds: [id], now: T0 + 30 * DAY });
+  assert.deepEqual([late.available, late.reserved, late.spent, late.uses[0].status], [GEL(70), 0, 0, 'expired']);
+  const expired = ok(L.expireCoupons(s, { actor: 'system', now: T0 + 30 * DAY }));
+  const gone = L.giftTrail(expired, { donationIds: [id], now: T0 + 30 * DAY });
+  assert.deepEqual([gone.available, gone.reserved, gone.uses[0].status, gone.uses[0].share], [GEL(70), 0, 'expired', GEL(70)]);
+  const cancelled = ok(L.cancelCoupon(s, { couponId: 'c1', reason: 'No', actor: 'coord', now: T0 + 2 }));
+  const back = L.giftTrail(cancelled, { donationIds: [id], now: T0 + 3 });
+  assert.deepEqual([back.available, back.reserved, back.uses[0].status], [GEL(70), 0, 'cancelled']);
+  assert.deepEqual(L.receivedItems(cancelled, 'luna'), [], 'Nothing was received');
+  // The money can pay for the request again.
+  const again = ok(issue(cancelled, { requestId: 'r1', couponId: 'c2', code: 'AGAINCODE2345678ABC' }));
+  assert.equal(L.giftTrail(again, { donationIds: [id], now: T0 + 3 }).uses.length, 2);
+}
+// An expense also appears on the path of the gift, without a receipt or a payee.
+{
+  let s = donate(L.createState(), { dog: 'luna', amount: GEL(50), donor: 'alex' });
+  const id = s.donations[0].id;
+  s = approved(s, { id: 'r1', item: 'exam' });
+  s = ok(L.reserveExpense(s, { id: 'e1', requestId: 'r1', max: GEL(40), payee: 'Secret Vet', actor: 'coord', now: T0 + 1 }));
+  let t = L.giftTrail(s, { donationIds: [id], now: T0 + 2 });
+  assert.deepEqual([t.reserved, t.available, t.uses[0].kind, t.uses[0].status], [GEL(40), GEL(10), 'expense', 'reserved']);
+  s = ok(L.recordExpense(s, { expenseId: 'e1', actual: GEL(30), receipt: 'R-1', actor: 'coord', now: T0 + 3 }));
+  t = L.giftTrail(s, { donationIds: [id], now: T0 + 4 });
+  assert.deepEqual([t.spent, t.reserved, t.available, t.confirmed, t.uses[0].status, t.uses[0].share], [GEL(30), 0, GEL(20), 0, 'recorded', GEL(30)]);
+  assert.doesNotMatch(JSON.stringify(t), /Secret Vet|R-1/);
+  assert.deepEqual(L.receivedItems(s, 'luna'), [{ item: 'exam', at: T0 + 3, verified: false, photo: null, recorded: true }]);
+}
+// The totals match the ledger.
+{
+  let s = L.createState();
+  s = ok(L.addDonation(s, { id: 'g', amount: GEL(100), actor: 'system', now: T0 }));
+  s = ok(L.addDonation(s, { id: 'f', item: 'food', amount: GEL(70), actor: 'system', now: T0 }));
+  s = ok(L.addDonation(s, { id: 'l', dog: 'luna', amount: GEL(25), actor: 'system', now: T0 }));
+  s = ok(L.moveToBudget(s, { amount: GEL(30), actor: 'coord', now: T0 }));
+  s = approved(s, { id: 'r1' });
+  s = approved(s, { id: 'r2', item: 'leash' });
+  s = ok(issue(s, { requestId: 'r1', couponId: 'c1', code: 'TOTALS1CODE2345678A' }));
+  s = ok(issue(s, { requestId: 'r2', couponId: 'c2', code: 'TOTALS2CODE2345678A', price: GEL(20) }));
+  s = ok(L.redeemCoupon(s, { code: 'TOTALS1CODE2345678A', partnerId: 'shop-a', location: 'a1', actor: 'clerk', now: T0 + 1 }));
+  const t = L.totals(s);
+  const b = L.balances(s);
+  const sum = f => Object.values(b.groups).reduce((x, g) => x + g[f], 0);
+  assert.equal(t.received, sum('received'));
+  assert.equal(t.reserved, sum('reserved') + b.budget.reserved);
+  // Money moved into the budget is not spent; in the groups it counts as spent, and as received in the budget.
+  assert.equal(t.spent, sum('spent') - b.budget.received + b.budget.spent);
+  assert.equal(t.received, t.available + t.reserved + t.spent);
+  assert.equal(t.owed, Object.values(L.settlementSummary(s)).reduce((x, p) => x + p.owed, 0));
+  assert.deepEqual([t.received, t.reserved, t.spent, t.owed], [GEL(195), GEL(20), GEL(70), GEL(70)]);
+  // Paying the partner clears what is owed; spent stays the same.
+  s = ok(L.createSettlement(s, { id: 'st', partnerId: 'shop-a', from: 0, to: T0 + 100, actor: 'coord', now: T0 + 5 }));
+  s = ok(L.markSettlementPaid(s, { settlementId: 'st', actor: 'coord', now: T0 + 6 }));
+  assert.deepEqual([L.totals(s).spent, L.totals(s).owed], [GEL(70), 0]);
+}
 console.log('Ledger tests passed: coupons, budget, redemption, settlements, expenses and invariants.');

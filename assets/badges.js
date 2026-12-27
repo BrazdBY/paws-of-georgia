@@ -10,7 +10,20 @@ const badgeThemes = {
   caregiver: { name: msg('Care Champion'), icon: '🐾', color: '#286a65' },
   coordinator: { name: msg('Impact Verifier'), icon: '✓', color: '#375775' },
 };
-function achievementsFor(account, allocations, events) {
+// What of a gift was really used for the thing it names. A gift made from the ledger counts
+// only the units whose money was spent (a coupon redeemed, an expense recorded); a day of food
+// counts when a whole day of money was spent. Examples and gifts saved by the earlier version
+// have no ledger donations and keep their stored status.
+function usedUnits(r, state) {
+  const units = Math.max(0, Number(r.units) || 0);
+  if (!isLedgerBacked(r)) return units;
+  const found = r.ledgerIds.map(id => state.donations.find(d => d.id === id)).filter(Boolean);
+  const spent = d => d.spent + d.bSpent;
+  if (r.purpose === 'day')
+    return Math.min(units, Math.floor(found.reduce((t, d) => t + spent(d), 0) / PawsLedger.DAY_OF_FOOD));
+  return found.filter(d => spent(d) >= d.amount).length;
+}
+function achievementsFor(account, allocations, events, state = ledger) {
   if (!account) return [];
   const result = [];
   const add = (kind, id, headline, detail, dog = null) => {
@@ -29,9 +42,13 @@ function achievementsFor(account, allocations, events) {
         tr('I support Georgia’s street dogs'),
         tr('Every contribution helps make rescue possible.'),
       );
+    // The badges for a thing count only what was really used for it.
+    const used = mine
+      .map(r => ({ ...r, units: usedUnits(r, state) }))
+      .filter(r => r.units > 0);
     // Bags of food, and days of food (20 days make one bag of 20 kg, so a day is 1 kg).
-    const food = mine.filter(r => r.need === 'food' && !r.purpose);
-    const foodDays = mine.filter(r => r.purpose === 'day');
+    const food = used.filter(r => r.need === 'food' && !r.purpose);
+    const foodDays = used.filter(r => r.purpose === 'day');
     if (food.length || foodDays.length) {
       const bags = quantity(food),
         days = quantity(foodDays);
@@ -56,8 +73,8 @@ function achievementsFor(account, allocations, events) {
       );
     }
     for (const dog of Object.keys(dogConfig)) {
-      const rs = mine.filter(r => r.dog === dog);
-      if (!rs.length) continue;
+      const rs = used.filter(r => r.dog === dog);
+      if (!mine.some(r => r.dog === dog)) continue;
       const name = dogLabel(dog),
         foster = rs.filter(r => r.need === 'foster'),
         med = rs.filter(r => ['exam', 'chip', 'neuter'].includes(r.need)),
