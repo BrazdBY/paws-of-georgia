@@ -638,18 +638,37 @@
         allocations,
         spentAllocations: [],
         recordedAt: null,
+        paidOn: null,
+        receipt: null,
+        photo: null,
       });
       return { expenseId: id, entry: { action: 'expense_reserved', amount: max, ref: id } };
     });
   }
 
-  function recordExpense(state, { expenseId, actual, actor, now }) {
+  // `actual` (tetri) is what was really paid, never more than the reserved maximum: a higher
+  // price needs a new approval. `paidOn` is the day of the payment (milliseconds; default `now`;
+  // not in the future). `receipt` is the reference on the receipt (required, never public).
+  // `photo` is an optional receipt photo as a JPEG data URL, already made small by the caller.
+  const MAX_PHOTO = 300000;
+  function recordExpense(state, { expenseId, actual, paidOn = null, receipt, photo = null, actor, now }) {
     return operate(state, actor, now, s => {
       const e = s.expenses.find(x => x.id === expenseId);
       if (!e) return fail('not_found');
       if (e.status !== 'reserved') return fail('wrong_status', { status: e.status });
       if (!Number.isSafeInteger(actual) || actual < 0) return fail('invalid_amount');
       if (actual > e.max) return fail('exceeds_reserve', { max: e.max });
+      const at = paidOn === null ? now : paidOn;
+      if (!isTime(at) || at > now) return fail('invalid_time');
+      const ref = typeof receipt === 'string' ? receipt.trim() : '';
+      if (ref === '' || ref.length > MAX_REFERENCE) return fail('invalid_reference');
+      if (
+        photo !== null &&
+        (typeof photo !== 'string' ||
+          !photo.startsWith('data:image/jpeg;base64,') ||
+          photo.length > MAX_PHOTO)
+      )
+        return fail('invalid_photo');
       // Spend in the order of the reserve; the unspent part returns to where it came from.
       let left = actual;
       const used = [];
@@ -664,13 +683,17 @@
       release(s, back);
       e.spentAllocations = used;
       e.actual = actual;
+      e.paidOn = at;
+      e.receipt = ref;
+      e.photo = photo;
       e.status = 'recorded';
       e.recordedAt = now;
       return { entry: { action: 'expense_recorded', amount: actual, ref: e.id } };
     });
   }
 
-  // Cancels an expense that was reserved but not recorded; the request can be paid again.
+  // Releases a reserve that is no longer needed (an expense reserved but not recorded): the
+  // money goes back where it came from and the request can be paid again.
   function cancelExpense(state, { expenseId, actor, now }) {
     return operate(state, actor, now, s => {
       const e = s.expenses.find(x => x.id === expenseId);
@@ -817,6 +840,7 @@
     createSettlement,
     markSettlementPaid,
     settlementSummary,
+    MAX_PHOTO,
     reserveExpense,
     recordExpense,
     cancelExpense,

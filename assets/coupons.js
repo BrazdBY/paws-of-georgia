@@ -121,6 +121,44 @@ const deskUndo = (couponId, reason) =>
   commitLedger(['coordinator'], (state, actor, now) =>
     PawsLedger.undoRedemption(state, { couponId, reason, actor, now }),
   );
+// Approves without issuing a coupon, so that the coordinator can still choose between a
+// coupon and a recorded expense.
+const deskApproveOnly = id =>
+  commitLedger(['coordinator'], (state, actor, now) =>
+    PawsLedger.approveRequest(state, { requestId: id, actor, now }),
+  );
+// A recorded expense is for a vet or trainer that is not a partner, or a price not known in
+// advance. The maximum is reserved only if that much is free for the purpose.
+function deskReserveExpense(requestId, maxText) {
+  const max = PawsLedger.parseGel(maxText);
+  if (!max.ok) return max;
+  return commitLedger(['coordinator'], (state, actor, now) =>
+    PawsLedger.reserveExpense(state, { id: idOf(), requestId, max: max.tetri, actor, now }),
+  );
+}
+// `fields`: actual (lari text), date ("2026-03-05"), receipt (reference) and photo (a JPEG data
+// URL or null, made by photoToJpeg).
+function deskRecordExpense(expenseId, { actual, date, receipt, photo = null }) {
+  const amount = PawsLedger.parseGel(actual);
+  if (!amount.ok) return amount;
+  const paidOn = dayStart(date);
+  if (paidOn === null) return { ok: false, reason: 'no_date' };
+  return commitLedger(['coordinator'], (state, actor, now) =>
+    PawsLedger.recordExpense(state, {
+      expenseId,
+      actual: amount.tetri,
+      paidOn,
+      receipt,
+      photo,
+      actor,
+      now,
+    }),
+  );
+}
+const deskReleaseExpense = expenseId =>
+  commitLedger(['coordinator'], (state, actor, now) =>
+    PawsLedger.cancelExpense(state, { expenseId, actor, now }),
+  );
 function deskMove(text) {
   const amount = PawsLedger.parseGel(text);
   if (!amount.ok) return amount;
@@ -148,8 +186,18 @@ const deskErrors = {
   too_many_decimals: msg('Use at most two decimals.'),
   invalid_amount: msg('The amount must be more than zero.'),
   in_settlement: msg('This coupon is already in a settlement, so the redemption cannot be undone.'),
+  exceeds_reserve: msg(
+    'The amount is more than the reserved maximum of {max}. A higher amount needs a new approval: release this reserve and decide again with a higher maximum.',
+  ),
+  invalid_time: msg('The date cannot be in the future.'),
+  no_date: msg('Choose the date of the payment.'),
+  invalid_reference: msg('Write the receipt reference (at most 100 characters).'),
+  invalid_photo: msg('The receipt photo could not be used. Choose another one.'),
 };
-const deskError = out => tr(deskErrors[out.reason] || msg('This could not be done.'));
+const deskError = out =>
+  tr(deskErrors[out.reason] || msg('This could not be done.'), {
+    max: Number.isSafeInteger(out.max) ? gelText(out.max) : '',
+  });
 
 /* ---- My requests ---- */
 
@@ -341,6 +389,21 @@ function deskCard(r, kind) {
         esc(tr('You cannot approve your own request. Another coordinator must decide on it.')) +
         '</p>'
       : '') +
+    (kind === 'waiting'
+      ? '<label for="max-' +
+        id +
+        '">' +
+        esc(tr('Maximum for a recorded expense (GEL)')) +
+        '</label><input id="max-' +
+        id +
+        '" data-max data-keep type="text" inputmode="decimal" autocomplete="off"><div class="action-pair"><button class="btn sec small" type="button" data-desk="reserve-expense" data-id="' +
+        id +
+        '" aria-describedby="' +
+        title +
+        '">' +
+        esc(tr('Reserve for a recorded expense')) +
+        '</button></div>'
+      : '') +
     '<label for="reason-' +
     id +
     '">' +
@@ -360,6 +423,15 @@ function deskCard(r, kind) {
         (own ? ' disabled' : '') +
         '>' +
         esc(tr('Approve')) +
+        '</button><button class="btn sec small" type="button" data-desk="approve-only" data-id="' +
+        id +
+        '" aria-describedby="' +
+        title +
+        (own ? ' own-' + id : '') +
+        '"' +
+        (own ? ' disabled' : '') +
+        '>' +
+        esc(tr('Approve without a coupon')) +
         '</button>'
       : '<button class="btn small" type="button" data-desk="issue" data-id="' +
         id +
@@ -447,10 +519,98 @@ function redeemedCard(c) {
     '</button></div></article>'
   );
 }
+// A reserved expense waits for the real amount, the date and the receipt.
+function expenseCard(e) {
+  const r = requestById(e.requestId),
+    id = esc(e.id),
+    title = 'desk-expense-' + id;
+  const field = (name, label, control) =>
+    '<label for="exp-' + name + '-' + id + '">' + esc(tr(label)) + '</label>' + control;
+  return (
+    '<article class="request-card"><div class="request-title"><strong id="' +
+    title +
+    '">' +
+    esc(r ? dogLabel(r.dog) + ' · ' + needLabel(r.item) : '') +
+    '</strong></div><p class="muted">' +
+    esc(tr('Reserved up to {amount}', { amount: gelText(e.max) })) +
+    '</p>' +
+    field(
+      'actual',
+      msg('Amount actually paid (GEL)'),
+      '<input id="exp-actual-' +
+        id +
+        '" data-field="actual" data-keep type="text" inputmode="decimal" autocomplete="off">',
+    ) +
+    field(
+      'date',
+      msg('Date of payment'),
+      '<input id="exp-date-' +
+        id +
+        '" data-field="date" data-keep type="date" max="' +
+        esc(todayText()) +
+        '" value="' +
+        esc(todayText()) +
+        '">',
+    ) +
+    field(
+      'receipt',
+      msg('Receipt reference'),
+      '<input id="exp-receipt-' +
+        id +
+        '" data-field="receipt" data-keep type="text" maxlength="100" autocomplete="off">',
+    ) +
+    field(
+      'photo',
+      msg('Receipt photo (optional)'),
+      '<input id="exp-photo-' + id + '" data-field="photo" type="file" accept="image/*">',
+    ) +
+    '<div class="action-pair"><button class="btn small" type="button" data-expense="record" data-id="' +
+    id +
+    '" aria-describedby="' +
+    title +
+    '">' +
+    esc(tr('Record expense')) +
+    '</button><button class="btn sec small" type="button" data-expense="release" data-id="' +
+    id +
+    '" aria-describedby="' +
+    title +
+    '">' +
+    esc(tr('Release reserve')) +
+    '</button></div></article>'
+  );
+}
+// A recorded expense, with its private receipt. Shown on the coordinator desk only.
+function recordedExpenseCard(e) {
+  const r = requestById(e.requestId);
+  return (
+    '<article class="request-card"><div class="request-title"><strong>' +
+    esc(r ? dogLabel(r.dog) + ' · ' + needLabel(r.item) : '') +
+    '</strong></div><p>' +
+    esc(
+      tr('Paid {amount} of the {max} reserved. Returned: {rest}.', {
+        amount: gelText(e.actual),
+        max: gelText(e.max),
+        rest: gelText(e.max - e.actual),
+      }),
+    ) +
+    '</p><p class="muted">' +
+    esc(
+      tr('Paid on {date} · Receipt: {reference}', {
+        date: dateText(e.paidOn ?? e.recordedAt),
+        reference: e.receipt || '',
+      }),
+    ) +
+    '</p>' +
+    (/^data:image\/jpeg;base64,/.test(e.photo || '')
+      ? '<img class="receipt-photo" src="' + esc(e.photo) + '" alt="' + esc(tr('Receipt photo')) + '">'
+      : '') +
+    '</article>'
+  );
+}
 function renderDesk() {
-  // Reasons that were being typed stay when the page is drawn again.
+  // Reasons and amounts that were being typed stay when the page is drawn again.
   const typed = {};
-  document.querySelectorAll('#desk [data-reason]').forEach(el => {
+  document.querySelectorAll('#desk [data-reason], #desk [data-keep]').forEach(el => {
     if (el.value) typed[el.id] = el.value;
   });
   const waiting = r => r.status === 'approved' && r.payment === null;
@@ -475,6 +635,16 @@ function renderDesk() {
     redeemed,
     redeemedCard,
     msg('No redeemed coupons can be undone.'),
+  );
+  q('#desk-expenses').innerHTML = list(
+    ledger.expenses.filter(e => e.status === 'reserved'),
+    expenseCard,
+    msg('No expenses are waiting to be recorded.'),
+  );
+  q('#desk-recorded').innerHTML = list(
+    ledger.expenses.filter(e => e.status === 'recorded'),
+    recordedExpenseCard,
+    msg('No expenses are recorded yet.'),
   );
   const sum = PawsLedger.fundSummary(ledger);
   q('#desk-funds').innerHTML =
@@ -509,6 +679,15 @@ function runDeskAction(action, id, reason) {
     done = out.issued
       ? tr('Approved. The coupon is issued.')
       : tr('Approved. Not enough money yet: {amount} is missing.', { amount: gelText(out.missing) });
+  } else if (action === 'approve-only') {
+    out = deskApproveOnly(id);
+    done = tr(
+      'Approved. Issue the coupon or reserve a recorded expense under Approved, waiting for money.',
+    );
+  } else if (action === 'reserve-expense') {
+    // For this action `reason` holds the maximum typed, in lari.
+    out = deskReserveExpense(id, reason);
+    done = tr('Money is reserved for a recorded expense.');
   } else if (action === 'issue') {
     out = deskIssue(id);
     done = tr('The coupon is issued.');
@@ -532,8 +711,51 @@ document.addEventListener('click', e => {
   const button = e.target?.closest?.('[data-desk]');
   if (!button) return;
   const card = button.closest('article');
-  const reason = card?.querySelector('[data-reason]')?.value ?? '';
+  const field = button.dataset.desk === 'reserve-expense' ? '[data-max]' : '[data-reason]';
+  const reason = card?.querySelector(field)?.value ?? '';
   runDeskAction(button.dataset.desk, button.dataset.id, reason);
+});
+// Recording an expense reads the receipt photo first, so it is not synchronous.
+async function runExpenseAction(action, id, card) {
+  const value = name => card?.querySelector('[data-field=' + name + ']')?.value ?? '';
+  let out, done;
+  if (action === 'release') {
+    out = deskReleaseExpense(id);
+    done = tr('Reserve released. The money is back where it came from.');
+  } else if (action === 'record') {
+    let photo = null;
+    const file = card?.querySelector('[data-field=photo]')?.files?.[0];
+    if (file) {
+      try {
+        photo = await photoToJpeg(file);
+      } catch {
+        out = { ok: false, reason: 'invalid_photo' };
+      }
+    }
+    out ??= deskRecordExpense(id, {
+      actual: value('actual'),
+      date: value('date'),
+      receipt: value('receipt'),
+      photo,
+    });
+    const e = out.ok ? out.state.expenses.find(x => x.id === id) : null;
+    done = e
+      ? e.max > e.actual
+        ? tr('Expense recorded. {amount} went back where it came from.', {
+            amount: gelText(e.max - e.actual),
+          })
+        : tr('Expense recorded.')
+      : '';
+  } else return null;
+  loadSaved();
+  refreshAfterMoney();
+  setDeskStatus(out.ok ? done : deskError(out), !out.ok);
+  return out;
+}
+document.addEventListener('click', e => {
+  const button = e.target?.closest?.('[data-expense]');
+  if (!button) return;
+  runExpenseAction(button.dataset.expense, button.dataset.id, button.closest('article'));
 });
 q('#desk-move-form').addEventListener('submit', e => {
   e.preventDefault();
