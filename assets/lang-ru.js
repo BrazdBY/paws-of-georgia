@@ -1323,15 +1323,20 @@ const langRu = {
   'Still owed to you: {amount}': 'Вам ещё должны: {amount}',
   'Paid to you: {amount}': 'Вам выплачено: {amount}',
   'You have no settlements yet.': 'У вас пока нет расчётов.',
+  // My requests: paid without a coupon
+  'Paid by the coordinator':
+    'Оплачено координатором',
+  'The coordinator pays for this directly, so there is no coupon.':
+    'Координатор оплачивает это сам, поэтому купона не будет.',
   'Reserved expenses': 'Зарезервированные расходы',
   'Recorded expenses': 'Учтённые расходы',
   'Receipts are private. They are shown only on this page, never on public pages.':
     'Чеки не публикуются. Они видны только на этой странице и никогда не показываются на публичных страницах.',
   'This older form works only for donations saved by earlier versions of the demo and for the examples. Money from new donations is spent on the coordinator desk, with a coupon or a recorded expense.':
-    'Эта старая форма работает только для пожертвований, сохранённых прежними версиями демо, и для примеров. Деньги новых пожертвований тратятся на столе координатора: по купону или как учтённый расход.',
+    'Эта старая форма работает только для пожертвований, сохранённых прежними версиями демо, и для примеров. Деньги новых пожертвований тратятся на рабочем месте координатора: по купону или как расход с чеком.',
   'Approve without a coupon': 'Одобрить без купона',
-  'Maximum for a recorded expense (GEL)': 'Максимум для учтённого расхода (лари)',
-  'Reserve for a recorded expense': 'Зарезервировать для учтённого расхода',
+  'Maximum for a recorded expense (GEL)': 'Максимальная сумма расхода (лари)',
+  'Reserve for a recorded expense': 'Зарезервировать на расход',
   'Reserved up to {amount}': 'Зарезервировано до {amount}',
   'Amount actually paid (GEL)': 'Фактически оплаченная сумма (лари)',
   'Date of payment': 'Дата оплаты',
@@ -1346,8 +1351,8 @@ const langRu = {
   'No expenses are waiting to be recorded.': 'Нет расходов, ожидающих учёта.',
   'No expenses are recorded yet.': 'Расходы пока не учтены.',
   'Approved. Issue the coupon or reserve a recorded expense under Approved, waiting for money.':
-    'Одобрено. Выдайте купон или зарезервируйте учтённый расход в разделе «Одобрено, ждёт денег».',
-  'Money is reserved for a recorded expense.': 'Деньги зарезервированы для учтённого расхода.',
+    'Одобрено. Выдайте купон или зарезервируйте деньги на расход в разделе «Одобрены, ждут средств».',
+  'Money is reserved for a recorded expense.': 'Деньги зарезервированы на расход.',
   'Reserve released. The money is back where it came from.':
     'Резерв снят. Деньги вернулись туда, откуда были взяты.',
   'Expense recorded. {amount} went back where it came from.':

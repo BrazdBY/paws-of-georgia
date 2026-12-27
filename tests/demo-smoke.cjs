@@ -1491,6 +1491,12 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   assert.match(recorded, /Receipt: Receipt 018/);
   assert.match(recorded, /<img class="receipt-photo" src="data:image\/jpeg;base64,AAAA"/);
   assert.match(nodes.get('#desk-expenses').innerHTML, /No expenses are waiting to be recorded\./);
+  // The volunteer reads that no coupon will come, without the amount or the receipt.
+  as('caregiver');
+  run("navigate('/members/requests')");
+  const mineHtml = nodes.get('#request-list').innerHTML;
+  assert.match(mineHtml, /Paid by the coordinator[\s\S]*so there is no coupon/);
+  assert.doesNotMatch(mineHtml, /80\.50|Receipt 018|will be issued/);
 
   // Receipts are private: no public page shows them.
   for (const path of ['/', '/dogs', '/dogs/luna', '/about']) {

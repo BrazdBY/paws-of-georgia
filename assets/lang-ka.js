@@ -1321,12 +1321,17 @@ const langKa = {
   'Still owed to you: {amount}': 'შენთვის ჯერ გადასახდელია: {amount}',
   'Paid to you: {amount}': 'შენთვის გადახდილია: {amount}',
   'You have no settlements yet.': 'ანგარიშსწორებები ჯერ არ გაქვს.',
+  // My requests: paid without a coupon
+  'Paid by the coordinator':
+    'გადახდილია კოორდინატორის მიერ',
+  'The coordinator pays for this directly, so there is no coupon.':
+    'ამას კოორდინატორი პირდაპირ იხდის, ამიტომ კუპონი არ იქნება.',
   'Reserved expenses': 'დაჯავშნილი ხარჯები',
   'Recorded expenses': 'აღრიცხული ხარჯები',
   'Receipts are private. They are shown only on this page, never on public pages.':
     'ქვითრები კონფიდენციალურია. ისინი ჩანს მხოლოდ ამ გვერდზე და არასოდეს საჯარო გვერდებზე.',
   'This older form works only for donations saved by earlier versions of the demo and for the examples. Money from new donations is spent on the coordinator desk, with a coupon or a recorded expense.':
-    'ეს ძველი ფორმა მუშაობს მხოლოდ დემოს ადრინდელ ვერსიებში შენახული შემოწირულობებისა და მაგალითებისთვის. ახალი შემოწირულობების თანხა იხარჯება კოორდინატორის მაგიდაზე: კუპონით ან აღრიცხული ხარჯით.',
+    'ეს ძველი ფორმა მუშაობს მხოლოდ დემოს ადრინდელ ვერსიებში შენახული შემოწირულობებისა და მაგალითებისთვის. ახალი შემოწირულობების თანხა იხარჯება კოორდინატორის სამუშაო სივრცეში: კუპონით ან აღრიცხული ხარჯით.',
   'Approve without a coupon': 'დამტკიცება კუპონის გარეშე',
   'Maximum for a recorded expense (GEL)': 'მაქსიმუმი აღრიცხული ხარჯისთვის (ლარი)',
   'Reserve for a recorded expense': 'დაჯავშნა აღრიცხული ხარჯისთვის',
@@ -1344,7 +1349,7 @@ const langKa = {
   'No expenses are waiting to be recorded.': 'აღრიცხვის მომლოდინე ხარჯები არ არის.',
   'No expenses are recorded yet.': 'ხარჯები ჯერ არ არის აღრიცხული.',
   'Approved. Issue the coupon or reserve a recorded expense under Approved, waiting for money.':
-    'დამტკიცებულია. გასცი კუპონი ან დაჯავშნე აღრიცხული ხარჯი განყოფილებაში „დამტკიცებულია, ელოდება თანხას“.',
+    'დამტკიცებულია. გასცი კუპონი ან დაჯავშნე აღრიცხული ხარჯი განყოფილებაში „დამტკიცებულია, თანხას ელოდება“.',
   'Money is reserved for a recorded expense.': 'თანხა დაჯავშნილია აღრიცხული ხარჯისთვის.',
   'Reserve released. The money is back where it came from.':
     'ჯავშანი გაუქმდა. თანხა დაუბრუნდა იმ წყაროს, საიდანაც იყო აღებული.',

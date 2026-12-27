@@ -215,6 +215,14 @@ function statusOf(r) {
       }),
     };
   if (live) return { label: tr('Coupon used'), note: '' };
+  // Paid with a recorded expense. The amount and the receipt stay with the coordinator.
+  if (r.payment === 'expense')
+    return {
+      label: ledger.expenses.some(e => e.requestId === r.id && e.status === 'recorded')
+        ? tr('Paid by the coordinator')
+        : tr('Approved'),
+      note: tr('The coordinator pays for this directly, so there is no coupon.'),
+    };
   const last = coupons.filter(c => c.status === 'cancelled' || c.status === 'expired').at(-1);
   const why =
     last?.status === 'cancelled'
