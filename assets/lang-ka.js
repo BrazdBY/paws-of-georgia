@@ -539,8 +539,6 @@ const langKa = {
     'ანგარიშფაქტურის ან ქვითრის ნომერი',
   '(optional)':
     '(სურვილისამებრ)',
-  'Requested amount in USD':
-    'მოთხოვნილი თანხა აშშ დოლარში',
   "What's happening?":
     'რა ხდება?',
   'Add photos':
@@ -559,8 +557,6 @@ const langKa = {
     'დემოს სიახლის გამოქვეყნება',
   'e.g. Clinic invoice 018':
     'მაგ.: კლინიკის ანგარიში 018',
-  'e.g. 40':
-    'მაგ.: 40',
   'Ate well, went for a walk, settled into foster care…':
     'კარგად ჭამა, ისეირნა, დროებით ოჯახს შეეგუა…',
   "Luna's recent updates":
@@ -875,4 +871,315 @@ const langKa = {
     'ჩამოტვირთე PNG და დაურთე პოსტს.',
   'Tap again to share, or download the PNG.':
     'გასაზიარებლად ხელახლა დააჭირე ან ჩამოტვირთე PNG.',
+  'Partners':
+    'პარტნიორები',
+  'Supplies and training':
+    'აღჭურვილობა და ტრენინგი',
+  'Our partners':
+    'ჩვენი პარტნიორები',
+  'Shops, vets and trainers who provide what the dogs need.':
+    'მაღაზიები, ვეტერინარები და ტრენერები, რომლებიც ძაღლებს სჭირდებათ, იმას უზრუნველყოფენ.',
+  'Fictional partners and prices, for demonstration only':
+    'გამოგონილი პარტნიორები და ფასები, მხოლოდ დემონსტრაციისთვის',
+  'How a coupon works':
+    'როგორ მუშაობს კუპონი',
+  'A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.':
+    'მოხალისე, რომელიც ძაღლზე ზრუნავს, იღებს კუპონს ერთ პროდუქტზე ან ერთ მომსახურებაზე. ფულს ის არასდროს იღებს.',
+  'The volunteer shows the coupon at a partner, who checks it and hands over the product or service.':
+    'მოხალისე კუპონს პარტნიორს აჩვენებს, პარტნიორი ამოწმებს მას და გადასცემს პროდუქტს ან უწევს მომსახურებას.',
+  'The project pays the partner from donations, at the agreed price.':
+    'პროექტი პარტნიორს ანაზღაურებს შემოწირულობებიდან, შეთანხმებული ფასით.',
+  'Locations':
+    'ლოკაციები',
+  'Provides':
+    'სთავაზობს',
+  'Product':
+    'პროდუქტი',
+  'Service':
+    'მომსახურება',
+  '{price} GEL':
+    '{price} ლარი',
+  'Pet shop chain':
+    'ზოომაღაზიების ქსელი',
+  'Vet clinic':
+    'ვეტერინარული კლინიკა',
+  'Dog trainer':
+    'ძაღლების ტრენერი',
+  'A chain of three pet shops selling food, walking gear, treatments and toys.':
+    'სამი ზოომაღაზიის ქსელი: საკვები, სასეირნო აღჭურვილობა, პარაზიტების საწინააღმდეგო საშუალებები და სათამაშოები.',
+  'A small veterinary clinic for check-ups and basic care.':
+    'მცირე ვეტერინარული კლინიკა: შემოწმება და ძირითადი მკურნალობა.',
+  'A trainer who visits dogs and their carers where they stay.':
+    'ტრენერი, რომელიც ძაღლებსა და მათ მომვლელებს იქ სტუმრობს, სადაც ისინი არიან.',
+  'Tbilisi':
+    'თბილისი',
+  'Kutaisi':
+    'ქუთაისი',
+  'Batumi':
+    'ბათუმი',
+  'A leash':
+    'ბაწარი',
+  'A sturdy walking leash for a rescued dog.':
+    'გამძლე სასეირნო ბაწარი გადარჩენილი ძაღლისთვის.',
+  '25 GEL / leash':
+    '25 ლარი / ბაწარი',
+  'leashes':
+    'ბაწარი',
+  'Deworming treatment':
+    'ჭიების საწინააღმდეგო საშუალება',
+  'A deworming course for one dog.':
+    'ჭიების საწინააღმდეგო კურსი ერთი ძაღლისთვის.',
+  '18 GEL / treatment':
+    '18 ლარი / დამუშავება',
+  'treatments':
+    'დამუშავება',
+  'Flea and tick treatment':
+    'რწყილისა და ტკიპის საწინააღმდეგო დამუშავება',
+  'Protection against fleas and ticks for one dog.':
+    'დაცვა რწყილებისა და ტკიპებისგან ერთი ძაღლისთვის.',
+  '35 GEL / treatment':
+    '35 ლარი / დამუშავება',
+  'A toy':
+    'სათამაშო',
+  'A chew toy to keep a foster dog calm and busy.':
+    'საღეჭი სათამაშო, რომ მომვლელთან მყოფი ძაღლი დამშვიდებული და დაკავებული იყოს.',
+  '12 GEL / toy':
+    '12 ლარი / სათამაშო',
+  'toys':
+    'სათამაშო',
+  'A trainer visit':
+    'ტრენერის ვიზიტი',
+  'One visit from a dog trainer to help a dog settle and learn basic manners.':
+    'ძაღლების ტრენერის ერთი ვიზიტი, რათა ძაღლმა შეეგუოს გარემოს და ძირითადი წესები ისწავლოს.',
+  '60 GEL / visit':
+    '60 ლარი / ვიზიტი',
+  'Give any amount':
+    'შესწირე ნებისმიერი თანხა',
+  'Give without choosing a purpose. The coordinator decides how to use this gift.':
+    'შესწირე დანიშნულების არჩევის გარეშე. როგორ გამოიყენება ეს თანხა, კოორდინატორი გადაწყვეტს.',
+  'Amounts in USD · GEL shown beside them':
+    'თანხები აშშ დოლარში · ლარი ნაჩვენებია გვერდით',
+  'Amount in USD':
+    'თანხა აშშ დოლარში',
+  '{n} day of food for the shared food need|{n} days of food for the shared food need':
+    '{n} დღის საკვები საერთო საკვების საჭიროებისთვის',
+  '{n} day of food for {dog}|{n} days of food for {dog}':
+    '{n} დღის საკვები: {dog}',
+  'A gift for {dog}':
+    'შემოწირულობა: {dog}',
+  'A gift to the general fund':
+    'შემოწირულობა ზოგად ფონდს',
+  'Enter an amount in US dollars.':
+    'შეიყვანე თანხა აშშ დოლარში.',
+  'The amount must be a number, for example 10.':
+    'თანხა უნდა იყოს რიცხვი, მაგალითად 10.',
+  'The amount must be more than zero.':
+    'თანხა ნულზე მეტი უნდა იყოს.',
+  'That amount is too large. The most you can give at once is $10,000.':
+    'ეს თანხა ძალიან დიდია. ერთდროულად მაქსიმუმ $10,000-ის შეწირვა შეიძლება.',
+  'Enter a whole number of dollars, for example 10.':
+    'შეიყვანე დოლარის მთელი რაოდენობა, მაგალითად 10.',
+  'Received in this demonstration: {gift}.':
+    'მიღებულია ამ დემონსტრაციაში: {gift}.',
+  '{done} of {total} days of food toward the next bag':
+    '{done} / {total} დღის საკვები შემდეგი ტომრისთვის',
+  '{n} bag covered|{n} bags covered':
+    'დაფარულია {n} ტომარა',
+  'One day of food':
+    'ერთი დღის საკვები',
+  'One day of food costs {amount}, one twentieth of a bag.':
+    'ერთი დღის საკვების ღირებულებაა {amount}, ტომრის მეოცედი.',
+  'Add one day of food':
+    'დაამატე ერთი დღის საკვები',
+  'A gift to the general fund added to your basket':
+    'შემოწირულობა ზოგად ფონდს დაემატა კალათაში',
+  'A gift for {dog} added to your basket':
+    'შემოწირულობა ({dog}) დაემატა კალათაში',
+  'The basket cannot hold more days of food.':
+    'კალათაში მეტი დღის საკვები ვეღარ დაემატება.',
+  'A day of food for the shared food need added to your basket':
+    'ერთი დღის საკვები საერთო საჭიროებისთვის დაემატა კალათაში',
+  'A day of food for {dog} added to your basket':
+    'ერთი დღის საკვები ({dog}) დაემატა კალათაში',
+  'The rest, {amount}, goes to the general fund.':
+    'დანარჩენი, {amount}, მიდის ზოგად ფონდში.',
+  'The rest, {amount}, goes to {dog}.':
+    'დანარჩენი, {amount}, მიდის: {dog}.',
+  '{amount} goes to the food need.':
+    '{amount} მიდის საკვების საჭიროებაზე.',
+  'This food need is already covered.':
+    'ეს საკვების საჭიროება უკვე დაფარულია.',
+  'The coordinator decides how to use this gift.':
+    'როგორ გამოიყენება ეს თანხა, კოორდინატორი გადაწყვეტს.',
+  'Remove: {need}':
+    'წაშლა: {need}',
+  'Remove':
+    'წაშლა',
+  'Give any amount to {dog}':
+    'ნებისმიერი თანხა: {dog}',
+  'Your gift':
+    'შენი შემოწირულობა',
+  'Held in the general fund. The coordinator decides how to use this gift.':
+    'ინახება ზოგად ფონდში. როგორ გამოიყენება ეს თანხა, კოორდინატორი გადაწყვეტს.',
+  'Kept for this dog; not yet spent.':
+    'შენახულია ამ ძაღლისთვის; ჯერ არ დახარჯულა.',
+  'Any amount, no item chosen':
+    'ნებისმიერი თანხა, ნივთი არჩეული არ არის',
+  '{n} day of food funded in the demo.|{n} days of food funded in the demo.':
+    'დემოში დაფინანსდა {n} დღის საკვები.',
+  // Requests for help, coupons and the coordinator desk
+  'Requests for help':
+    'დახმარების მოთხოვნები',
+  'Coordinator desk':
+    'კოორდინატორის სამუშაო სივრცე',
+  'Help for a dog is requested as a coupon for one product or service. A coordinator decides on it.':
+    'ძაღლისთვის დახმარება ერთ პროდუქტზე ან მომსახურებაზე კუპონის სახით მოითხოვება. გადაწყვეტილებას კოორდინატორი იღებს.',
+  'Open requests for help':
+    'დახმარების მოთხოვნების გახსნა',
+  'Ask for a coupon for one product or service from a partner. You never receive money.':
+    'მოითხოვე კუპონი პარტნიორის ერთ პროდუქტზე ან მომსახურებაზე. ფულს არასდროს მიიღებ.',
+  'Choose a dog and what it needs. A coordinator will approve or refuse it.':
+    'აირჩიე ძაღლი და რა სჭირდება. კოორდინატორი მოთხოვნას დაამტკიცებს ან უარყოფს.',
+  'Which dog is it for?':
+    'რომელი ძაღლისთვის არის?',
+  'Which product or service?':
+    'რომელი პროდუქტი ან მომსახურება?',
+  'Why is it needed?':
+    'რატომ არის საჭირო?',
+  'Send request':
+    'მოთხოვნის გაგზავნა',
+  'My requests':
+    'ჩემი მოთხოვნები',
+  'Decide on requests for help, issue coupons and manage the money.':
+    'განიხილე დახმარების მოთხოვნები, გასცი კუპონები და მართე თანხები.',
+  'Requests to decide':
+    'განსახილველი მოთხოვნები',
+  'Approved, waiting for money':
+    'დამტკიცებულია, თანხას ელოდება',
+  'Issued coupons':
+    'გაცემული კუპონები',
+  'General fund and site budget':
+    'ზოგადი ფონდი და საიტის ბიუჯეტი',
+  'Amount to move to the site budget (GEL)':
+    'საიტის ბიუჯეტში გადასატანი თანხა (ლარი)',
+  'Move to the budget':
+    'ბიუჯეტში გადატანა',
+  'This workspace requires a coordinator account. Choose a demo role below.':
+    'ამ სივრცისთვის საჭიროა კოორდინატორის ანგარიში. აირჩიე დემო როლი ქვემოთ.',
+  'A volunteer':
+    'მოხალისე',
+  'Sign in as a coordinator to do this.':
+    'ამისთვის კოორდინატორის ანგარიშით უნდა შეხვიდე.',
+  'You cannot approve your own request. Another coordinator must decide on it.':
+    'საკუთარ მოთხოვნას ვერ დაამტკიცებ. გადაწყვეტილება სხვა კოორდინატორმა უნდა მიიღოს.',
+  'This was changed in another tab or window. The page now shows how it is.':
+    'ეს სხვა ჩანართში ან ფანჯარაში შეიცვალა. გვერდი ახლა მიმდინარე მდგომარეობას აჩვენებს.',
+  'There is not enough free money for this.':
+    'ამისთვის საკმარისი თავისუფალი თანხა არ არის.',
+  'Write a reason first.':
+    'ჯერ მიზეზი დაწერე.',
+  'This browser cannot make a safe coupon code.':
+    'ეს ბრაუზერი უსაფრთხო კუპონის კოდს ვერ ქმნის.',
+  'Enter an amount in lari.':
+    'შეიყვანე თანხა ლარში.',
+  'The amount must be a number, for example 25.50.':
+    'თანხა რიცხვი უნდა იყოს, მაგალითად 25.50.',
+  'That amount is too large.':
+    'ეს თანხა ძალიან დიდია.',
+  'Use at most two decimals.':
+    'გამოიყენე არაუმეტეს ორი ათწილადი ნიშნისა.',
+  'This could not be done.':
+    'ამის შესრულება ვერ მოხერხდა.',
+  'Refused':
+    'უარყოფილია',
+  'Reason for refusal: {reason}':
+    'უარის მიზეზი: {reason}',
+  'Pending':
+    'განხილვის მოლოდინში',
+  'Coupon issued':
+    'კუპონი გაცემულია',
+  'Short code: {code} · valid until {date}':
+    'მოკლე კოდი: {code} · მოქმედებს {date}-მდე',
+  'Coupon used':
+    'კუპონი გამოყენებულია',
+  'The coupon was cancelled. Reason: {reason}':
+    'კუპონი გაუქმდა. მიზეზი: {reason}',
+  'The coupon expired.':
+    'კუპონს ვადა გაუვიდა.',
+  'Approved':
+    'დამტკიცებულია',
+  'The coupon will be issued when there is enough money.':
+    'კუპონი გაიცემა, როცა საკმარისი თანხა იქნება.',
+  'Price: {price} at {partner}':
+    'ფასი: {price}, {partner}',
+  'No requests yet.':
+    'მოთხოვნები ჯერ არ არის.',
+  'Choose a dog.':
+    'აირჩიე ძაღლი.',
+  'Choose a product or service.':
+    'აირჩიე პროდუქტი ან მომსახურება.',
+  'Write why this is needed.':
+    'დაწერე, რატომ არის ეს საჭირო.',
+  'Request sent. A coordinator will decide on it.':
+    'მოთხოვნა გაიგზავნა. გადაწყვეტილებას კოორდინატორი მიიღებს.',
+  'Given for {dog} and this item':
+    'შემოწირულია: {dog} და ეს ნივთი',
+  'Given for this item, for any dog':
+    'შემოწირულია: ეს ნივთი, ნებისმიერი ძაღლისთვის',
+  'Given for {dog}, for any use':
+    'შემოწირულია: {dog}, ნებისმიერი გამოყენებისთვის',
+  'Site budget':
+    'საიტის ბიუჯეტი',
+  'Money available for this: {amount}':
+    'ამისთვის ხელმისაწვდომი თანხა: {amount}',
+  'Not enough money. Missing: {amount}.':
+    'თანხა არ არის საკმარისი. აკლია: {amount}.',
+  'Enough money: the coupon can be issued now.':
+    'თანხა საკმარისია: კუპონის გაცემა ახლავე შეიძლება.',
+  'Requested by {name}':
+    'მომთხოვნი: {name}',
+  'Reason: {reason}':
+    'მიზეზი: {reason}',
+  'Donors can fund the missing amount on the dog’s page.':
+    'დონორებს შეუძლიათ დააფინანსონ დაკლებული თანხა ძაღლის გვერდზე.',
+  'Reason (needed to refuse)':
+    'მიზეზი (უარისთვის აუცილებელია)',
+  'Approve':
+    'დამტკიცება',
+  'Issue coupon':
+    'კუპონის გაცემა',
+  'Refuse':
+    'უარყოფა',
+  'Reason (needed to cancel)':
+    'მიზეზი (გაუქმებისთვის აუცილებელია)',
+  'Cancel coupon':
+    'კუპონის გაუქმება',
+  'Nothing to decide.':
+    'განსახილველი არაფერია.',
+  'Nothing is waiting for money.':
+    'თანხას არაფერი ელოდება.',
+  'No coupons are issued.':
+    'გაცემული კუპონები არ არის.',
+  'General fund, free: {amount}':
+    'ზოგადი ფონდი, თავისუფალი: {amount}',
+  'Site budget, free: {amount}':
+    'საიტის ბიუჯეტი, თავისუფალი: {amount}',
+  'Approved. The coupon is issued.':
+    'დამტკიცებულია. კუპონი გაცემულია.',
+  'Approved. Not enough money yet: {amount} is missing.':
+    'დამტკიცებულია. თანხა ჯერ არ არის საკმარისი: აკლია {amount}.',
+  'The coupon is issued.':
+    'კუპონი გაცემულია.',
+  'Request refused.':
+    'მოთხოვნა უარყოფილია.',
+  'Coupon cancelled. The money is back where it came from.':
+    'კუპონი გაუქმდა. თანხა დაბრუნდა იქ, საიდანაც აიღეს.',
+  'Moved {amount} to the site budget.':
+    'საიტის ბიუჯეტში გადავიდა {amount}.',
+  'Requests waiting for money':
+    'თანხის მომლოდინე მოთხოვნები',
+  '{item} from {partner}: {amount} is still needed.':
+    '{item} ({partner}): კვლავ საჭიროა {amount}.',
+  'Fund {amount}':
+    'დაფინანსება: {amount}',
 };

@@ -13,9 +13,12 @@ const files = new Map([
     'lang-ru',
     'i18n',
     'demo-data',
+    'ledger',
     'catalog',
     'impact',
     'badges',
+    'partners',
+    'coupons',
     'router',
   ].map(name => ['/assets/' + name + '.js', 'text/javascript; charset=utf-8']),
   ...['hero', 'luna', 'milo', 'sunny'].map(name => [

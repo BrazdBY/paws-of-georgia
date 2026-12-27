@@ -1,4 +1,39 @@
 /* Illustrative catalog and impact records. */
+// The site's planning exchange rate: lari per US dollar. The one place it is defined.
+const planningRate = 2.7;
+// Prices are whole tetri (1 GEL = 100 tetri). USD is the GEL price at the planning rate, rounded.
+const usdFromTetri = tetri => Math.round(tetri / 100 / planningRate);
+// The GEL text shown for a price, for example "70 GEL / bag", is made from the tetri price.
+const gelLabel = (tetri, per) =>
+  (tetri % 100 ? (tetri / 100).toFixed(2) : String(tetri / 100)) + ' GEL / ' + per;
+// Fictional partners. Names, places and prices are invented for this demo.
+const partners = [
+  {
+    id: 'bramblepaw',
+    name: 'Bramblepaw Pet Shops',
+    type: 'Pet shop chain',
+    desc: 'A chain of three pet shops selling food, walking gear, treatments and toys.',
+    locations: [
+      { id: 'bramblepaw-tbilisi', city: 'Tbilisi' },
+      { id: 'bramblepaw-kutaisi', city: 'Kutaisi' },
+      { id: 'bramblepaw-batumi', city: 'Batumi' },
+    ],
+  },
+  {
+    id: 'fernhollow',
+    name: 'Fernhollow Vet Clinic',
+    type: 'Vet clinic',
+    desc: 'A small veterinary clinic for check-ups and basic care.',
+    locations: [{ id: 'fernhollow-tbilisi', city: 'Tbilisi' }],
+  },
+  {
+    id: 'quillon',
+    name: 'Quillon Dog Training',
+    type: 'Dog trainer',
+    desc: 'A trainer who visits dogs and their carers where they stay.',
+    locations: [{ id: 'quillon-tbilisi', city: 'Tbilisi' }],
+  },
+];
 const needs = [
   {
     id: 'food',
@@ -6,7 +41,10 @@ const needs = [
     name: 'A bag of food',
     desc: '20 kg of dry food for several rescued dogs.',
     usd: 26,
-    gel: '70 GEL / bag',
+    price: 7000,
+    per: 'bag',
+    kind: 'product',
+    providers: [{ partner: 'bramblepaw', price: 7000 }],
     group: 'emergency',
     done: 7,
     target: 11,
@@ -19,7 +57,10 @@ const needs = [
     name: 'One safe night',
     desc: 'A foster or boarding place away from the street.',
     usd: 11,
-    gel: '30 GEL / night',
+    price: 3000,
+    per: 'night',
+    kind: 'service',
+    providers: [],
     group: 'emergency',
     done: 91,
     target: 140,
@@ -32,7 +73,10 @@ const needs = [
     name: 'A vet check',
     desc: 'An initial veterinary consultation for a rescued dog.',
     usd: 15,
-    gel: '40 GEL / visit',
+    price: 4000,
+    per: 'visit',
+    kind: 'service',
+    providers: [{ partner: 'fernhollow', price: 4000 }],
     group: 'medical',
     done: 18,
     target: 50,
@@ -44,7 +88,10 @@ const needs = [
     name: 'Microchip a dog',
     desc: 'Permanent identification for safety and travel preparation.',
     usd: 17,
-    gel: '45 GEL / chip',
+    price: 4500,
+    per: 'chip',
+    kind: 'service',
+    providers: [],
     group: 'medical',
     done: 11,
     target: 30,
@@ -56,7 +103,10 @@ const needs = [
     name: 'Veterinary passport',
     desc: 'Basic health documentation, not a complete export permit.',
     usd: 6,
-    gel: '15 GEL / passport',
+    price: 1500,
+    per: 'passport',
+    kind: 'service',
+    providers: [],
     group: 'travel',
     done: 8,
     target: 30,
@@ -68,13 +118,93 @@ const needs = [
     name: 'Sponsor a neuter',
     desc: 'Example male dog neutering, subject to clinic quote.',
     usd: 75,
-    gel: '200 GEL / procedure',
+    price: 20000,
+    per: 'procedure',
+    kind: 'service',
+    providers: [],
     group: 'medical',
     done: 4,
     target: 20,
     unit: 'procedures',
   },
+  {
+    id: 'leash',
+    icon: '🦮',
+    name: 'A leash',
+    desc: 'A sturdy walking leash for a rescued dog.',
+    price: 2500,
+    usd: usdFromTetri(2500),
+    per: 'leash',
+    kind: 'product',
+    providers: [{ partner: 'bramblepaw', price: 2500 }],
+    group: 'supplies',
+    done: 0,
+    target: 12,
+    unit: 'leashes',
+  },
+  {
+    id: 'deworm',
+    icon: '💊',
+    name: 'Deworming treatment',
+    desc: 'A deworming course for one dog.',
+    price: 1800,
+    usd: usdFromTetri(1800),
+    per: 'treatment',
+    kind: 'product',
+    providers: [{ partner: 'bramblepaw', price: 1800 }],
+    group: 'medical',
+    done: 0,
+    target: 40,
+    unit: 'treatments',
+  },
+  {
+    id: 'flea',
+    icon: '🪲',
+    name: 'Flea and tick treatment',
+    desc: 'Protection against fleas and ticks for one dog.',
+    price: 3500,
+    usd: usdFromTetri(3500),
+    per: 'treatment',
+    kind: 'product',
+    providers: [{ partner: 'bramblepaw', price: 3500 }],
+    group: 'medical',
+    done: 0,
+    target: 40,
+    unit: 'treatments',
+  },
+  {
+    id: 'toy',
+    icon: '🧸',
+    name: 'A toy',
+    desc: 'A chew toy to keep a foster dog calm and busy.',
+    price: 1200,
+    usd: usdFromTetri(1200),
+    per: 'toy',
+    kind: 'product',
+    providers: [{ partner: 'bramblepaw', price: 1200 }],
+    group: 'supplies',
+    done: 0,
+    target: 25,
+    unit: 'toys',
+  },
+  {
+    id: 'trainer',
+    icon: '🎓',
+    name: 'A trainer visit',
+    desc: 'One visit from a dog trainer to help a dog settle and learn basic manners.',
+    price: 6000,
+    usd: usdFromTetri(6000),
+    per: 'visit',
+    kind: 'service',
+    providers: [{ partner: 'quillon', price: 6000 }],
+    group: 'supplies',
+    done: 0,
+    target: 10,
+    unit: 'visits',
+  },
 ];
+// The GEL text is never typed: it always follows the price.
+for (const n of needs) n.gel = gelLabel(n.price, n.per);
 const fame = {
   volunteers: {
     title: 'The people on the ground',
@@ -121,7 +251,7 @@ const dogConfig = {
     photo: '/assets/photos/luna.webp',
     alt: 'Illustrative mixed-breed dog',
     bio: '2 years · gentle · medium size',
-    needs: { foster: 7, exam: 1, chip: 1, passport: 1 },
+    needs: { foster: 7, exam: 1, chip: 1, passport: 1, deworm: 1, leash: 1 },
     baseStage: 2,
   },
   milo: {
@@ -129,7 +259,7 @@ const dogConfig = {
     photo: '/assets/photos/milo.webp',
     alt: 'Illustrative brown and white dog',
     bio: '3 years · playful · medium size',
-    needs: { foster: 14, exam: 1, chip: 1 },
+    needs: { foster: 14, exam: 1, chip: 1, flea: 1, toy: 1, trainer: 2 },
     baseStage: 1,
   },
   sunny: {
@@ -137,7 +267,7 @@ const dogConfig = {
     photo: '/assets/photos/sunny.webp',
     alt: 'Illustrative tan dog',
     bio: '4 years · sociable · medium size',
-    needs: { exam: 1, passport: 1, foster: 7 },
+    needs: { exam: 1, passport: 1, foster: 7, deworm: 1, toy: 1 },
     baseStage: 3,
   },
 };
@@ -185,6 +315,13 @@ const seedRecords = [
     donorId: 'demo-donor-alex',
     at: '2026-12-19T09:30:00Z',
   },
+];
+// Example donations in the ledger (amounts in tetri), so that later screens have something to
+// show. They are not part of any donor's records and are marked as examples.
+const seedLedgerDonations = [
+  { id: 'example-ledger-food', dog: null, item: 'food', amount: 7000, usd: usdFromTetri(7000) },
+  { id: 'example-ledger-milo-trainer', dog: 'milo', item: 'trainer', amount: 6000, usd: usdFromTetri(6000) },
+  { id: 'example-ledger-general', dog: null, item: null, amount: 5000, usd: usdFromTetri(5000) },
 ];
 const seedEvents = [
   {

@@ -69,7 +69,9 @@ assert.ok(
 assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'Inline <script> blocks are blocked by CSP');
 for (const file of [
   'index.html',
-  ...['catalog', 'impact', 'badges', 'router'].map(n => 'assets/' + n + '.js'),
+  ...['ledger', 'catalog', 'impact', 'badges', 'partners', 'coupons', 'router'].map(
+    n => 'assets/' + n + '.js',
+  ),
 ]) {
   assert.doesNotMatch(
     fs.readFileSync(path.join(root, file), 'utf8'),
@@ -92,16 +94,18 @@ body
   .forEach(addPageText);
 for (const match of body.matchAll(/\b(?:aria-label|alt|placeholder)="([^"]+)"/g))
   addPageText(match[1]);
-for (const name of ['router', 'catalog', 'impact', 'badges'])
+for (const name of ['router', 'ledger', 'catalog', 'impact', 'badges', 'partners', 'coupons'])
   for (const match of read(name).matchAll(/\b(?:tr|msg)\(\s*'([^']+)'/g)) english.add(match[1]);
 const data = vm.runInNewContext(
   read('demo-store') +
     read('demo-data') +
-    ';({ demoAccounts, needs, fame, dogConfig, milestoneNames, stages, seedEvents })',
+    ';({ demoAccounts, needs, partners, fame, dogConfig, milestoneNames, stages, seedEvents })',
 );
 const addData = (...texts) => texts.filter(text => /\p{L}/u.test(text)).forEach(t => english.add(t));
 for (const a of Object.values(data.demoAccounts)) addData(a.name, a.label);
 for (const n of data.needs) addData(n.name, n.desc, n.gel, n.unit);
+// Partner names are proper names and stay as written; their other texts are translated.
+for (const p of data.partners) addData(p.type, p.desc, ...p.locations.map(l => l.city));
 for (const f of Object.values(data.fame)) addData(f.title, f.desc, ...f.highlight, ...f.rows.flat());
 for (const d of Object.values(data.dogConfig)) addData(d.name, d.bio, d.alt);
 for (const e of data.seedEvents) addData(e.title, e.note);

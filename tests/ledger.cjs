@@ -93,13 +93,13 @@ const balance = (s, k) => L.balances(s).groups[k];
   assert.equal(balance(s, 'luna/bed').reserved, 0);
   // Cancelling returns exactly these amounts to these donations.
   const empty = JSON.stringify(s.donations);
-  const back = ok(L.cancelCoupon(s, { couponId: 'c1', actor: 'coord', now: T0 + 1 }));
+  const back = ok(L.cancelCoupon(s, { couponId: 'c1', reason: 'Mistake', actor: 'coord', now: T0 + 1 }));
   assert.equal(back.coupons[0].status, 'cancelled');
   assert.equal(back.donations.reduce((t, d) => t + d.reserved + d.bReserved, 0), 0);
   assert.notEqual(JSON.stringify(back.donations), empty);
   assert.equal(back.donations.find(d => d.id === 'exact').reserved, 0);
   assert.equal(back.requests[0].status, 'approved');
-  refuse(L.cancelCoupon(back, { couponId: 'c1', actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(L.cancelCoupon(back, { couponId: 'c1', reason: 'Mistake', actor: 'coord', now: T0 }), 'wrong_status');
   // The request can be paid again.
   ok(issue(back, { requestId: 'r1', couponId: 'c9', code: 'X9' }));
   // Money for another dog or item is never used.
@@ -149,7 +149,7 @@ const balance = (s, k) => L.balances(s).groups[k];
   refuse(L.approveRequest(s, { requestId: 'r1', actor: 'ana', now: T0 }), 'own_request');
   refuse(L.approveRequest(s, { requestId: 'nope', actor: 'bob', now: T0 }), 'not_found');
   refuse(issue(s, { requestId: 'r1' }), 'wrong_status');
-  const rejected = ok(L.rejectRequest(s, { requestId: 'r1', actor: 'bob', now: T0 }));
+  const rejected = ok(L.rejectRequest(s, { requestId: 'r1', reason: 'Not needed', actor: 'bob', now: T0 }));
   assert.equal(rejected.requests[0].status, 'rejected');
   refuse(L.approveRequest(rejected, { requestId: 'r1', actor: 'bob', now: T0 }), 'wrong_status');
   s = ok(L.approveRequest(s, { requestId: 'r1', actor: 'bob', now: T0 }));
@@ -188,10 +188,10 @@ const balance = (s, k) => L.balances(s).groups[k];
   const soon = ok(L.expireCoupons(s, { actor: 'system', now: T0 + 29 * DAY }));
   assert.equal(soon.coupons[0].status, 'issued');
   // Cancelled coupons are refused with their own reason.
-  const cancelled = ok(L.cancelCoupon(s, { couponId: 'c1', actor: 'coord', now: T0 }));
+  const cancelled = ok(L.cancelCoupon(s, { couponId: 'c1', reason: 'Lost', actor: 'coord', now: T0 }));
   refuse(redeem({}, cancelled), 'cancelled');
-  refuse(L.cancelCoupon(done, { couponId: 'c1', actor: 'coord', now: T0 }), 'wrong_status');
-  refuse(L.cancelCoupon(done, { couponId: 'x', actor: 'coord', now: T0 }), 'not_found');
+  refuse(L.cancelCoupon(done, { couponId: 'c1', reason: 'Lost', actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(L.cancelCoupon(done, { couponId: 'x', reason: 'Lost', actor: 'coord', now: T0 }), 'not_found');
 }
 
 // A mistaken redemption can be undone until the coupon is in a settlement.
@@ -240,7 +240,7 @@ const balance = (s, k) => L.balances(s).groups[k];
   const twice = refuse(L.markSettlementPaid(paid, { settlementId: 'st1', actor: 'coord', now: T0 }), 'already_paid');
   assert.equal(twice.at, T0 + 9500);
   refuse(L.markSettlementPaid(paid, { settlementId: 'none', actor: 'coord', now: T0 }), 'not_found');
-  refuse(L.cancelCoupon(paid, { couponId: 'c1', actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(L.cancelCoupon(paid, { couponId: 'c1', reason: 'Lost', actor: 'coord', now: T0 }), 'wrong_status');
   refuse(L.redeemCoupon(paid, { code: 'S1', partnerId: 'shop-a', location: 'l', actor: 'a', now: T0 }), 'already_redeemed');
 }
 
@@ -355,6 +355,46 @@ const balance = (s, k) => L.balances(s).groups[k];
   });
 }
 
+// A donation keeps the dollars shown to the donor and the rate used; examples are marked.
+{
+  const s0 = L.createState();
+  const d = ok(L.addDonation(s0, { id: 'a', item: 'food', amount: GEL(70), usd: 26, rate: 2.7, example: true, donor: 'alex', actor: 'x', now: T0 })).donations[0];
+  assert.equal(d.usd, 26);
+  assert.equal(d.rate, 2.7);
+  assert.equal(d.example, true);
+  const plain = ok(L.addDonation(s0, { id: 'b', amount: 100, actor: 'x', now: T0 })).donations[0];
+  assert.deepEqual([plain.usd, plain.rate, plain.example], [null, null, false]);
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, usd: 1.5, actor: 'x', now: T0 }), 'invalid_usd');
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, usd: -1, actor: 'x', now: T0 }), 'invalid_usd');
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, rate: 0, actor: 'x', now: T0 }), 'invalid_rate');
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, rate: '2.7', actor: 'x', now: T0 }), 'invalid_rate');
+}
+
+// Saved ledger data is trusted only when it has the right shape and keeps every rule.
+{
+  const good = donate(L.createState(), { id: 'g1', item: 'food', amount: GEL(70), usd: 26, rate: 2.7 });
+  assert.equal(L.isSound(L.createState()), true);
+  assert.equal(L.isSound(JSON.parse(JSON.stringify(good))), true);
+  const broken = mutate => {
+    const copy = JSON.parse(JSON.stringify(good));
+    mutate(copy);
+    return L.isSound(copy);
+  };
+  for (const bad of [undefined, null, 'ledger', 5, [], {}, { donations: 'x' }])
+    assert.equal(L.isSound(bad), false, JSON.stringify(bad));
+  assert.equal(broken(s => delete s.history), false);
+  assert.equal(broken(s => (s.requests = {})), false);
+  assert.equal(broken(s => s.coupons.push(7)), false);
+  assert.equal(broken(s => (s.donations[0].spent = GEL(71))), false, 'More used than received');
+  assert.equal(broken(s => (s.donations[0].amount = 'a lot')), false);
+  assert.equal(broken(s => (s.donations[0].amount = 0)), false);
+  assert.equal(broken(s => (s.donations[0].reserved = -1)), false);
+  assert.equal(broken(s => (s.donations[0].dog = 5)), false);
+  assert.equal(broken(s => (s.donations[0].rate = 'x')), false);
+  assert.equal(broken(s => s.donations.push({ ...s.donations[0] })), false, 'Duplicate id');
+  assert.equal(broken(s => (s.donations[0].moved = 1)), false, 'Budget on purpose money');
+}
+
 // A long sequence of mixed operations: no balance goes negative and the sums always agree.
 {
   let seed = 12345;
@@ -431,7 +471,7 @@ const balance = (s, k) => L.balances(s).groups[k];
         break;
       case 9:
         r = rnd(2)
-          ? L.cancelCoupon(s, { couponId: pickOf(s.coupons).id, actor: 'coord', now })
+          ? L.cancelCoupon(s, { couponId: pickOf(s.coupons).id, reason: 'Test', actor: 'coord', now })
           : L.cancelExpense(s, { expenseId: pickOf(s.expenses).id, actor: 'coord', now });
         break;
       case 10:
@@ -465,5 +505,198 @@ const balance = (s, k) => L.balances(s).groups[k];
     s.history.map(h => h.seq),
     s.history.map((h, i) => i + 1),
   );
+}
+// Amounts typed by a donor, and days of food.
+{
+  const parse = text => L.parseUsd(text);
+  assert.deepEqual(parse('10'), { ok: true, usd: 10 });
+  assert.deepEqual(parse(' 25.00 '), { ok: true, usd: 25 });
+  assert.deepEqual(parse('10000'), { ok: true, usd: L.MAX_GIFT_USD });
+  const reasons = {
+    '': 'empty',
+    '   ': 'empty',
+    abc: 'not_a_number',
+    '1e3': 'not_a_number',
+    '1,000': 'not_a_number',
+    '$5': 'not_a_number',
+    '0': 'not_positive',
+    '0.00': 'not_positive',
+    '-1': 'not_positive',
+    '-0.5': 'not_positive',
+    '10001': 'too_large',
+    '99999999999999999999999999999': 'too_large',
+    ['1' + '0'.repeat(400)]: 'too_large',
+    '12.5': 'not_whole',
+    '0.5': 'not_whole',
+  };
+  for (const [text, reason] of Object.entries(reasons)) refuse(parse(text), reason);
+  for (const bad of [null, undefined, 5, {}]) refuse(parse(bad), 'empty');
+  assert.equal(L.tetriFromUsd(10, 2.7), 2700);
+  assert.equal(L.tetriFromUsd(25, 2.7), 6750);
+  assert.equal(L.DAY_OF_FOOD * L.DAYS_PER_BAG, GEL(70));
+  // Days of food add up per dog and for the shared need, and only for the food item.
+  let s = L.createState();
+  s = donate(s, { id: 'day-1', dog: 'luna', item: 'food', amount: 350, part: 'day' });
+  s = donate(s, { id: 'day-2', dog: 'luna', item: 'food', amount: 700, part: 'day' });
+  s = donate(s, { id: 'day-3', dog: null, item: 'food', amount: 350, part: 'day' });
+  s = donate(s, { id: 'bag', dog: 'luna', item: 'food', amount: GEL(70) });
+  s = donate(s, { id: 'gift', dog: 'luna', item: null, amount: 1000 });
+  assert.equal(L.foodFunded(s, 'luna'), 1050);
+  assert.equal(L.foodFunded(s, null), 350);
+  assert.equal(L.foodFunded(s, 'milo'), 0);
+  assert.equal(s.donations.find(d => d.id === 'bag').part, undefined);
+  refuse(L.addDonation(s, { id: 'x1', dog: 'luna', item: 'exam', amount: 350, part: 'day', actor: 'a', now: T0 }), 'invalid_purpose');
+  refuse(L.addDonation(s, { id: 'x2', dog: 'luna', item: null, amount: 350, part: 'day', actor: 'a', now: T0 }), 'invalid_purpose');
+  refuse(L.addDonation(s, { id: 'x3', dog: 'luna', item: 'food', amount: 350, part: 'week', actor: 'a', now: T0 }), 'invalid_purpose');
+  assert.equal(L.isSound(s), true);
+  // A gift of days larger than what the bag still lacks: the rest stays with the dog, or goes
+  // to the general fund for the shared need.
+  const dog = L.splitDonation({ dog: 'luna', item: 'food', amount: 8750 }, 5950);
+  assert.deepEqual(dog, [
+    { dog: 'luna', item: 'food', amount: 5950 },
+    { dog: 'luna', item: null, amount: 2800 },
+  ]);
+  assert.deepEqual(L.splitDonation({ dog: null, item: 'food', amount: 8750 }, 5950), [
+    { dog: null, item: 'food', amount: 5950 },
+    { dog: null, item: null, amount: 2800 },
+  ]);
+  assert.deepEqual(L.splitDonation({ dog: 'luna', item: 'food', amount: 350 }, 350), [{ dog: 'luna', item: 'food', amount: 350 }]);
+  assert.deepEqual(L.splitDonation({ dog: null, item: 'food', amount: 350 }, 0), [{ dog: null, item: null, amount: 350 }]);
+}
+
+// Requests with a partner, a price and a reason; refusals and cancellations need a reason.
+{
+  const request = (s, o = {}) =>
+    L.createRequest(s, {
+      id: 'q1', dog: 'luna', item: 'food', requester: 'vol', partnerId: 'shop-a', price: GEL(70),
+      reason: '  She has run out of food  ', now: T0, ...o,
+    });
+  const s0 = ok(request(L.createState()));
+  assert.equal(s0.requests[0].reason, 'She has run out of food');
+  assert.equal(s0.requests[0].partnerId, 'shop-a');
+  assert.equal(s0.requests[0].price, GEL(70));
+  refuse(request(L.createState(), { reason: '   ' }), 'invalid_reason');
+  refuse(request(L.createState(), { reason: 'x'.repeat(L.MAX_REASON + 1) }), 'invalid_reason');
+  refuse(request(L.createState(), { price: 0 }), 'invalid_amount');
+  refuse(request(L.createState(), { partnerId: '' }), 'invalid_partner');
+
+  // Refusal needs a reason, and keeps it. An approved request that has no money can still be refused.
+  refuse(L.rejectRequest(s0, { requestId: 'q1', reason: ' ', actor: 'coord', now: T0 }), 'invalid_reason');
+  refuse(L.rejectRequest(s0, { requestId: 'q1', actor: 'coord', now: T0 }), 'invalid_reason');
+  const refused = ok(L.rejectRequest(s0, { requestId: 'q1', reason: 'Too expensive', actor: 'coord', now: T0 }));
+  assert.equal(refused.requests[0].status, 'rejected');
+  assert.equal(refused.requests[0].refusal, 'Too expensive');
+  refuse(L.rejectRequest(refused, { requestId: 'q1', reason: 'Again', actor: 'coord', now: T0 }), 'wrong_status');
+  const waiting = ok(L.approveRequest(s0, { requestId: 'q1', actor: 'coord', now: T0 }));
+  assert.equal(ok(L.rejectRequest(waiting, { requestId: 'q1', reason: 'Changed', actor: 'coord', now: T0 })).requests[0].status, 'rejected');
+  // Their own request cannot be approved, whatever the other state.
+  refuse(L.approveRequest(s0, { requestId: 'q1', actor: 'vol', now: T0 }), 'own_request');
+
+  // Too little money: the request stays approved, nothing is reserved, and the funds can be read.
+  let s = donate(waiting, { dog: 'luna', amount: GEL(20) });
+  assert.deepEqual(L.fundsFor(s, 'luna', 'food'), { total: GEL(20), parts: [{ purpose: 'dog', amount: GEL(20) }] });
+  const failed = refuse(issue(s, { requestId: 'q1', couponId: 'c1', code: 'ABCDEFGH', partnerId: 'shop-a', price: GEL(70) }), 'insufficient_funds');
+  assert.equal(failed.ok, false);
+  assert.equal(s.requests[0].status, 'approved');
+  assert.equal(L.balances(s).groups['luna/*'].reserved, 0);
+  // The coupon is for the partner and price of the request only.
+  refuse(issue(s, { requestId: 'q1', partnerId: 'shop-b', price: GEL(70) }), 'invalid_partner');
+  refuse(issue(s, { requestId: 'q1', partnerId: 'shop-a', price: GEL(10) }), 'invalid_amount');
+  // The missing money arrives, then the coupon can be issued.
+  s = donate(s, { dog: 'luna', amount: GEL(50) });
+  s = ok(issue(s, { requestId: 'q1', couponId: 'c1', code: 'ABCDEFGH', partnerId: 'shop-a', price: GEL(70) }));
+  assert.equal(s.requests[0].status, 'issued');
+  assert.equal(L.fundsFor(s, 'luna', 'food').total, 0);
+  // The same request cannot be paid twice (a second tab with the same request).
+  refuse(issue(s, { requestId: 'q1', couponId: 'c2', code: 'JKMNPQRS', partnerId: 'shop-a', price: GEL(70) }), 'request_in_use');
+
+  // Cancelling needs a reason; the money returns to where it came from.
+  const before = JSON.stringify(s.donations);
+  refuse(L.cancelCoupon(s, { couponId: 'c1', actor: 'coord', now: T0 }), 'invalid_reason');
+  refuse(L.cancelCoupon(s, { couponId: 'c1', reason: '  ', actor: 'coord', now: T0 }), 'invalid_reason');
+  const cancelled = ok(L.cancelCoupon(s, { couponId: 'c1', reason: 'Dog was adopted', actor: 'coord', now: T0 + 5 }));
+  assert.equal(cancelled.coupons[0].cancelReason, 'Dog was adopted');
+  assert.equal(cancelled.history.at(-1).detail.reason, 'Dog was adopted');
+  assert.equal(L.fundsFor(cancelled, 'luna', 'food').total, GEL(70));
+  assert.notEqual(JSON.stringify(cancelled.donations), before);
+  assert.equal(L.balances(cancelled).groups['luna/*'].reserved, 0);
+}
+
+// Fund and budget: only free general money moves, never more than is free.
+{
+  let s = donate(L.createState(), { amount: GEL(100) });
+  s = donate(s, { item: 'food', amount: GEL(500) });
+  s = donate(s, { dog: 'luna', amount: GEL(500) });
+  assert.deepEqual(L.fundSummary(s), { fund: GEL(100), budget: 0 });
+  refuse(L.moveToBudget(s, { amount: GEL(100) + 1, actor: 'coord', now: T0 }), 'insufficient_funds');
+  refuse(L.moveToBudget(s, { amount: 0, actor: 'coord', now: T0 }), 'invalid_amount');
+  refuse(L.moveToBudget(s, { amount: 1.5, actor: 'coord', now: T0 }), 'invalid_amount');
+  s = ok(L.moveToBudget(s, { amount: GEL(60), actor: 'coord', now: T0 }));
+  assert.deepEqual(L.fundSummary(s), { fund: GEL(40), budget: GEL(60) });
+  refuse(L.moveToBudget(s, { amount: GEL(41), actor: 'coord', now: T0 }), 'insufficient_funds');
+  // The budget pays after the money meant for the dog and item (it is the last resort).
+  assert.deepEqual(
+    L.fundsFor(s, 'milo', 'food').parts,
+    [{ purpose: 'item', amount: GEL(500) }, { purpose: 'budget', amount: GEL(60) }],
+  );
+  // A reserved part of the budget cannot be moved again or counted as free.
+  s = approved(s, { id: 'r1', dog: 'milo', item: 'toy' });
+  s = ok(issue(s, { requestId: 'r1', couponId: 'cb', code: 'BUDGETAA', price: GEL(45) }));
+  assert.deepEqual(L.fundSummary(s), { fund: GEL(40), budget: GEL(15) });
+  s = ok(L.moveToBudget(s, { amount: GEL(40), actor: 'coord', now: T0 }));
+  assert.deepEqual(L.fundSummary(s), { fund: 0, budget: GEL(55) });
+  refuse(L.moveToBudget(s, { amount: 1, actor: 'coord', now: T0 }), 'insufficient_funds');
+  // Cancelling gives the budget money back to the budget.
+  s = ok(L.cancelCoupon(s, { couponId: 'cb', reason: 'Not needed', actor: 'coord', now: T0 }));
+  assert.deepEqual(L.fundSummary(s), { fund: 0, budget: GEL(100) });
+  // Amounts in lari typed by the coordinator.
+  assert.deepEqual(L.parseGel('12'), { ok: true, tetri: 1200 });
+  assert.deepEqual(L.parseGel(' 12.5 '), { ok: true, tetri: 1250 });
+  assert.deepEqual(L.parseGel('0.07'), { ok: true, tetri: 7 });
+  for (const [text, reason] of Object.entries({
+    '': 'empty', abc: 'not_a_number', '1,5': 'not_a_number', '0': 'not_positive', '-3': 'not_positive',
+    '1000001': 'too_large', '1.005': 'too_many_decimals',
+  }))
+    refuse(L.parseGel(text), reason);
+}
+
+// Coupon codes: random, no look-alike characters, nothing about people or money, easy to type.
+{
+  const crypto = require('node:crypto');
+  const make = () => L.codeFromBytes(crypto.getRandomValues(new Uint8Array(64)));
+  const a = make();
+  assert.equal(a.length, L.CODE_LENGTH);
+  assert.match(a, new RegExp('^[' + L.CODE_ALPHABET + ']+$'));
+  assert.doesNotMatch(L.CODE_ALPHABET, /[01OILU]/);
+  assert.notEqual(a, make());
+  assert.equal(new Set(Array.from({ length: 200 }, make)).size, 200);
+  // The same bytes give the same code (the caller supplies randomness); too few bytes give none.
+  assert.equal(L.codeFromBytes([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]), 'ABCDEFGHJKMNPQRSTVWX');
+  assert.equal(L.codeFromBytes([1, 2, 3]), null);
+  // Bytes that would favour some characters are skipped.
+  assert.equal(L.codeFromBytes([255, 250, 240, 0], 1), 'A');
+  // Every character is possible and used about equally.
+  const counts = {};
+  for (let i = 0; i < 2000; i++) for (const ch of make()) counts[ch] = (counts[ch] || 0) + 1;
+  assert.equal(Object.keys(counts).length, L.CODE_ALPHABET.length);
+  const mean = (2000 * L.CODE_LENGTH) / L.CODE_ALPHABET.length;
+  for (const n of Object.values(counts)) assert.ok(n > mean * 0.8 && n < mean * 1.2);
+  // Short form: first characters in groups; letter case, spaces and dashes are ignored.
+  assert.equal(L.formatShort('ABCDEFGHJKMNPQRSTVWX'), 'ABCD-EFGH');
+  assert.equal(L.normalizeCode(' abcd-efgh \n'), 'ABCDEFGH');
+  let s = donate(L.createState(), { dog: 'luna', amount: GEL(500) });
+  s = approved(s, { id: 'r1' });
+  s = ok(issue(s, { requestId: 'r1', couponId: 'c1', code: 'ABCDEFGHJKMNPQRSTVWX' }));
+  for (const typed of ['ABCDEFGHJKMNPQRSTVWX', 'abcd efgh jkmn pqrs tvwx', 'abcd-efgh', ' AbCdEfGh ']) {
+    assert.equal(L.findCoupon(s, typed)?.id, 'c1', typed);
+  }
+  for (const typed of ['', 'ABCDEFG', 'ABCDEFGX', 'ABCDEFGHJ', null]) assert.equal(L.findCoupon(s, typed), null, String(typed));
+  // A new coupon cannot take a short form that is already used.
+  s = approved(s, { id: 'r2' });
+  refuse(issue(s, { requestId: 'r2', couponId: 'c2', code: 'ABCDEFGHXXXXXXXXXXXX' }), 'invalid_code');
+  // The code says nothing about the dog, item, partner or price.
+  const c = s.coupons[0];
+  const text = c.code.toLowerCase();
+  for (const word of ['luna', 'food', 'shop', String(c.price)]) assert.ok(!text.includes(word));
 }
 console.log('Ledger tests passed: coupons, budget, redemption, settlements, expenses and invariants.');

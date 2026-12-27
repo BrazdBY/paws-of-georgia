@@ -523,7 +523,7 @@ const langRu = {
   'Completed rescue milestone':
     'Пройденный этап спасения',
   'New request for help':
-    'Новая просьба о помощи',
+    'Новый запрос о помощи',
   'Record purchase / expense evidence':
     'Записать покупку / расход',
   'Verify funded outcome':
@@ -540,8 +540,6 @@ const langRu = {
     'Номер счёта или чека',
   '(optional)':
     '(необязательно)',
-  'Requested amount in USD':
-    'Нужная сумма в долларах США',
   "What's happening?":
     'Что нового?',
   'Add photos':
@@ -560,8 +558,6 @@ const langRu = {
     'Опубликовать новость (демо)',
   'e.g. Clinic invoice 018':
     'напр., счёт клиники 018',
-  'e.g. 40':
-    'напр., 40',
   'Ate well, went for a walk, settled into foster care…':
     'Хорошо поела, погуляла, освоилась на передержке…',
   "Luna's recent updates":
@@ -876,4 +872,315 @@ const langRu = {
     'Скачайте PNG, чтобы добавить его в пост.',
   'Tap again to share, or download the PNG.':
     'Нажмите ещё раз, чтобы поделиться, или скачайте PNG.',
+  'Partners':
+    'Партнёры',
+  'Supplies and training':
+    'Снаряжение и дрессировка',
+  'Our partners':
+    'Наши партнёры',
+  'Shops, vets and trainers who provide what the dogs need.':
+    'Магазины, ветеринары и кинологи, которые обеспечивают всё, что нужно собакам.',
+  'Fictional partners and prices, for demonstration only':
+    'Вымышленные партнёры и цены, только для демонстрации',
+  'How a coupon works':
+    'Как работает купон',
+  'A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.':
+    'Волонтёр, который ухаживает за собакой, получает купон на один товар или одну услугу. Денег он не получает.',
+  'The volunteer shows the coupon at a partner, who checks it and hands over the product or service.':
+    'Волонтёр предъявляет купон партнёру, а партнёр проверяет его и выдаёт товар или оказывает услугу.',
+  'The project pays the partner from donations, at the agreed price.':
+    'Проект рассчитывается с партнёром из пожертвований по согласованной цене.',
+  'Locations':
+    'Точки',
+  'Provides':
+    'Предоставляет',
+  'Product':
+    'Товар',
+  'Service':
+    'Услуга',
+  '{price} GEL':
+    '{price} лари',
+  'Pet shop chain':
+    'Сеть зоомагазинов',
+  'Vet clinic':
+    'Ветеринарная клиника',
+  'Dog trainer':
+    'Кинолог',
+  'A chain of three pet shops selling food, walking gear, treatments and toys.':
+    'Сеть из трёх зоомагазинов: корм, амуниция для прогулок, средства от паразитов и игрушки.',
+  'A small veterinary clinic for check-ups and basic care.':
+    'Небольшая ветеринарная клиника: осмотры и базовая помощь.',
+  'A trainer who visits dogs and their carers where they stay.':
+    'Кинолог, который приезжает к собакам и их опекунам туда, где они живут.',
+  'Tbilisi':
+    'Тбилиси',
+  'Kutaisi':
+    'Кутаиси',
+  'Batumi':
+    'Батуми',
+  'A leash':
+    'Поводок',
+  'A sturdy walking leash for a rescued dog.':
+    'Прочный поводок для прогулок со спасённой собакой.',
+  '25 GEL / leash':
+    '25 лари / поводок',
+  'leashes':
+    'поводков',
+  'Deworming treatment':
+    'Средство от глистов',
+  'A deworming course for one dog.':
+    'Курс дегельминтизации для одной собаки.',
+  '18 GEL / treatment':
+    '18 лари / обработка',
+  'treatments':
+    'обработок',
+  'Flea and tick treatment':
+    'Обработка от блох и клещей',
+  'Protection against fleas and ticks for one dog.':
+    'Защита от блох и клещей для одной собаки.',
+  '35 GEL / treatment':
+    '35 лари / обработка',
+  'A toy':
+    'Игрушка',
+  'A chew toy to keep a foster dog calm and busy.':
+    'Жевательная игрушка, чтобы собака на передержке была спокойной и занятой.',
+  '12 GEL / toy':
+    '12 лари / игрушка',
+  'toys':
+    'игрушек',
+  'A trainer visit':
+    'Визит кинолога',
+  'One visit from a dog trainer to help a dog settle and learn basic manners.':
+    'Один визит кинолога, чтобы собака освоилась и выучила основные правила поведения.',
+  '60 GEL / visit':
+    '60 лари / визит',
+  'Give any amount':
+    'Пожертвовать любую сумму',
+  'Give without choosing a purpose. The coordinator decides how to use this gift.':
+    'Пожертвуйте, не выбирая цель. Как использовать эти средства, решает координатор.',
+  'Amounts in USD · GEL shown beside them':
+    'Суммы в долларах США · рядом показаны лари',
+  'Amount in USD':
+    'Сумма в долларах США',
+  '{n} day of food for the shared food need|{n} days of food for the shared food need':
+    '{n} день корма для общей потребности в корме|{n} дня корма для общей потребности в корме|{n} дней корма для общей потребности в корме',
+  '{n} day of food for {dog}|{n} days of food for {dog}':
+    '{n} день корма: {dog}|{n} дня корма: {dog}|{n} дней корма: {dog}',
+  'A gift for {dog}':
+    'Пожертвование: {dog}',
+  'A gift to the general fund':
+    'Пожертвование в общий фонд',
+  'Enter an amount in US dollars.':
+    'Введите сумму в долларах США.',
+  'The amount must be a number, for example 10.':
+    'Сумма должна быть числом, например 10.',
+  'The amount must be more than zero.':
+    'Сумма должна быть больше нуля.',
+  'That amount is too large. The most you can give at once is $10,000.':
+    'Эта сумма слишком велика. За один раз можно пожертвовать не более $10,000.',
+  'Enter a whole number of dollars, for example 10.':
+    'Введите целое число долларов, например 10.',
+  'Received in this demonstration: {gift}.':
+    'Получено в этой демонстрации: {gift}.',
+  '{done} of {total} days of food toward the next bag':
+    '{done} из {total} дней корма до следующего мешка',
+  '{n} bag covered|{n} bags covered':
+    'Покрыт {n} мешок|Покрыто {n} мешка|Покрыто {n} мешков',
+  'One day of food':
+    'Один день корма',
+  'One day of food costs {amount}, one twentieth of a bag.':
+    'Один день корма стоит {amount}, это одна двадцатая мешка.',
+  'Add one day of food':
+    'Добавить один день корма',
+  'A gift to the general fund added to your basket':
+    'Пожертвование в общий фонд добавлено в корзину',
+  'A gift for {dog} added to your basket':
+    'Пожертвование ({dog}) добавлено в корзину',
+  'The basket cannot hold more days of food.':
+    'В корзину нельзя добавить больше дней корма.',
+  'A day of food for the shared food need added to your basket':
+    'День корма для общей потребности добавлен в корзину',
+  'A day of food for {dog} added to your basket':
+    'День корма ({dog}) добавлен в корзину',
+  'The rest, {amount}, goes to the general fund.':
+    'Остаток, {amount}, идёт в общий фонд.',
+  'The rest, {amount}, goes to {dog}.':
+    'Остаток, {amount}, достанется той же собаке: {dog}.',
+  '{amount} goes to the food need.':
+    '{amount} идёт на потребность в корме.',
+  'This food need is already covered.':
+    'Эта потребность в корме уже покрыта.',
+  'The coordinator decides how to use this gift.':
+    'Как использовать эти средства, решает координатор.',
+  'Remove: {need}':
+    'Удалить: {need}',
+  'Remove':
+    'Удалить',
+  'Give any amount to {dog}':
+    'Любая сумма: {dog}',
+  'Your gift':
+    'Ваше пожертвование',
+  'Held in the general fund. The coordinator decides how to use this gift.':
+    'Хранится в общем фонде. Как использовать эти средства, решает координатор.',
+  'Kept for this dog; not yet spent.':
+    'Сохранено для этой собаки; пока не потрачено.',
+  'Any amount, no item chosen':
+    'Любая сумма, товар не выбран',
+  '{n} day of food funded in the demo.|{n} days of food funded in the demo.':
+    'В демо оплачен {n} день корма.|В демо оплачено {n} дня корма.|В демо оплачено {n} дней корма.',
+  // Requests for help, coupons and the coordinator desk
+  'Requests for help':
+    'Запросы о помощи',
+  'Coordinator desk':
+    'Рабочее место координатора',
+  'Help for a dog is requested as a coupon for one product or service. A coordinator decides on it.':
+    'Помощь для собаки запрашивается в виде купона на один товар или одну услугу. Решение принимает координатор.',
+  'Open requests for help':
+    'Открыть запросы о помощи',
+  'Ask for a coupon for one product or service from a partner. You never receive money.':
+    'Запросите купон на один товар или одну услугу партнёра. Деньги на руки не выдаются.',
+  'Choose a dog and what it needs. A coordinator will approve or refuse it.':
+    'Выберите собаку и то, что ей нужно. Координатор одобрит запрос или откажет.',
+  'Which dog is it for?':
+    'Для какой собаки?',
+  'Which product or service?':
+    'Какой товар или услуга?',
+  'Why is it needed?':
+    'Зачем это нужно?',
+  'Send request':
+    'Отправить запрос',
+  'My requests':
+    'Мои запросы',
+  'Decide on requests for help, issue coupons and manage the money.':
+    'Рассматривайте запросы о помощи, выдавайте купоны и управляйте средствами.',
+  'Requests to decide':
+    'Запросы на рассмотрении',
+  'Approved, waiting for money':
+    'Одобрены, ждут средств',
+  'Issued coupons':
+    'Выданные купоны',
+  'General fund and site budget':
+    'Общий фонд и бюджет сайта',
+  'Amount to move to the site budget (GEL)':
+    'Сумма для перевода в бюджет сайта (лари)',
+  'Move to the budget':
+    'Перевести в бюджет',
+  'This workspace requires a coordinator account. Choose a demo role below.':
+    'Для этого раздела нужен аккаунт координатора. Выберите демо-роль ниже.',
+  'A volunteer':
+    'Волонтёр',
+  'Sign in as a coordinator to do this.':
+    'Чтобы сделать это, войдите как координатор.',
+  'You cannot approve your own request. Another coordinator must decide on it.':
+    'Нельзя одобрить собственный запрос. Решение должен принять другой координатор.',
+  'This was changed in another tab or window. The page now shows how it is.':
+    'Это изменили в другой вкладке или окне. Страница теперь показывает актуальное состояние.',
+  'There is not enough free money for this.':
+    'Свободных средств для этого недостаточно.',
+  'Write a reason first.':
+    'Сначала напишите причину.',
+  'This browser cannot make a safe coupon code.':
+    'Этот браузер не может создать безопасный код купона.',
+  'Enter an amount in lari.':
+    'Введите сумму в лари.',
+  'The amount must be a number, for example 25.50.':
+    'Сумма должна быть числом, например 25.50.',
+  'That amount is too large.':
+    'Эта сумма слишком велика.',
+  'Use at most two decimals.':
+    'Используйте не более двух знаков после запятой.',
+  'This could not be done.':
+    'Не удалось это сделать.',
+  'Refused':
+    'Отказано',
+  'Reason for refusal: {reason}':
+    'Причина отказа: {reason}',
+  'Pending':
+    'Ожидает решения',
+  'Coupon issued':
+    'Купон выдан',
+  'Short code: {code} · valid until {date}':
+    'Короткий код: {code} · действует до {date}',
+  'Coupon used':
+    'Купон использован',
+  'The coupon was cancelled. Reason: {reason}':
+    'Купон отменён. Причина: {reason}',
+  'The coupon expired.':
+    'Срок действия купона истёк.',
+  'Approved':
+    'Одобрено',
+  'The coupon will be issued when there is enough money.':
+    'Купон будет выдан, когда будет достаточно средств.',
+  'Price: {price} at {partner}':
+    'Цена: {price}, {partner}',
+  'No requests yet.':
+    'Запросов пока нет.',
+  'Choose a dog.':
+    'Выберите собаку.',
+  'Choose a product or service.':
+    'Выберите товар или услугу.',
+  'Write why this is needed.':
+    'Напишите, зачем это нужно.',
+  'Request sent. A coordinator will decide on it.':
+    'Запрос отправлен. Решение примет координатор.',
+  'Given for {dog} and this item':
+    'Пожертвовано на {dog} и этот товар',
+  'Given for this item, for any dog':
+    'Пожертвовано на этот товар для любой собаки',
+  'Given for {dog}, for any use':
+    'Пожертвовано на {dog} для любых целей',
+  'Site budget':
+    'Бюджет сайта',
+  'Money available for this: {amount}':
+    'Доступно для этого: {amount}',
+  'Not enough money. Missing: {amount}.':
+    'Средств не хватает. Недостаёт: {amount}.',
+  'Enough money: the coupon can be issued now.':
+    'Средств достаточно: купон можно выдать сейчас.',
+  'Requested by {name}':
+    'Автор запроса: {name}',
+  'Reason: {reason}':
+    'Причина: {reason}',
+  'Donors can fund the missing amount on the dog’s page.':
+    'Недостающую сумму можно пожертвовать на странице собаки.',
+  'Reason (needed to refuse)':
+    'Причина (нужна для отказа)',
+  'Approve':
+    'Одобрить',
+  'Issue coupon':
+    'Выдать купон',
+  'Refuse':
+    'Отказать',
+  'Reason (needed to cancel)':
+    'Причина (нужна для отмены)',
+  'Cancel coupon':
+    'Отменить купон',
+  'Nothing to decide.':
+    'Новых запросов нет.',
+  'Nothing is waiting for money.':
+    'Ожидающих запросов нет.',
+  'No coupons are issued.':
+    'Выданных купонов нет.',
+  'General fund, free: {amount}':
+    'Общий фонд, свободно: {amount}',
+  'Site budget, free: {amount}':
+    'Бюджет сайта, свободно: {amount}',
+  'Approved. The coupon is issued.':
+    'Одобрено. Купон выдан.',
+  'Approved. Not enough money yet: {amount} is missing.':
+    'Одобрено. Средств пока не хватает: недостаёт {amount}.',
+  'The coupon is issued.':
+    'Купон выдан.',
+  'Request refused.':
+    'В запросе отказано.',
+  'Coupon cancelled. The money is back where it came from.':
+    'Купон отменён. Деньги вернулись туда, откуда были взяты.',
+  'Moved {amount} to the site budget.':
+    'В бюджет сайта переведено: {amount}.',
+  'Requests waiting for money':
+    'Запросы, ожидающие средств',
+  '{item} from {partner}: {amount} is still needed.':
+    '{item} ({partner}): всё ещё нужно {amount}.',
+  'Fund {amount}':
+    'Пожертвовать {amount}',
 };

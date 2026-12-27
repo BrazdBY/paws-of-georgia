@@ -5,6 +5,7 @@ const routePolicy = {
   '/give': { page: 'give', title: msg('Give') },
   '/dogs': { page: 'dogs', title: msg('Meet the dogs') },
   '/fundraise': { page: 'fundraise', title: msg('Fundraise') },
+  '/partners': { page: 'partners', title: msg('Partners') },
   '/hall-of-fame': { page: 'fame', title: msg('Hall of Fame') },
   '/transparency': { page: 'transparency', title: msg('Transparency') },
   '/members': { page: 'members', title: msg('Member access') },
@@ -18,6 +19,16 @@ const routePolicy = {
     page: 'caregiver',
     title: msg('Caregiver studio'),
     roles: ['caregiver', 'coordinator'],
+  },
+  '/members/requests': {
+    page: 'requests',
+    title: msg('Requests for help'),
+    roles: ['caregiver', 'coordinator'],
+  },
+  '/members/coordinator': {
+    page: 'desk',
+    title: msg('Coordinator desk'),
+    roles: ['coordinator'],
   },
 };
 const aliases = {
@@ -80,6 +91,8 @@ function renderMemberBar() {
     : '';
   q('#member-impact-link').hidden = !PawsAuth.has('donor');
   q('#member-care-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
+  q('#member-requests-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
+  q('#member-desk-link').hidden = !PawsAuth.has('coordinator');
   q('#member-current').innerHTML = account
     ? '<div class="notice">' +
       esc(tr('Signed in as {name}.', { name: tr(account.name) })) +
@@ -231,7 +244,9 @@ function renderRoute() {
         ? tr('This workspace requires a member account. Choose a demo role below.')
         : requestedRoute.roles.includes('donor')
           ? tr('This workspace requires a donor account. Choose a demo role below.')
-          : tr(
+          : requestedRoute.roles.length === 1
+            ? tr('This workspace requires a coordinator account. Choose a demo role below.')
+            : tr(
               'This workspace requires a caregiver or coordinator account. Choose a demo role below.',
             )
       : tr(
@@ -249,6 +264,9 @@ function renderRoute() {
   }
   renderImpact();
   renderDogCards();
+  if (route.page === 'partners') renderPartners();
+  if (route.page === 'requests') renderRequests(url.searchParams.get('dog'));
+  if (route.page === 'desk') renderDesk();
   if (route.page === 'badges') {
     q('#badge-fallback').hidden = true;
     renderBadges();
