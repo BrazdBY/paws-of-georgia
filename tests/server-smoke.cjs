@@ -32,6 +32,7 @@ async function main() {
       '/assets/router.js',
       '/assets/badges.js',
       '/assets/partners.js',
+      '/assets/ledger.js',
       '/assets/i18n.js',
       '/assets/lang-ka.js',
       '/assets/lang-ru.js',

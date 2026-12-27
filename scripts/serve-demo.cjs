@@ -13,6 +13,7 @@ const files = new Map([
     'lang-ru',
     'i18n',
     'demo-data',
+    'ledger',
     'catalog',
     'impact',
     'badges',

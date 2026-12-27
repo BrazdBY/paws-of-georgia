@@ -9,8 +9,42 @@ const localPhoto = p => {
   const dog = { 9513912: 'luna', 16252668: 'milo', 11683908: 'sunny' }[id];
   return dog ? dogConfig[dog].photo : p;
 };
+// The ledger (assets/ledger.js) is the source for new donations. It is saved in the same stored
+// object as the records, so a donation is saved completely or not at all.
+function freshLedger() {
+  let state = PawsLedger.createState();
+  for (const d of seedLedgerDonations) {
+    const out = PawsLedger.addDonation(state, {
+      ...d,
+      rate: planningRate,
+      example: true,
+      actor: 'system',
+      now: Date.parse('2026-12-19T00:00:00Z'),
+    });
+    if (out.ok) state = out.state;
+  }
+  return state;
+}
+// A record made from the ledger lists its ledger donations. Records saved by the earlier
+// version (and the examples) have none: they keep their stored status and the old expense form.
+const isLedgerBacked = r => Array.isArray(r.ledgerIds);
+// For such a record the status is derived from the ledger and never stored.
+function withLedgerStatus(r) {
+  if (!isLedgerBacked(r)) return r;
+  const { stage, spentAmount, ...rest } = r;
+  const found = r.ledgerIds.map(id => ledger.donations.find(d => d.id === id));
+  const isSpent = d => d && d.spent >= d.amount;
+  const spentUnits = found.filter(isSpent).length;
+  const all = found.length > 0 && spentUnits === found.length;
+  return {
+    ...rest,
+    stage: all ? 2 : 1,
+    spentAmount: Math.round((r.amount * spentUnits) / Math.max(1, found.length)),
+  };
+}
 let records = copyData(seedRecords),
-  careEvents = copyData(seedEvents);
+  careEvents = copyData(seedEvents),
+  ledger = freshLedger();
 function countPledges() {
   pledge = {};
   for (const r of records) if (!r.sample) pledge[r.need] = count(pledge, r.need) + count(r, 'units');
@@ -20,11 +54,14 @@ function countPledges() {
 function loadSaved() {
   const saved = PawsStore.read('pog-impact-v2', null);
   if (saved && Array.isArray(saved.records) && Array.isArray(saved.events)) {
+    // A damaged or missing ledger is replaced by the example data.
+    ledger = PawsLedger.isSound(saved.ledger) ? saved.ledger : freshLedger();
     records = saved.records.map(r => ({ ...r, donorId: r.donorId || 'demo-donor-alex' }));
     careEvents = saved.events.map(e =>
       Array.isArray(e.photos) ? { ...e, photos: e.photos.map(localPhoto) } : e,
     );
   }
+  records = records.map(withLedgerStatus);
   countPledges();
   // If the basket could not be saved, the copy in this tab is the only one.
   if (cartSaved) cart = readCart();
@@ -69,7 +106,14 @@ const idOf = () =>
 const safePhoto = p =>
   typeof p === 'string' &&
   /^(data:image\/jpeg;base64,|\/assets\/photos\/[a-z]+\.webp$)/.test(p);
-const savedImpact = (r, e) => PawsStore.write('pog-impact-v2', { records: r, events: e });
+// The status of a ledger record is derived, so it is left out of what is saved.
+const storedRecord = r => {
+  if (!isLedgerBacked(r)) return r;
+  const { stage, spentAmount, ...rest } = r;
+  return rest;
+};
+const savedImpact = (r, e, l = ledger) =>
+  PawsStore.write('pog-impact-v2', { records: r.map(storedRecord), events: e, ledger: l });
 const myRecords = () =>
   PawsAuth.has('donor') ? records.filter(r => r.donorId === PawsAuth.current().id) : [];
 const canSeeSupporter = id =>
@@ -323,17 +367,44 @@ function confirmPledge() {
   }
   const total = cartSum(),
     now = new Date().toISOString();
-  const fresh = selected.map(r => ({
-    id: idOf(),
-    dog: r.dog,
-    need: r.need,
-    units: r.units,
-    amount: r.units * r.n.usd,
-    stage: 1,
-    at: now,
-    sample: false,
-    donorId: PawsAuth.current().id,
-  }));
+  const fresh = selected.map(r => {
+    const id = idOf();
+    return {
+      id,
+      dog: r.dog,
+      need: r.need,
+      units: r.units,
+      amount: r.units * r.n.usd,
+      stage: 1,
+      at: now,
+      sample: false,
+      donorId: PawsAuth.current().id,
+      // One ledger donation per unit, so that each funded unit is used on its own.
+      ledgerIds: Array.from({ length: r.units }, (_, i) => id + ':' + (i + 1)),
+    };
+  });
+  // The purpose is the dog and item, or the shared item. The amount is the item's price in
+  // tetri; the USD shown to the donor and the rate used for it are kept with the donation.
+  let nextLedger = ledger;
+  for (const [i, r] of selected.entries())
+    for (const id of fresh[i].ledgerIds) {
+      const out = PawsLedger.addDonation(nextLedger, {
+        id,
+        dog: r.dog === 'pooled' ? null : r.dog,
+        item: r.need,
+        amount: r.n.price,
+        usd: r.n.usd,
+        rate: planningRate,
+        donor: PawsAuth.current().id,
+        actor: PawsAuth.current().id,
+        now: Date.parse(now),
+      });
+      if (!out.ok) {
+        toast(tr('Unable to save demo data on this device. Try resetting the demo.'));
+        return;
+      }
+      nextLedger = out.state;
+    }
   const updates = fresh
     .filter(r => r.dog !== 'pooled')
     .map(r => ({
@@ -353,12 +424,13 @@ function confirmPledge() {
   // back, so the same basket can never be donated twice.
   if (
     !PawsStore.write('pog-cart', {}) ||
-    !savedImpact([...records, ...fresh], [...careEvents, ...updates])
+    !savedImpact([...records, ...fresh], [...careEvents, ...updates], nextLedger)
   ) {
     persist();
     toast(tr('Unable to save demo data on this device. Try resetting the demo.'));
     return;
   }
+  ledger = nextLedger;
   records.push(...fresh);
   careEvents.push(...updates);
   countPledges();
@@ -777,7 +849,7 @@ function refreshCare() {
     previous = sel.value;
   if (isFinancial) {
     const eligible = records.filter(
-      r => r.dog === id && (type === 'spent' ? r.stage === 1 : r.stage === 2),
+      r => r.dog === id && !isLedgerBacked(r) && (type === 'spent' ? r.stage === 1 : r.stage === 2),
     );
     sel.innerHTML = eligible.length
       ? eligible
@@ -927,7 +999,8 @@ function publishEvent(ev) {
   const r = recordById(ev.allocation);
   if (ev.type === 'spent' || ev.type === 'verified') {
     const expected = ev.type === 'spent' ? 1 : 2;
-    if (!r || r.dog !== ev.dog || r.stage !== expected)
+    // Money of ledger donations is spent through the ledger only, never by this form.
+    if (!r || isLedgerBacked(r) || r.dog !== ev.dog || r.stage !== expected)
       throw new Error(tr('Select a funded item at the correct stage.'));
     if (
       ev.type === 'spent' &&
@@ -1088,6 +1161,7 @@ function resetDemo() {
   cart = {};
   records = copyData(seedRecords);
   careEvents = copyData(seedEvents);
+  ledger = freshLedger();
   countPledges();
   persist();
   savedImpact(records, careEvents);
@@ -1133,6 +1207,7 @@ window.addEventListener('storage', e => {
   if (cleared) {
     records = copyData(seedRecords);
     careEvents = copyData(seedEvents);
+    ledger = freshLedger();
     cart = readCart();
     countPledges();
   } else if (e.key === 'pog-impact-v2' || e.key === 'pog-cart') loadSaved();
