@@ -274,7 +274,7 @@ function openCoupon(id) {
   } else {
     body =
       '<p class="notice" role="status">' +
-      esc(couponOutcome(c) + ' ' + tr('It has no QR code.')) +
+      esc(couponOutcome(c).replace(/\.?$/, '. ') + tr('It has no QR code.')) +
       '</p>' +
       (state === 'redeemed' ? resultHtml(c) : '');
   }

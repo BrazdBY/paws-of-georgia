@@ -822,7 +822,8 @@
 
   // What the public may see of the items a dog has received: the item, the day and whether a
   // coordinator confirmed the result. No price, code, partner, name or receipt. The photo of
-  // the volunteer is given only after the confirmation. Newest first.
+  // the volunteer is given only after the confirmation. `recorded` marks an expense that the
+  // coordinator paid and recorded: nobody confirms it separately. Newest first.
   function receivedItems(state, dog) {
     const out = [];
     for (const c of state.coupons) {
@@ -834,7 +835,7 @@
     for (const e of state.expenses) {
       const r = requestOf(state, e.requestId);
       if (e.status !== 'recorded' || !r || r.dog !== dog) continue;
-      out.push({ item: r.item, at: e.paidOn ?? e.recordedAt, verified: false, photo: null });
+      out.push({ item: r.item, at: e.paidOn ?? e.recordedAt, verified: false, photo: null, recorded: true });
     }
     return out.sort((a, b) => b.at - a.at);
   }

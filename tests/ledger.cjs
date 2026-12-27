@@ -1013,7 +1013,7 @@ const balance = (s, k) => L.balances(s).groups[k];
   t = L.giftTrail(s, { donationIds: [id], now: T0 + 4 });
   assert.deepEqual([t.spent, t.reserved, t.available, t.confirmed, t.uses[0].status, t.uses[0].share], [GEL(30), 0, GEL(20), 0, 'recorded', GEL(30)]);
   assert.doesNotMatch(JSON.stringify(t), /Secret Vet|R-1/);
-  assert.deepEqual(L.receivedItems(s, 'luna'), [{ item: 'exam', at: T0 + 3, verified: false, photo: null }]);
+  assert.deepEqual(L.receivedItems(s, 'luna'), [{ item: 'exam', at: T0 + 3, verified: false, photo: null, recorded: true }]);
 }
 // The totals match the ledger.
 {

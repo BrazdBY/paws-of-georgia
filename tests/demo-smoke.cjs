@@ -2247,6 +2247,14 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   assert.match(card, /<span class="tag">Verified<\/span>/);
   assert.match(card, /Confirmed<\/span><b>15 GEL<\/b>/);
   assert.match(card, /Note from the volunteer: Luna loves it/);
+  // The short status agrees with the amounts, and only new gifts lose the older expense form.
+  // This gift used 15 of its 25 GEL, so it is spent in part.
+  const leash = run("JSON.stringify(myRecords().find(r => r.need === 'leash'))");
+  assert.equal(JSON.parse(leash).stage, 1);
+  assert.equal(JSON.parse(leash).spentAmount, Math.round((100 * JSON.parse(leash).amount * 15) / 25) / 100);
+  run("openAllocation(myRecords().find(r => r.need === 'leash').id)");
+  assert.match(nodes.get('#dialog-body').innerHTML, /class="trail"/);
+  assert.doesNotMatch(nodes.get('#dialog-body').innerHTML, /data-care-record|not yet spent/);
   assert.match(card, /<img class="receipt-photo"[^>]*src="data:image\/jpeg;base64,AAAA"[^>]*alt="Photo of the result"/);
   // The public page now shows Verified and the photo, still without private data.
   run('PawsAuth.signOut()');

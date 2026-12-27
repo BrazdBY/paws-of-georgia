@@ -1368,7 +1368,7 @@ const langRu = {
     'Не удалось использовать фото чека. Выберите другое.',
   'Results to confirm': 'Результаты для подтверждения',
   'The volunteer adds a photo and a note after a coupon is used. Another coordinator than the one who asked for the item confirms it.':
-    'После использования купона волонтёр добавляет фото и заметку. Подтверждает их другой координатор, не тот, кто запросил вещь.',
+    'После использования купона волонтёр добавляет фото и заметку. Подтверждает их другой координатор, не тот, кто просил товар или услугу.',
   'Money in this demo': 'Деньги в этой демонстрации',
   'Totals from the ledger of this demo, including the example gifts. Spent money has been used for a coupon that a partner redeemed or for a recorded expense. A partner is paid later, in a settlement.':
     'Итоги из учётной книги этой демонстрации, включая примерные пожертвования. Потраченные деньги пошли на купон, который партнёр погасил, или на записанный расход. Партнёру платят позже, в расчёте.',
@@ -1378,7 +1378,7 @@ const langRu = {
   'Reserved for an expense': 'Зарезервировано под расход',
   'Your share: {share} of {total}. Other gifts paid the rest.':
     'Ваша доля: {share} из {total}. Остальное оплатили другие пожертвования.',
-  'Your gift paid {share}.': 'Ваше пожертвование оплатило {share}.',
+  'Your share: {share}.': 'Ваша доля: {share}.',
   'This money is available again. It was not lost.': 'Эти деньги снова доступны. Они не потеряны.',
   'Note from the volunteer: {note}': 'Заметка волонтёра: {note}',
   'Photo of the result': 'Фото результата',
@@ -1397,7 +1397,7 @@ const langRu = {
   'Save result': 'Сохранить результат',
   'Sign in as a caregiver or coordinator to do this.': 'Чтобы сделать это, войдите как опекун или координатор.',
   'Only the person who asked for this item can add its result.':
-    'Добавить результат может только тот, кто запросил эту вещь.',
+    'Добавить результат может только тот, кто сделал этот запрос.',
   'A coordinator has already confirmed this result.': 'Координатор уже подтвердил этот результат.',
   'The note is too long. Use at most 500 characters.': 'Заметка слишком длинная. Используйте не более 500 символов.',
   'The photo could not be used. Choose another one.': 'Не удалось использовать фото. Выберите другое.',

@@ -32,14 +32,14 @@ const isLedgerBacked = r => Array.isArray(r.ledgerIds);
 function withLedgerStatus(r) {
   if (!isLedgerBacked(r)) return r;
   const { stage, spentAmount, ...rest } = r;
-  const found = r.ledgerIds.map(id => ledger.donations.find(d => d.id === id));
-  const isSpent = d => d && d.spent >= d.amount;
-  const spentUnits = found.filter(isSpent).length;
-  const all = found.length > 0 && spentUnits === found.length;
+  // Spent money includes what was used through the site budget; confirmed money is the part
+  // whose result a coordinator has confirmed. The amount in dollars follows the same share.
+  const t = PawsLedger.giftTrail(ledger, { donationIds: r.ledgerIds, now: Date.now() });
+  const all = part => t.amount > 0 && part >= t.amount;
   return {
     ...rest,
-    stage: all ? 2 : 1,
-    spentAmount: Math.round((r.amount * spentUnits) / Math.max(1, found.length)),
+    stage: all(t.confirmed) ? 3 : all(t.spent) ? 2 : 1,
+    spentAmount: t.amount ? Math.round((100 * r.amount * t.spent) / t.amount) / 100 : 0,
   };
 }
 let records = copyData(seedRecords),
@@ -207,7 +207,9 @@ function receivedHtml(u) {
     esc(
       u.verified
         ? tr('A coordinator confirmed the result.')
-        : tr('Waiting for a coordinator to confirm the result.'),
+        : u.recorded
+          ? tr('Paid by the coordinator')
+          : tr('Waiting for a coordinator to confirm the result.'),
     ) +
     '</p>' +
     photosHtml(u.photo ? [u.photo] : []) +
@@ -252,7 +254,7 @@ function trailUseHtml(u) {
             share: gelText(u.share),
             total: gelText(u.total),
           })
-        : tr('Your gift paid {share}.', { share: gelText(u.share) }),
+        : tr('Your share: {share}.', { share: gelText(u.share) }),
     ) +
     (back ? '<br><b>' + esc(tr('This money is available again. It was not lost.')) + '</b>' : '') +
     (u.result?.note ? '<br>' + esc(tr('Note from the volunteer: {note}', { note: u.result.note })) : '') +
@@ -1098,7 +1100,8 @@ function openAllocation(id) {
     '<div class="receipt-box"><b>' +
     esc(stageName(r)) +
     '</b><br>' +
-    ([
+    // A gift that is used in part is explained by its list below.
+    (r.stage === 1 && spentOf(r) > 0 ? '' : [
       tr('Donation recorded.'),
       r.purpose === 'general'
         ? tr('Held in the general fund. The coordinator decides how to use this gift.')
@@ -1116,7 +1119,9 @@ function openAllocation(id) {
     '</div><h3 style="margin:0 0 12px">' +
     tr('Linked updates and evidence') +
     '</h3>' +
-    (evidence.length
+    (isLedgerBacked(r)
+      ? trailHtml(r)
+      : evidence.length
       ? '<div class="timeline">' + evidence.map(eventHtml).join('') + '</div>'
       : '<p>' + tr('No expense evidence yet. The money is allocated, not yet spent.') + '</p>') +
     (dogConfig[r.dog]
@@ -1126,11 +1131,14 @@ function openAllocation(id) {
         esc(tr('View {dog}’s full journey', { dog: dogLabel(r.dog) })) +
         '</button>'
       : '') +
-    '<button class="btn sec" style="margin-top:8px" data-care-record="' +
-    esc(r.id) +
-    '">' +
-    tr('Try recording the next step') +
-    ' →</button>';
+    // New gifts are spent on the coordinator desk, not with the older expense form.
+    (isLedgerBacked(r)
+      ? ''
+      : '<button class="btn sec" style="margin-top:8px" data-care-record="' +
+        esc(r.id) +
+        '">' +
+        tr('Try recording the next step') +
+        ' →</button>');
   panelOpen(true);
 }
 function renderImpact() {
