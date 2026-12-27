@@ -16,6 +16,7 @@ Success measures: time to register a dog or post an update, time from approved n
 | Donor | Track their own contributions and allocations; follow sponsored dogs and authorized supporter updates |
 | Caregiver | Register assigned dogs; post photos, milestones and funding requests |
 | Coordinator | Approve funding requests, reconcile expenses, review evidence and verify outcomes within authorized scope |
+| Partner | A shop, vet or trainer that provides a product or service at an agreed price; checks and redeems coupons at its own places and sees only its own redemptions and settlements |
 | Administrator | Manage account identities, assignments and roles; manage configuration, not automatically view all private evidence |
 
 A user can hold multiple roles. Role alone is insufficient: server-enforced record ownership, dog assignment and visibility are also required. Public recognition is opt-in, with anonymous donations supported.
@@ -73,6 +74,14 @@ The existing demo's assets (demo store, demo authentication, catalog, impact and
 | Allocation | Donation-to-request relation; amount and state |
 | Expense | Recorded actual cost, currency, receipt reference, author, status |
 | ExpenseAllocation | Explicit mapping of an expense to one or more allocations (no double counting) |
+| Partner / PartnerLocation | A shop, vet or trainer and each place where it redeems coupons; a partner account is bound to one partner and place |
+| AgreedPrice | Price in minor units that a partner charges for one product or service; a request and its coupon use exactly this price |
+| HelpRequest | Dog, item, partner, agreed price, reason and requester; status pending, approved, issued or refused. The approver is never the requester |
+| Coupon | Issued for one approved request: random code (no name or amount in it), partner, price, expiry (30 days), status issued, redeemed, expired, cancelled or paid, and the donations it reserved |
+| CouponAllocation | The part of a coupon price taken from each donation (several donors can pay one coupon); it is what lets a donor see their own share |
+| Redemption | Coupon, place, time and person who redeemed it; once only. Money moves from reserved to spent |
+| RedemptionResult | The volunteer's photo and note after a redemption, and the coordinator's confirmation (who, when). The requester cannot confirm. Public pages show only that the item was received and whether it was confirmed |
+| Settlement / SettlementCoupon | Coupons of one partner (and place) for a period, fixed total, status open or paid, optional payment reference; a coupon is in one settlement only |
 | AdoptionApplication | Dog, applicant and coordinator-owned application status |
 | AuditEvent | Append-only record of actor, action, affected record, timestamp and safe metadata |
 | PaymentEvent | Unique provider event ID, processing outcome, reconciliation state |
@@ -93,6 +102,22 @@ Use immutable IDs, server-generated timestamps and integer minor units with expl
 8. Public reports show aggregate amounts and outcomes. Donor view shows their own payments, allocation balances, linked authorized evidence and sponsored dog updates.
 
 Do not store card numbers, accept payment from browser-supplied totals, or mark a pledge as paid before verified confirmation. Establish the named recipient/fiscal sponsor, applicable payment arrangements, refund and payout procedure before enabling real money.
+
+### Partner coupons, redemption and settlement
+
+A volunteer (who may also be the dog's owner) never receives money. They receive a coupon for one product or service, a partner redeems it, and the project settles with the partner from donations.
+
+1. A donation is received for a dog and item, for an item, for a dog, or as general money. General money can be moved into the site budget by a coordinator.
+2. The volunteer submits a request for one item from one partner at its agreed price, with a reason.
+3. A coordinator other than the requester approves. Approval and issue reserve the whole price at once: first donations for this dog and item, then for the item, then for the dog, then the site budget. A shortfall leaves the request approved and visible on the dog's page, where other donors can fund it. A coordinator can instead record an expense (maximum reserved first, then the actual amount and a private receipt).
+4. The coupon is shown by QR code or short code. The partner checks it (right partner, not expired, not cancelled, not used) and redeems it at one of its places. Redemption moves the reserved money to spent and makes the project owe the partner. A coordinator can undo a mistaken redemption, with a reason, until the coupon is in a settlement.
+5. The volunteer adds a photo and a note. A coordinator who did not make the request confirms the result. The donor sees the item, partner, date, state ("Verified" once confirmed) and their own share of each coupon or expense their gift paid.
+6. A coupon that expires or is cancelled releases its reservation; the donor sees that the money is available again.
+7. The coordinator creates a settlement for a partner, place and period (a fixed list of redeemed coupons, each in one settlement only) and records the payment that was made outside the platform. Owed = redeemed and not yet paid. Spent is not the same as paid.
+
+Public totals (received, reserved, spent, owed to partners) are computed from the same ledger rows, so they always add up: received = available + reserved + spent. Donor badges count only money that was spent for the thing they name.
+
+**Transactions.** On the server, every operation that changes money must run in one database transaction with row locks (or an equivalent isolation level) on the donations it touches: issuing a coupon (reservation), cancelling or expiring it, **redeeming** it, undoing a redemption, recording an expense, creating a settlement and marking it paid. Redemption must check status, partner, place and expiry and change the status inside the same transaction, so a coupon is redeemed once even when two places try at the same moment. Reservation must check free money in the same transaction, so two requests cannot reserve the same money. The demo's ledger module (`assets/ledger.js`) applies one operation to a copy of the state and returns the new state or a refusal code; the server version keeps these rules and the invariants (nothing used above what was received, a coupon in one settlement) and adds the locking.
 
 ### Dog lifecycle
 
@@ -119,6 +144,13 @@ Milestones are explicit dated events, supported by evidence where appropriate; e
 | Receipts and private documents | No | Explicit record-level grant after redaction |
 | Adoption application/contact details | No | Authorized applicant and coordinator |
 | Volunteer addresses, credentials, payment secrets | No | Restricted operational need only; never in source or public logs |
+| Partners, places and agreed prices | Yes (a public partner list) | Yes |
+| Items a dog received (timeline entry) | Item and day, and whether the result is confirmed; no price, coupon code, partner, volunteer name or donor name; the volunteer's photo only after confirmation | Same, plus the owning donor's own view below |
+| Requests for help and the reason | No | The requester, and coordinators |
+| Coupon, QR code and short code | No | The requester; the partner only by typing or scanning the code; coordinators |
+| Redemptions and results (photo, note) | No | The volunteer, coordinators, the partner for its own redemptions; the donor sees the note and photo only after confirmation |
+| A donor's path of a gift (available, reserved, spent, confirmed, items paid, own share) | No | Owning donor only; never the other donors who paid for the same coupon |
+| Settlements and what is owed | Aggregate totals only | Coordinators; each partner sees its own |
 
 Keep personal donor details separate from shared dog timelines. A donor sponsoring a dog should not see another donor's payment history or raw documents by default. Public recognition requires opt-in.
 
@@ -146,7 +178,7 @@ These are dependency-ordered workstreams, not time estimates. See [starter tasks
 
 ## 8. Stage 1 non-goals
 
-Native apps, international travel automation, complex adoption matching, multi-organization management, advanced AI, and sophisticated accounting integrations.
+Native apps, international travel automation, complex adoption matching, multi-organization management, advanced AI, and sophisticated accounting integrations. For partner coupons: partners are not paid through the platform (a settlement only records a payment made outside it), there are no partner self-service price lists or onboarding, no notifications to donors, volunteers or partners, no new kinds of donations, and no volunteer ever receives money.
 
 ## 9. Production readiness gates
 

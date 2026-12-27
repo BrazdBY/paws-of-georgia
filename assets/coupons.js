@@ -121,6 +121,12 @@ const deskUndo = (couponId, reason) =>
   commitLedger(['coordinator'], (state, actor, now) =>
     PawsLedger.undoRedemption(state, { couponId, reason, actor, now }),
   );
+// A coordinator confirms what the volunteer reported after a redemption. The ledger refuses
+// the person who asked for the item.
+const deskConfirm = couponId =>
+  commitLedger(['coordinator'], (state, actor, now) =>
+    PawsLedger.confirmResult(state, { couponId, actor, now }),
+  );
 // Approves without issuing a coupon, so that the coordinator can still choose between a
 // coupon and a recorded expense.
 const deskApproveOnly = id =>
@@ -185,6 +191,9 @@ const deskErrors = {
   too_large: msg('That amount is too large.'),
   too_many_decimals: msg('Use at most two decimals.'),
   invalid_amount: msg('The amount must be more than zero.'),
+  own_result: msg('You cannot confirm the result of your own request. Another coordinator must confirm it.'),
+  no_result: msg('The volunteer has not added a result yet.'),
+  already_verified: msg('This result is already confirmed.'),
   in_settlement: msg('This coupon is already in a settlement, so the redemption cannot be undone.'),
   exceeds_reserve: msg(
     'The amount is more than the reserved maximum of {max}. A higher amount needs a new approval: release this reserve and decide again with a higher maximum.',
@@ -527,6 +536,50 @@ function redeemedCard(c) {
     '</button></div></article>'
   );
 }
+// A redeemed coupon whose result the volunteer reported. The person who asked for the item
+// cannot confirm it (the ledger refuses too); the button is switched off for them.
+function resultCard(c) {
+  const r = requestById(c.requestId),
+    id = esc(c.id),
+    title = 'desk-result-' + id,
+    own = r?.requester === PawsAuth.current()?.id;
+  return (
+    '<article class="request-card"><div class="request-title"><strong id="' +
+    title +
+    '">' +
+    esc(r ? dogLabel(r.dog) + ' · ' + needLabel(r.item) : needLabel(c.item)) +
+    '</strong></div><p class="muted">' +
+    esc(
+      tr('Requested by {name}', { name: r ? requesterName(r.requester) : tr('A volunteer') }) +
+        ' · ' +
+        usedPlace(c) +
+        ' · ' +
+        dateText(c.redeemedAt),
+    ) +
+    '</p>' +
+    (c.result?.note ? '<p>' + esc(tr('Note: {note}', { note: c.result.note })) + '</p>' : '') +
+    (c.result?.photo && safePhoto(c.result.photo)
+      ? '<img class="receipt-photo" src="' + esc(c.result.photo) + '" alt="' + esc(tr('Photo of the result')) + '">'
+      : '') +
+    (own
+      ? '<p class="notice" id="own-result-' +
+        id +
+        '">' +
+        esc(tr('You cannot confirm the result of your own request. Another coordinator must confirm it.')) +
+        '</p>'
+      : '') +
+    '<div class="action-pair"><button class="btn small" type="button" data-desk="confirm" data-id="' +
+    id +
+    '" aria-describedby="' +
+    title +
+    (own ? ' own-result-' + id : '') +
+    '"' +
+    (own ? ' disabled' : '') +
+    '>' +
+    esc(tr('Confirm result')) +
+    '</button></div></article>'
+  );
+}
 // A reserved expense waits for the real amount, the date and the receipt.
 function expenseCard(e) {
   const r = requestById(e.requestId),
@@ -644,6 +697,11 @@ function renderDesk() {
     redeemedCard,
     msg('No redeemed coupons can be undone.'),
   );
+  q('#desk-results').innerHTML = list(
+    ledger.coupons.filter(c => (c.status === 'redeemed' || c.status === 'paid') && c.result && !c.verifiedAt),
+    resultCard,
+    msg('No results are waiting to be confirmed.'),
+  );
   q('#desk-expenses').innerHTML = list(
     ledger.expenses.filter(e => e.status === 'reserved'),
     expenseCard,
@@ -705,6 +763,9 @@ function runDeskAction(action, id, reason) {
   } else if (action === 'cancel') {
     out = deskCancel(id, reason);
     done = tr('Coupon cancelled. The money is back where it came from.');
+  } else if (action === 'confirm') {
+    out = deskConfirm(id);
+    done = tr('Result confirmed. Donors who paid for it now see Verified.');
   } else if (action === 'undo') {
     out = deskUndo(id, reason);
     done = tr('Redemption undone. The money is reserved for the coupon again.');

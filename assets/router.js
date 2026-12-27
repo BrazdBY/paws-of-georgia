@@ -293,6 +293,7 @@ function renderRoute() {
   renderImpact();
   renderDogCards();
   if (route.page === 'partners') renderPartners();
+  if (route.page === 'transparency') renderTransparency();
   if (route.page === 'requests') renderRequests(url.searchParams.get('dog'));
   if (route.page === 'coupons') renderMyCoupons();
   if (route.page === 'desk') renderDesk();

@@ -1366,4 +1366,50 @@ const langRu = {
     'Укажите номер или реквизиты чека (не более 100 символов).',
   'The receipt photo could not be used. Choose another one.':
     'Не удалось использовать фото чека. Выберите другое.',
+  'Results to confirm': 'Результаты для подтверждения',
+  'The volunteer adds a photo and a note after a coupon is used. Another coordinator than the one who asked for the item confirms it.':
+    'После использования купона волонтёр добавляет фото и заметку. Подтверждает их другой координатор, не тот, кто запросил вещь.',
+  'Money in this demo': 'Деньги в этой демонстрации',
+  'Totals from the ledger of this demo, including the example gifts. Spent money has been used for a coupon that a partner redeemed or for a recorded expense. A partner is paid later, in a settlement.':
+    'Итоги из учётной книги этой демонстрации, включая примерные пожертвования. Потраченные деньги пошли на купон, который партнёр погасил, или на записанный расход. Партнёру платят позже, в расчёте.',
+  'Received: {item}': 'Получено: {item}',
+  'A coordinator confirmed the result.': 'Координатор подтвердил результат.',
+  'Waiting for a coordinator to confirm the result.': 'Ждём, пока координатор подтвердит результат.',
+  'Reserved for an expense': 'Зарезервировано под расход',
+  'Your share: {share} of {total}. Other gifts paid the rest.':
+    'Ваша доля: {share} из {total}. Остальное оплатили другие пожертвования.',
+  'Your gift paid {share}.': 'Ваше пожертвование оплатило {share}.',
+  'This money is available again. It was not lost.': 'Эти деньги снова доступны. Они не потеряны.',
+  'Note from the volunteer: {note}': 'Заметка волонтёра: {note}',
+  'Photo of the result': 'Фото результата',
+  'Available': 'Доступно',
+  'Reserved': 'Зарезервировано',
+  'Confirmed': 'Подтверждено',
+  'Not used yet. The money is waiting for a request.': 'Пока не использовано. Деньги ждут запроса.',
+  'Owed to partners': 'Долг перед партнёрами',
+  'Your note: {note}': 'Ваша заметка: {note}',
+  'What you received': 'Что вы получили',
+  'Verified. A coordinator confirmed the result.': 'Подтверждено. Координатор подтвердил результат.',
+  'Add a photo and a note, so that a coordinator can confirm that the dog received it.':
+    'Добавьте фото и заметку, чтобы координатор мог подтвердить, что собака это получила.',
+  'Photo (optional)': 'Фото (по желанию)',
+  'Note': 'Заметка',
+  'Save result': 'Сохранить результат',
+  'Sign in as a caregiver or coordinator to do this.': 'Чтобы сделать это, войдите как опекун или координатор.',
+  'Only the person who asked for this item can add its result.':
+    'Добавить результат может только тот, кто запросил эту вещь.',
+  'A coordinator has already confirmed this result.': 'Координатор уже подтвердил этот результат.',
+  'The note is too long. Use at most 500 characters.': 'Заметка слишком длинная. Используйте не более 500 символов.',
+  'The photo could not be used. Choose another one.': 'Не удалось использовать фото. Выберите другое.',
+  'Add a photo or write a note first.': 'Сначала добавьте фото или напишите заметку.',
+  'Saved. A coordinator will confirm it.': 'Сохранено. Координатор подтвердит.',
+  'You cannot confirm the result of your own request. Another coordinator must confirm it.':
+    'Вы не можете подтвердить результат собственного запроса. Его должен подтвердить другой координатор.',
+  'The volunteer has not added a result yet.': 'Волонтёр ещё не добавил результат.',
+  'This result is already confirmed.': 'Этот результат уже подтверждён.',
+  'Note: {note}': 'Заметка: {note}',
+  'Confirm result': 'Подтвердить результат',
+  'No results are waiting to be confirmed.': 'Нет результатов, ожидающих подтверждения.',
+  'Result confirmed. Donors who paid for it now see Verified.':
+    'Результат подтверждён. Доноры, оплатившие это, теперь видят «Подтверждено».',
 };

@@ -1364,4 +1364,50 @@ const langKa = {
     'მიუთითე ქვითრის ნომერი ან მონაცემი (მაქსიმუმ 100 სიმბოლო).',
   'The receipt photo could not be used. Choose another one.':
     'ქვითრის ფოტო ვერ გამოვიყენეთ. აირჩიე სხვა.',
+  'Results to confirm': 'დასადასტურებელი შედეგები',
+  'The volunteer adds a photo and a note after a coupon is used. Another coordinator than the one who asked for the item confirms it.':
+    'კუპონის გამოყენების შემდეგ მოხალისე ამატებს ფოტოსა და შენიშვნას. მას ადასტურებს სხვა კოორდინატორი და არა ის, ვინც ნივთი მოითხოვა.',
+  'Money in this demo': 'ფული ამ დემოში',
+  'Totals from the ledger of this demo, including the example gifts. Spent money has been used for a coupon that a partner redeemed or for a recorded expense. A partner is paid later, in a settlement.':
+    'ამ დემოს ჟურნალის ჯამები, საილუსტრაციო შემოწირულობების ჩათვლით. დახარჯული თანხა გამოყენებულია პარტნიორის მიერ გაცვლილი კუპონისთვის ან ჩაწერილი ხარჯისთვის. პარტნიორს თანხა მოგვიანებით, ანგარიშსწორებით ეძლევა.',
+  'Received: {item}': 'მიღებულია: {item}',
+  'A coordinator confirmed the result.': 'კოორდინატორმა შედეგი დაადასტურა.',
+  'Waiting for a coordinator to confirm the result.': 'ველოდებით, რომ კოორდინატორი შედეგს დაადასტურებს.',
+  'Reserved for an expense': 'დაცულია ხარჯისთვის',
+  'Your share: {share} of {total}. Other gifts paid the rest.':
+    'შენი წილი: {share} {total}-დან. დანარჩენი სხვა შემოწირულობებმა გადაიხადა.',
+  'Your gift paid {share}.': 'შენმა შემოწირულობამ გადაიხადა {share}.',
+  'This money is available again. It was not lost.': 'ეს თანხა ისევ ხელმისაწვდომია. ის არ დაკარგულა.',
+  'Note from the volunteer: {note}': 'მოხალისის შენიშვნა: {note}',
+  'Photo of the result': 'შედეგის ფოტო',
+  'Available': 'ხელმისაწვდომი',
+  'Reserved': 'დაცული',
+  'Confirmed': 'დადასტურებული',
+  'Not used yet. The money is waiting for a request.': 'ჯერ არ გამოყენებულა. თანხა მოთხოვნას ელოდება.',
+  'Owed to partners': 'პარტნიორებს ვალი',
+  'Your note: {note}': 'შენი შენიშვნა: {note}',
+  'What you received': 'რა მიიღე',
+  'Verified. A coordinator confirmed the result.': 'დადასტურებულია. კოორდინატორმა შედეგი დაადასტურა.',
+  'Add a photo and a note, so that a coordinator can confirm that the dog received it.':
+    'დაამატე ფოტო და შენიშვნა, რომ კოორდინატორმა დაადასტუროს, რომ ძაღლმა ეს მიიღო.',
+  'Photo (optional)': 'ფოტო (სურვილისამებრ)',
+  'Note': 'შენიშვნა',
+  'Save result': 'შედეგის შენახვა',
+  'Sign in as a caregiver or coordinator to do this.': 'ამისთვის შედი მომვლელის ან კოორდინატორის ანგარიშით.',
+  'Only the person who asked for this item can add its result.':
+    'შედეგის დამატება მხოლოდ იმას შეუძლია, ვინც ეს ნივთი მოითხოვა.',
+  'A coordinator has already confirmed this result.': 'კოორდინატორმა ეს შედეგი უკვე დაადასტურა.',
+  'The note is too long. Use at most 500 characters.': 'შენიშვნა ძალიან გრძელია. გამოიყენე მაქსიმუმ 500 სიმბოლო.',
+  'The photo could not be used. Choose another one.': 'ფოტო ვერ გამოვიყენეთ. აირჩიე სხვა.',
+  'Add a photo or write a note first.': 'ჯერ დაამატე ფოტო ან დაწერე შენიშვნა.',
+  'Saved. A coordinator will confirm it.': 'შენახულია. კოორდინატორი დაადასტურებს.',
+  'You cannot confirm the result of your own request. Another coordinator must confirm it.':
+    'საკუთარი მოთხოვნის შედეგს ვერ დაადასტურებ. ის სხვა კოორდინატორმა უნდა დაადასტუროს.',
+  'The volunteer has not added a result yet.': 'მოხალისეს შედეგი ჯერ არ დაუმატებია.',
+  'This result is already confirmed.': 'ეს შედეგი უკვე დადასტურებულია.',
+  'Note: {note}': 'შენიშვნა: {note}',
+  'Confirm result': 'შედეგის დადასტურება',
+  'No results are waiting to be confirmed.': 'დასადასტურებელი შედეგები არ არის.',
+  'Result confirmed. Donors who paid for it now see Verified.':
+    'შედეგი დადასტურებულია. დონორები, რომლებმაც ამაში გადაიხადეს, ახლა დადასტურებულს ხედავენ.',
 };
