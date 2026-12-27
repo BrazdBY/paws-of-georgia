@@ -33,3 +33,4 @@
 :is(:lang(ka),:lang(ru)) .header-actions .btn{white-space:nowrap}
 @media(max-width:520px){.language{font-size:11px;padding:7px 20px 7px 7px;background-position:right 7px center;background-size:9px 5.4px}}
 @media(max-width:1180px){:is(:lang(ka),:lang(ru)) .nav{height:auto;flex-wrap:wrap;padding-block:10px;gap:8px}:is(:lang(ka),:lang(ru)) .navlinks{order:3;width:100%;overflow-x:auto;white-space:nowrap;padding-block:5px}:is(:lang(ka),:lang(ru)) .header-actions{margin-left:auto}}
+.skip-link{position:absolute;left:12px;top:-100px;z-index:30;background:var(--green);color:#fff;padding:10px 16px;border-radius:8px;font-weight:750;text-decoration:none}.skip-link:focus{top:12px}main:focus,main :is(h1,h2):focus{outline:none}main :is(h1,h2):focus-visible{outline:3px solid #d87b40;outline-offset:3px}
