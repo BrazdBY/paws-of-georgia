@@ -1385,7 +1385,7 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   assert.match(page(), /ვადაგასულია/);
   run("setLanguage('ru')");
   assert.match(page(), /Срок истёк/);
-  assert.match(page(), /Точки: Тбилиси/);
+  assert.match(page(), /Адреса: Тбилиси/);
   run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }
