@@ -509,50 +509,102 @@
     });
   }
 
-  // A settlement lists the redeemed coupons of one partner redeemed in [from, to).
-  function createSettlement(state, { id, partnerId, from, to, actor, now }) {
+  // The redeemed coupons of `partnerId` that are in no settlement yet and were redeemed in
+  // [from, to): `from` is included, `to` is not. `location` (a place id) limits them to one
+  // place of the partner; null means every place. Changes nothing; used both to show a
+  // preview and to create a settlement, so the two always agree. Returns
+  // { ok: true, coupons, total } or a refusal (invalid_partner, invalid_time, invalid_location).
+  function settlementCandidates(state, { partnerId, location = null, locations, from, to }) {
+    if (!isId(partnerId)) return fail('invalid_partner');
+    if (!isTime(from) || !isTime(to) || to <= from) return fail('invalid_time');
+    if (location !== null && (!isId(location) || (Array.isArray(locations) && !locations.includes(location))))
+      return fail('invalid_location');
+    const coupons = state.coupons.filter(
+      c =>
+        c.status === 'redeemed' &&
+        c.settlementId === null &&
+        c.partnerId === partnerId &&
+        (location === null || c.redeemedLocation === location) &&
+        c.redeemedAt >= from &&
+        c.redeemedAt < to,
+    );
+    return { ok: true, coupons, total: coupons.reduce((t, c) => t + c.price, 0) };
+  }
+
+  // A settlement fixes the list and the total of those coupons. A coupon is put in one
+  // settlement only: once it has a settlementId it is never listed again, so creating the same
+  // settlement twice (also from another tab, on the latest data) finds nothing the second time.
+  function createSettlement(state, { id, partnerId, location = null, locations, from, to, actor, now }) {
     return operate(state, actor, now, s => {
       if (!isId(id) || exists(s.settlements, id)) return fail('invalid_id');
-      if (!isId(partnerId)) return fail('invalid_partner');
-      if (!isTime(from) || !isTime(to) || to <= from) return fail('invalid_time');
-      const coupons = s.coupons.filter(
-        c =>
-          c.status === 'redeemed' &&
-          c.settlementId === null &&
-          c.partnerId === partnerId &&
-          c.redeemedAt >= from &&
-          c.redeemedAt < to,
-      );
-      if (!coupons.length) return fail('nothing_to_settle');
-      const total = coupons.reduce((t, c) => t + c.price, 0);
-      for (const c of coupons) c.settlementId = id;
+      const found = settlementCandidates(s, { partnerId, location, locations, from, to });
+      if (!found.ok) return found;
+      if (!found.coupons.length) return fail('nothing_to_settle');
+      const ids = found.coupons.map(c => c.id);
+      for (const c of s.coupons) if (ids.includes(c.id)) c.settlementId = id;
       s.settlements.push({
         id,
         partnerId,
+        location,
         from,
         to,
-        couponIds: coupons.map(c => c.id),
-        total,
+        couponIds: ids,
+        total: found.total,
         status: 'open',
+        createdAt: now,
         paidAt: null,
+        reference: null,
       });
-      return { settlementId: id, total, entry: { action: 'settlement_created', amount: total, ref: id } };
+      return {
+        settlementId: id,
+        total: found.total,
+        entry: { action: 'settlement_created', amount: found.total, ref: id },
+      };
     });
   }
 
-  function markSettlementPaid(state, { settlementId, actor, now }) {
+  const MAX_REFERENCE = 100;
+  // A settlement is paid once. `paidOn` is the day the coordinator says the payment was made
+  // (milliseconds; default `now`; not in the future); `reference` is an optional note such as a
+  // transfer number. No payment is made by this operation: it only records one.
+  function markSettlementPaid(state, { settlementId, paidOn = null, reference = null, actor, now }) {
     return operate(state, actor, now, s => {
       const st = s.settlements.find(x => x.id === settlementId);
       if (!st) return fail('not_found');
       if (st.status === 'paid') return fail('already_paid', { at: st.paidAt });
+      const at = paidOn === null ? now : paidOn;
+      if (!isTime(at) || at > now) return fail('invalid_time');
+      const note = typeof reference === 'string' ? reference.trim() : '';
+      if (reference !== null && (typeof reference !== 'string' || note.length > MAX_REFERENCE))
+        return fail('invalid_reference');
       for (const id of st.couponIds) {
         // Only records that the debt to the partner is paid; donation balances do not change.
         couponOf(s, id).status = 'paid';
       }
       st.status = 'paid';
-      st.paidAt = now;
+      st.paidAt = at;
+      st.reference = note === '' ? null : note;
       return { entry: { action: 'settlement_paid', amount: st.total, ref: st.id } };
     });
+  }
+
+  // What the project owes and has paid to each partner (tetri). `redeemed` is the price of
+  // every coupon handed out; the money for it is already spent from donations. `unsettled` is
+  // the part in no settlement yet, `open` the part in settlements not yet paid, `paid` the part
+  // in paid settlements. owed = unsettled + open. Redeemed is not the same as paid.
+  function settlementSummary(state) {
+    const out = {};
+    for (const c of state.coupons) {
+      if (c.status !== 'redeemed' && c.status !== 'paid') continue;
+      const p = (out[c.partnerId] ??= { redeemed: 0, unsettled: 0, open: 0, paid: 0, owed: 0 });
+      p.redeemed += c.price;
+      if (c.status === 'paid') p.paid += c.price;
+      else {
+        p.owed += c.price;
+        p[c.settlementId === null ? 'unsettled' : 'open'] += c.price;
+      }
+    }
+    return out;
   }
 
   // Expense recorded by the coordinator: first a maximum is reserved, then the actual amount.
@@ -665,6 +717,18 @@
       if (budgetFree(d) < 0) problems.push(d.id + ': budget overspent');
       if (!general(d) && (d.moved || d.bReserved || d.bSpent)) problems.push(d.id + ': budget on purpose money');
     }
+    // A coupon is in one settlement only, and a settlement lists exactly its coupons.
+    for (const st of state.settlements) {
+      const own = state.coupons.filter(c => c.settlementId === st.id);
+      if (own.length !== st.couponIds.length || !own.every(c => st.couponIds.includes(c.id)))
+        problems.push(st.id + ': coupons do not match');
+      if (own.reduce((t, c) => t + c.price, 0) !== st.total) problems.push(st.id + ': total does not match');
+      if (own.some(c => c.status !== (st.status === 'paid' ? 'paid' : 'redeemed')))
+        problems.push(st.id + ': coupon status does not match');
+    }
+    for (const c of state.coupons)
+      if (c.settlementId !== null && c.settlementId !== undefined && !exists(state.settlements, c.settlementId))
+        problems.push(c.id + ': settlement not found');
     const { groups, budget } = balances(state);
     for (const [k, g] of Object.entries(groups))
       if (g.available < 0 || g.received !== g.available + g.reserved + g.spent)
@@ -741,8 +805,11 @@
     checkCoupon,
     redeemCoupon,
     undoRedemption,
+    MAX_REFERENCE,
+    settlementCandidates,
     createSettlement,
     markSettlementPaid,
+    settlementSummary,
     reserveExpense,
     recordExpense,
     cancelExpense,

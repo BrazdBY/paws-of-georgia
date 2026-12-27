@@ -15,7 +15,7 @@
   <nav class="navlinks" aria-label="Public navigation"><a href="/give">Give help</a><a href="/dogs">Meet the dogs</a><a href="/fundraise">Fundraise</a><a href="/partners">Partners</a><a href="/hall-of-fame">Hall of Fame</a><a href="/transparency">Transparency</a></nav>
   <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
 </header>
-<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-coupons-link" href="/members/coupons">My coupons</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a id="member-partner-link" href="/members/partner" hidden>Partner desk</a><a id="member-badges-link" href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
+<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-coupons-link" href="/members/coupons">My coupons</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a id="member-settlements-link" href="/members/settlements">Settlements</a><a id="member-partner-link" href="/members/partner" hidden>Partner desk</a><a id="member-badges-link" href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
 <main id="top" class="wrap" tabindex="-1">
 <div class="link-banner" id="ref-banner"></div>
 <section class="hero" data-pages="home" hidden>
@@ -138,6 +138,27 @@
   </aside>
  </div>
 </section>
+<section class="section route-page" id="settlements" data-pages="settlements" hidden>
+ <div class="section-head"><div><h2>Settlements with partners</h2><p>See what the project owes each partner for redeemed coupons, and record when it was paid.</p></div><div class="group"><a class="btn sec small" href="/members/coordinator">Coordinator desk →</a></div></div>
+ <div class="notice">No real payment is made here. Marking a settlement as paid only records a payment that was made outside this demo.</div>
+ <div class="form-status" id="settle-status" role="status" aria-live="polite"></div>
+ <div class="care-grid desk-grid">
+  <div class="desk-main">
+   <form class="care-card" id="settle-form" novalidate>
+    <h3>New settlement</h3>
+    <label for="settle-partner">Partner</label><select id="settle-partner"></select>
+    <div id="settle-location-row" hidden><label for="settle-location">Location</label><select id="settle-location"></select></div>
+    <label for="settle-from">First day of the period</label><input id="settle-from" type="date" aria-describedby="settle-hint">
+    <label for="settle-to">Last day of the period</label><input id="settle-to" type="date" aria-describedby="settle-hint">
+    <div class="muted" id="settle-hint">Both days are included. Only redeemed coupons that are not in a settlement yet are listed.</div>
+    <button class="btn" type="submit">Show redeemed coupons</button>
+   </form>
+   <div id="settle-preview" aria-live="polite"></div>
+   <div class="care-card"><h3>Settlements</h3><div id="settle-list"></div></div>
+  </div>
+  <aside class="care-card"><h3>Owed and paid, by partner</h3><p class="muted">Redeemed coupons are already counted as spent in the donation balances. Spent is not the same as paid: a partner is paid only when a settlement is marked as paid.</p><div id="settle-partners"></div></aside>
+ </div>
+</section>
 <section class="section route-page" id="partner-desk" data-pages="partner" hidden>
  <div class="section-head"><div><h2>Partner desk</h2><p>Check a coupon, hand over the product or service, then confirm it.</p></div><div class="group"><small id="partner-place" translate="no"></small></div></div>
  <div class="care-grid">
@@ -153,6 +174,7 @@
   </div>
   <aside class="care-card"><h3>Coupons you redeemed</h3><div id="partner-redeemed"></div></aside>
  </div>
+ <div class="care-card" id="partner-settlement-card"><h3>Your settlements</h3><p class="muted">The project pays you for redeemed coupons in settlements. This page only shows them; it makes no payment.</p><div id="partner-owed"></div><div id="partner-settlements"></div></div>
 </section>
 <section class="section route-page" id="ambassador" data-pages="fundraise" hidden>
  <div class="ambassador"><div><span class="pill">Fundraise together</span><h2 style="margin-top:13px">Multiply your kindness.</h2><p>Set a personal fundraising goal, invite your friends and see the help your community brings. Your network can fund an entire rescue mission.</p><div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:20px"><div><b style="font-size:27px">$200</b><div class="subtle">example personal goal</div></div><div><b style="font-size:27px">10 friends</b><div class="subtle">giving $20 each</div></div></div></div>
@@ -193,5 +215,6 @@
 <script src="/assets/vendor/qrcode.js"></script>
 <script src="/assets/my-coupons.js"></script>
 <script src="/assets/partner-desk.js"></script>
+<script src="/assets/settlements.js"></script>
 <script src="/assets/router.js"></script>
 </body></html>

@@ -1264,4 +1264,61 @@ const langRu = {
   'Coupon redeemed': 'Купон погашен',
   'The coupon cannot be used again.': 'Купон нельзя использовать повторно.',
   'You have not redeemed any coupons yet.': 'Вы ещё не погасили ни одного купона.',
+  'Settlements with partners': 'Расчёты с партнёрами',
+  'See what the project owes each partner for redeemed coupons, and record when it was paid.':
+    'Смотрите, сколько проект должен каждому партнёру за погашенные купоны, и записывайте, когда долг оплачен.',
+  'No real payment is made here. Marking a settlement as paid only records a payment that was made outside this demo.':
+    'Здесь реальные платежи не выполняются. Отметка «оплачено» лишь записывает платёж, сделанный вне этой демонстрации.',
+  'New settlement': 'Новый расчёт',
+  'Location': 'Адрес',
+  'First day of the period': 'Первый день периода',
+  'Last day of the period': 'Последний день периода',
+  'Both days are included. Only redeemed coupons that are not in a settlement yet are listed.':
+    'Оба дня входят в период. Показаны только погашенные купоны, которых ещё нет ни в одном расчёте.',
+  'Show redeemed coupons': 'Показать погашенные купоны',
+  'Settlements': 'Расчёты',
+  'Owed and paid, by partner': 'Долг и оплата по партнёрам',
+  'Redeemed coupons are already counted as spent in the donation balances. Spent is not the same as paid: a partner is paid only when a settlement is marked as paid.':
+    'Погашенные купоны уже учтены как потраченные в остатках пожертвований. Потрачено не значит оплачено: партнёру заплачено только тогда, когда расчёт отмечен как оплаченный.',
+  'Your settlements': 'Ваши расчёты',
+  'The project pays you for redeemed coupons in settlements. This page only shows them; it makes no payment.':
+    'Проект платит вам за погашенные купоны расчётами. Эта страница лишь показывает их и не выполняет платежей.',
+  'Choose a partner.': 'Выберите партнёра.',
+  'Choose the first and the last day of the period.': 'Выберите первый и последний день периода.',
+  'The last day cannot be before the first day.': 'Последний день не может быть раньше первого.',
+  'Choose the day the payment was made.': 'Выберите день платежа.',
+  'The payment day cannot be in the future.': 'День платежа не может быть в будущем.',
+  'The payment reference is too long.': 'Номер или пометка платежа слишком длинные.',
+  'Nothing to settle: no redeemed coupons are waiting in this period. Nothing was created.':
+    'Рассчитывать нечего: в этом периоде нет погашенных купонов, ожидающих расчёта. Ничего не создано.',
+  'This settlement is already marked as paid.': 'Этот расчёт уже отмечен как оплаченный.',
+  'Choose one of the partner’s locations.': 'Выберите один из адресов партнёра.',
+  '{n} coupon, total {total}|{n} coupons, total {total}':
+    '{n} купон, итого {total}|{n} купона, итого {total}|{n} купонов, итого {total}',
+  'All locations': 'Все адреса',
+  'Redeemed coupons not in a settlement': 'Погашенные купоны вне расчётов',
+  'Creating a settlement fixes this list and total. These coupons cannot be in another settlement.':
+    'Создание расчёта фиксирует этот список и итог. Эти купоны больше не попадут в другой расчёт.',
+  'Create settlement': 'Создать расчёт',
+  'No redeemed coupons are waiting for a settlement in this period. Nothing can be created.':
+    'В этом периоде нет погашенных купонов, ожидающих расчёта. Создавать нечего.',
+  'Paid': 'Оплачено',
+  'Not paid yet': 'Ещё не оплачено',
+  'Paid on {date}': 'Оплачено: {date}',
+  'Payment reference: {reference}': 'Номер платежа: {reference}',
+  'Day of payment': 'День платежа',
+  'Payment reference (optional)': 'Номер или пометка платежа (необязательно)',
+  'Mark as paid': 'Отметить как оплаченный',
+  'No settlements yet.': 'Расчётов пока нет.',
+  'Spent on redeemed coupons: {amount}': 'Потрачено на погашенные купоны: {amount}',
+  'Owed, not paid yet: {amount}': 'Долг, ещё не оплачен: {amount}',
+  'Not in a settlement yet: {amount}': 'Ещё не в расчёте: {amount}',
+  'In settlements not paid yet: {amount}': 'В неоплаченных расчётах: {amount}',
+  'Paid: {amount}': 'Оплачено: {amount}',
+  'Settlement created: {summary}.': 'Расчёт создан. {summary}.',
+  'Marked as paid. No real payment was made by this page.':
+    'Отмечено как оплаченное. Эта страница не выполняла реальных платежей.',
+  'Still owed to you: {amount}': 'Вам ещё должны: {amount}',
+  'Paid to you: {amount}': 'Вам выплачено: {amount}',
+  'You have no settlements yet.': 'У вас пока нет расчётов.',
 };

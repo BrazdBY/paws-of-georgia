@@ -197,12 +197,74 @@ function renderPartnerRedeemed() {
         .join('')
     : '<p class="muted">' + esc(tr('You have not redeemed any coupons yet.')) + '</p>';
 }
+// The settlements of the signed-in partner (every place), newest first, with the same coupons
+// and totals the coordinator sees, and what is still owed. Nothing about donors, volunteers or
+// balances; a server must check that the partner owns each settlement it returns.
+function partnerSettlementData() {
+  const choice = PawsAuth.partnerChoice();
+  if (!PawsAuth.has('partner') || !choice) return null;
+  const sum = PawsLedger.settlementSummary(ledger)[choice.partner] || { owed: 0, paid: 0 };
+  const settlements = ledger.settlements
+    .filter(s => s.partnerId === choice.partner)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map(s => ({
+      id: s.id,
+      location: s.location,
+      from: s.from,
+      to: s.to,
+      total: s.total,
+      status: s.status,
+      paidAt: s.paidAt,
+      reference: s.reference ?? null,
+      coupons: s.couponIds
+        .map(i => ledger.coupons.find(c => c.id === i))
+        .filter(Boolean)
+        .map(c => ({ id: c.id, item: c.item, price: c.price, location: c.redeemedLocation, at: c.redeemedAt })),
+    }));
+  return { owed: sum.owed, paid: sum.paid, settlements };
+}
+function renderPartnerSettlements() {
+  const data = partnerSettlementData();
+  if (!data) return;
+  const partnerId = PawsAuth.partnerChoice().partner;
+  q('#partner-owed').innerHTML =
+    '<div class="settle-sums"><p class="settle-owed">' +
+    esc(tr('Still owed to you: {amount}', { amount: gelText(data.owed) })) +
+    '</p><p class="settle-paid">' +
+    esc(tr('Paid to you: {amount}', { amount: gelText(data.paid) })) +
+    '</p></div>';
+  q('#partner-settlements').innerHTML = data.settlements.length
+    ? data.settlements
+        .map(s => {
+          const place = placeText(partnerId, s.location);
+          return (
+            '<article class="request-card"><div class="request-title"><strong>' +
+            esc((place ? place + ' · ' : '') + periodText(s.from, s.to)) +
+            '</strong><span class="tag">' +
+            esc(s.status === 'paid' ? tr('Paid') : tr('Not paid yet')) +
+            '</span></div><p class="settle-total">' +
+            esc(couponCount(s.coupons.length, s.total)) +
+            '</p>' +
+            couponLines(s.coupons.map(c => ({ ...c, partnerId, redeemedLocation: c.location, redeemedAt: c.at }))) +
+            (s.status === 'paid'
+              ? '<p class="settle-paid">' +
+                esc(tr('Paid on {date}', { date: dateText(s.paidAt) })) +
+                '</p>' +
+                (s.reference ? '<p>' + esc(tr('Payment reference: {reference}', { reference: s.reference })) + '</p>' : '')
+              : '') +
+            '</article>'
+          );
+        })
+        .join('')
+    : '<p class="muted">' + esc(tr('You have no settlements yet.')) + '</p>';
+}
 function renderPartnerDesk() {
   if (!PawsAuth.has('partner')) return;
   loadSaved();
   q('#partner-place').textContent = partnerPlaceName();
   renderPartnerResult();
   renderPartnerRedeemed();
+  renderPartnerSettlements();
 }
 
 q('#partner-check-form').addEventListener('submit', e => {

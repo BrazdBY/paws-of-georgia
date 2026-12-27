@@ -149,6 +149,7 @@ for (const name of [
   'vendor/qrcode',
   'my-coupons',
   'partner-desk',
+  'settlements',
   'router',
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', name + '.js'), 'utf8'), ctx, {
@@ -1685,6 +1686,276 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   run("setLanguage('ru')");
   assert.match(result(), /не найден/);
   assert.match(listed(), /Батуми/);
+  run("setLanguage('en')");
+  run('resetDemo();PawsAuth.signOut()');
+}
+// Settlements with partners: coordinator page, partner view, two tabs, translations.
+{
+  const store = () => JSON.parse(memory.get('pog-impact-v2'));
+  const saved = () => store().ledger;
+  const write = ledger => memory.set('pog-impact-v2', JSON.stringify({ ...store(), ledger }));
+  const as = role => run(`PawsAuth.signIn('${role}')`);
+  const submit = id => nodes.get(id).submit({ preventDefault() {} });
+  const status = () => nodes.get('#settle-status').textContent;
+  const makeCoupon = (dog, offer) => {
+    as('caregiver');
+    run(`createHelpRequest(${JSON.stringify({ dog, offer, reason: 'Needed' })})`);
+    as('coordinator');
+    assert.equal(run(`deskApprove(${JSON.stringify(saved().requests.at(-1).id)})`).issued, true);
+    return saved().coupons.at(-1);
+  };
+  const redeemAt = (coupon, partner, place) => {
+    run(`partnerSignIn(${JSON.stringify(partner)}, ${JSON.stringify(place)})`);
+    assert.equal(run(`partnerRedeem(${JSON.stringify(coupon.code)}).ok`), true);
+  };
+  const form = (partner, place, from, to) => {
+    nodes.get('#settle-partner').value = partner;
+    nodes.get('#settle-location').value = place;
+    nodes.get('#settle-from').value = from;
+    nodes.get('#settle-to').value = to;
+  };
+  // A day as the date fields write it, `offset` days from today (this device's time zone).
+  const day = (offset = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  };
+  run('resetDemo()');
+  write(
+    JSON.parse(
+      run(`JSON.stringify(PawsLedger.addDonation(ledger, { id: 'general-gift', amount: 80000,
+        actor: 'demo-donor-alex', now: Date.now() }).state)`),
+    ),
+  );
+  as('coordinator');
+  assert.equal(run("deskMove('800')").ok, true);
+  const bag = makeCoupon('luna', 'food|bramblepaw');
+  const leash = makeCoupon('milo', 'leash|bramblepaw');
+  const toy = makeCoupon('sunny', 'toy|bramblepaw');
+  const visit = makeCoupon('milo', 'exam|fernhollow');
+  redeemAt(bag, 'bramblepaw', 'bramblepaw-tbilisi');
+  redeemAt(leash, 'bramblepaw', 'bramblepaw-batumi');
+  redeemAt(visit, 'fernhollow', 'fernhollow-tbilisi');
+  // `toy` stays issued. Let the three redemptions happen at known times: noon yesterday,
+  // the first and the last moment of today.
+  const startOfToday = run('(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); })()');
+  const nextMidnight = run(`nextDayStart(${startOfToday})`);
+  {
+    const l = saved();
+    l.coupons.find(c => c.id === bag.id).redeemedAt = startOfToday - 12 * 3600 * 1000;
+    l.coupons.find(c => c.id === leash.id).redeemedAt = startOfToday;
+    l.coupons.find(c => c.id === visit.id).redeemedAt = nextMidnight - 1;
+    write(l);
+  }
+
+  // Access: only the coordinator opens the page; the link is shown to the coordinator only.
+  for (const role of ['donor', 'caregiver']) {
+    as(role);
+    run("navigate('/members/settlements')");
+    assert.equal(location.pathname, '/members', role + ' cannot open the settlements page');
+  }
+  run("PawsAuth.signIn('partner', { partner: 'bramblepaw', location: 'bramblepaw-tbilisi' })");
+  run("navigate('/members/settlements')");
+  assert.equal(location.pathname, '/members', 'A partner cannot open the settlements page');
+  assert.equal(nodes.get('#member-settlements-link').hidden, true);
+  assert.equal(run('createSettlementNow({ partner: partnerById("bramblepaw"), location: null, period: settlementPeriod("2000-01-01", "2100-01-01") }).reason'), 'not_allowed');
+  assert.equal(run('paySettlementNow("x", "2020-01-01", "").reason'), 'not_allowed');
+  as('coordinator');
+  run("navigate('/members/settlements')");
+  assert.equal(location.pathname, '/members/settlements');
+  assert.equal(nodes.get('#member-settlements-link').hidden, false);
+  assert.match(html, /No real payment is made here/);
+  assert.match(nodes.get('#settle-list').innerHTML, /No settlements yet\./);
+  // The chain asks for a place; a single-place partner does not.
+  form('bramblepaw', '', '', '');
+  nodes.get('#settle-partner').change();
+  assert.equal(nodes.get('#settle-location-row').hidden, false);
+  assert.match(nodes.get('#settle-location').innerHTML, /All locations[\s\S]*Tbilisi[\s\S]*Kutaisi[\s\S]*Batumi/);
+  form('fernhollow', '', '', '');
+  nodes.get('#settle-partner').change();
+  assert.equal(nodes.get('#settle-location-row').hidden, true);
+
+  // The period: both days are included, and a bad period gives a message.
+  assert.equal(run(`settlementPeriod(${JSON.stringify(day())}, ${JSON.stringify(day())}).from`), startOfToday);
+  assert.equal(run(`settlementPeriod(${JSON.stringify(day())}, ${JSON.stringify(day())}).to`), nextMidnight);
+  assert.equal(run('settlementPeriod("", "2026-01-01").reason'), 'no_period');
+  assert.equal(run('settlementPeriod("2026-02-30", "2026-03-01").reason'), 'no_period');
+  assert.equal(run('settlementPeriod("2026-03-02", "2026-03-01").reason'), 'period_order');
+  form('bramblepaw', '', day(), '');
+  submit('#settle-form');
+  assert.equal(status(), 'Choose the first and the last day of the period.');
+  form('bramblepaw', '', day(), day(-1));
+  submit('#settle-form');
+  assert.equal(status(), 'The last day cannot be before the first day.');
+  assert.equal(saved().settlements.length, 0);
+
+  // Preview: today only, every place. The coupon redeemed yesterday is not in it.
+  form('bramblepaw', '', day(), day());
+  submit('#settle-form');
+  let preview = nodes.get('#settle-preview').innerHTML;
+  assert.match(preview, /1 coupon, total 25 GEL/);
+  assert.match(preview, /A leash/);
+  assert.doesNotMatch(preview, /A bag of food/);
+  assert.match(preview, /data-settle="create"/);
+  // Yesterday and today: both coupons of the partner, the other partner's coupon never.
+  form('bramblepaw', '', day(-1), day());
+  submit('#settle-form');
+  preview = nodes.get('#settle-preview').innerHTML;
+  assert.match(preview, /2 coupons, total 95 GEL/);
+  assert.doesNotMatch(preview, /vet check/i);
+  // One place of the chain.
+  form('bramblepaw', 'bramblepaw-tbilisi', day(-1), day());
+  submit('#settle-form');
+  preview = nodes.get('#settle-preview').innerHTML;
+  assert.match(preview, /1 coupon, total 70 GEL/);
+  assert.doesNotMatch(preview, /A leash/);
+  // An empty period: a clear message, no button, nothing created.
+  form('bramblepaw', '', day(-30), day(-20));
+  submit('#settle-form');
+  preview = nodes.get('#settle-preview').innerHTML;
+  assert.match(preview, /No redeemed coupons are waiting for a settlement in this period\. Nothing can be created\./);
+  assert.doesNotMatch(preview, /data-settle="create"/);
+  const before = JSON.stringify(saved());
+  assert.equal(run("runSettleAction('create').reason"), 'nothing_to_settle');
+  assert.match(status(), /Nothing to settle/);
+  assert.equal(JSON.stringify(saved()), before, 'An empty period creates nothing');
+
+  // Create for one place; the coupons and the total are fixed.
+  form('bramblepaw', 'bramblepaw-tbilisi', day(-1), day());
+  submit('#settle-form');
+  // Two tabs: the other tab creates the same settlement first. This tab then creates nothing.
+  const otherTab = JSON.parse(
+    run(`JSON.stringify(PawsLedger.createSettlement(ledger, { id: 'other-tab', partnerId: 'bramblepaw',
+      location: 'bramblepaw-tbilisi', from: ${startOfToday - 86400000}, to: ${nextMidnight}, actor: 'other', now: Date.now() }).state)`),
+  );
+  write(otherTab);
+  assert.equal(run("runSettleAction('create').reason"), 'nothing_to_settle');
+  assert.equal(saved().settlements.length, 1, 'A coupon is in one settlement only');
+  assert.equal(saved().settlements[0].id, 'other-tab');
+  // Back to the state before the other tab, to go on with this tab's own settlement.
+  write(JSON.parse(before));
+  assert.equal(run("runSettleAction('create').ok"), true);
+  assert.equal(status(), 'Settlement created: 1 coupon, total 70 GEL.');
+  assert.equal(saved().settlements.length, 1);
+  const st = saved().settlements[0];
+  assert.deepEqual(st.couponIds, [bag.id]);
+  assert.equal(st.total, 7000);
+  assert.equal(st.location, 'bramblepaw-tbilisi');
+  assert.equal(st.status, 'open');
+  // Pressing the button again finds nothing left.
+  assert.equal(run("runSettleAction('create').reason"), 'nothing_to_settle');
+  assert.equal(saved().settlements.length, 1);
+  assert.match(nodes.get('#settle-list').innerHTML, /Bramblepaw Pet Shops/);
+  assert.match(nodes.get('#settle-list').innerHTML, /Tbilisi · /);
+  assert.match(nodes.get('#settle-list').innerHTML, /1 coupon, total 70 GEL/);
+  assert.match(nodes.get('#settle-list').innerHTML, /Not paid yet/);
+  assert.match(nodes.get('#settle-list').innerHTML, /data-settle="pay"/);
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+  // The coordinator desk can no longer undo a coupon that is in a settlement.
+  run("navigate('/members/coordinator')");
+  assert.doesNotMatch(nodes.get('#desk-redeemed').innerHTML, /A bag of food/);
+
+  // Owed, spent and paid per partner.
+  run("navigate('/members/settlements')");
+  let sums = nodes.get('#settle-partners').innerHTML;
+  assert.match(sums, /Bramblepaw Pet Shops[\s\S]*Spent on redeemed coupons: 95 GEL[\s\S]*Owed, not paid yet: 95 GEL[\s\S]*Not in a settlement yet: 25 GEL[\s\S]*In settlements not paid yet: 70 GEL[\s\S]*Paid: 0 GEL/);
+  assert.match(sums, /Fernhollow[\s\S]*Spent on redeemed coupons: 40 GEL[\s\S]*Owed, not paid yet: 40 GEL/);
+
+  // The partner sees the settlement with the same coupons and total, and what is still owed.
+  run("partnerSignIn('bramblepaw', 'bramblepaw-kutaisi')");
+  let owned = nodes.get('#partner-owed').innerHTML,
+    theirs = nodes.get('#partner-settlements').innerHTML;
+  assert.match(owned, /Still owed to you: 95 GEL/);
+  assert.match(owned, /Paid to you: 0 GEL/);
+  assert.match(theirs, /1 coupon, total 70 GEL/);
+  assert.match(theirs, /A bag of food/);
+  assert.match(theirs, /Tbilisi/);
+  assert.match(theirs, /Not paid yet/);
+  assert.doesNotMatch(theirs, /A leash|Alex|Nino|Luna/);
+  // Another partner sees none of it.
+  run("partnerSignIn('fernhollow', 'fernhollow-tbilisi')");
+  assert.match(nodes.get('#partner-settlements').innerHTML, /You have no settlements yet\./);
+  assert.match(nodes.get('#partner-owed').innerHTML, /Still owed to you: 40 GEL/);
+  assert.equal(run('partnerSettlementData().settlements.length'), 0);
+
+  // Pay: a day and an optional reference; once only; no donation balance changes.
+  as('coordinator');
+  run("navigate('/members/settlements')");
+  const donations = JSON.stringify(saved().donations);
+  // The fields of a settlement are drawn when the page is, so the fake page needs them here.
+  assert.match(nodes.get('#settle-list').innerHTML, new RegExp(`id="paid-on-${st.id}" type="date"[^>]*max="`));
+  assert.match(nodes.get('#settle-list').innerHTML, new RegExp(`id="paid-ref-${st.id}" type="text"[^>]*maxlength="100"`));
+  nodes.set(`#paid-on-${st.id}`, element());
+  nodes.set(`#paid-ref-${st.id}`, element());
+  nodes.get(`#paid-on-${st.id}`).value = '';
+  assert.equal(run(`runSettleAction('pay', ${JSON.stringify(st.id)}).reason`), 'no_paid_day');
+  assert.equal(status(), 'Choose the day the payment was made.');
+  assert.equal(saved().settlements[0].status, 'open');
+  nodes.get(`#paid-on-${st.id}`).value = day(1);
+  assert.equal(run(`runSettleAction('pay', ${JSON.stringify(st.id)}).reason`), 'invalid_time');
+  assert.equal(status(), 'The payment day cannot be in the future.');
+  assert.equal(saved().settlements[0].status, 'open');
+  nodes.get(`#paid-on-${st.id}`).value = day(-1);
+  nodes.get(`#paid-ref-${st.id}`).value = 'Transfer 42';
+  assert.equal(run(`runSettleAction('pay', ${JSON.stringify(st.id)}).ok`), true);
+  assert.match(status(), /Marked as paid\. No real payment was made by this page\./);
+  const done = saved().settlements[0];
+  assert.equal(done.status, 'paid');
+  assert.equal(done.paidAt, run(`dayStart(${JSON.stringify(day(-1))})`), 'The paid day is the one chosen');
+  assert.equal(done.reference, 'Transfer 42');
+  assert.equal(saved().coupons.find(c => c.id === bag.id).status, 'paid');
+  assert.equal(JSON.stringify(saved().donations), donations, 'Paying moves no donation money');
+  assert.match(nodes.get('#settle-list').innerHTML, /Payment reference: Transfer 42/);
+  assert.doesNotMatch(nodes.get('#settle-list').innerHTML, /data-settle="pay"/);
+  // Paying twice, also from an old page, is refused and keeps the first date and reference.
+  nodes.get(`#paid-on-${st.id}`).value = day(0);
+  assert.equal(run(`runSettleAction('pay', ${JSON.stringify(st.id)}).reason`), 'already_paid');
+  assert.equal(status(), 'This settlement is already marked as paid.');
+  assert.equal(JSON.stringify(saved().settlements[0]), JSON.stringify(done));
+  assert.equal(saved().history.filter(h => h.action === 'settlement_paid').length, 1);
+  sums = nodes.get('#settle-partners').innerHTML;
+  assert.match(sums, /Bramblepaw Pet Shops[\s\S]*Spent on redeemed coupons: 95 GEL[\s\S]*Owed, not paid yet: 25 GEL[\s\S]*Paid: 70 GEL/);
+
+  // The partner sees the payment.
+  run("partnerSignIn('bramblepaw', 'bramblepaw-batumi')");
+  assert.match(nodes.get('#partner-owed').innerHTML, /Still owed to you: 25 GEL/);
+  assert.match(nodes.get('#partner-owed').innerHTML, /Paid to you: 70 GEL/);
+  assert.match(nodes.get('#partner-settlements').innerHTML, /Payment reference: Transfer 42/);
+  assert.match(nodes.get('#partner-settlements').innerHTML, /Paid on /);
+
+  // Edges of a period at midnight: yesterday's last moment is not in "today"; today's first is.
+  as('coordinator');
+  {
+    const l = saved();
+    l.coupons.find(c => c.id === leash.id).redeemedAt = startOfToday - 1;
+    write(l);
+  }
+  run("navigate('/members/settlements')");
+  form('bramblepaw', '', day(), day());
+  submit('#settle-form');
+  assert.match(nodes.get('#settle-preview').innerHTML, /No redeemed coupons are waiting/);
+  {
+    const l = saved();
+    l.coupons.find(c => c.id === leash.id).redeemedAt = startOfToday;
+    write(l);
+  }
+  submit('#settle-form');
+  assert.match(nodes.get('#settle-preview').innerHTML, /1 coupon, total 25 GEL/);
+  {
+    const l = saved();
+    l.coupons.find(c => c.id === leash.id).redeemedAt = nextMidnight;
+    write(l);
+  }
+  submit('#settle-form');
+  assert.match(nodes.get('#settle-preview').innerHTML, /No redeemed coupons are waiting/);
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+
+  // Other languages.
+  run("setLanguage('ka')");
+  assert.match(nodes.get('#settle-partners').innerHTML, /გადახდილია: /);
+  run("setLanguage('ru')");
+  assert.match(nodes.get('#settle-partners').innerHTML, /Оплачено: /);
+  assert.match(nodes.get('#settle-list').innerHTML, /Номер платежа: Transfer 42/);
   run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }
