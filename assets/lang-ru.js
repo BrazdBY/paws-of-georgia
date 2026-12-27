@@ -891,7 +891,7 @@ const langRu = {
   'The project pays the partner from donations, at the agreed price.':
     'Проект рассчитывается с партнёром из пожертвований по согласованной цене.',
   'Locations':
-    'Точки',
+    'Адреса',
   'Provides':
     'Предоставляет',
   'Product':
@@ -1187,7 +1187,7 @@ const langRu = {
   'My coupons':
     'Мои купоны',
   'Show a coupon at the partner to receive the product or service. You never receive money.':
-    'Покажите купон у партнёра, чтобы получить товар или услугу. Деньги вы никогда не получаете.',
+    'Покажите купон у партнёра, чтобы получить товар или услугу. Деньги на руки не выдаются.',
   'You have no coupons yet.':
     'У вас пока нет купонов.',
   'Ready to use':
@@ -1203,7 +1203,7 @@ const langRu = {
   'Used at {place} on {date}':
     'Использован: {place}, {date}',
   'This coupon expired on {date}.':
-    'Срок действия этого купона истёк {date}.',
+    'Срок действия этого купона истёк {date}',
   'The coupon was cancelled.':
     'Купон отменён.',
   'Show QR code':
