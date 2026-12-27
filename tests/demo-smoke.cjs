@@ -736,6 +736,226 @@ run("setLanguage('en');navigate('/')");
   assert.equal(run('ledger.donations.length'), 3);
   run('resetDemo();PawsAuth.signOut()');
 }
+// Giving to a dog, any amount, or days of food.
+{
+  const saved = () => JSON.parse(memory.get('pog-impact-v2'));
+  const mineRecords = () =>
+    JSON.parse(run('JSON.stringify(records.filter(r => !r.sample))')).map(r => [r.dog, r.purpose, r.units, r.amount].join(':'));
+  const mineDonations = () =>
+    JSON.parse(run('JSON.stringify(ledger.donations.filter(d => !d.example))')).map(d =>
+      [d.dog, d.item, d.part ?? '-', d.amount, d.usd, d.rate].map(String).join(':'),
+    );
+  const basket = () => {
+    run('renderCart()');
+    return nodes.get('#dialog-body').innerHTML;
+  };
+  // A form with an amount field, as the page has it.
+  const field = { value: '', attributes: {}, setAttribute(n, v) { this.attributes[n] = v; }, removeAttribute(n) { delete this.attributes[n]; }, focus() {} };
+  const message = { textContent: '' };
+  const gel = { textContent: '' };
+  const form = (who) => ({
+    dataset: { giftForm: who },
+    querySelector: s => (s === 'input' ? field : s === '.form-status' ? message : gel),
+  });
+  const send = (type, who, value) => {
+    field.value = value;
+    const f = form(who);
+    events[type].forEach(fn => fn({ target: { closest: () => f }, preventDefault() {} }));
+  };
+  run("resetDemo();PawsAuth.signIn('donor')");
+
+  // Amounts: zero, negative, text, decimals and very large amounts are refused with a message.
+  const refused = {
+    '': 'Enter an amount in US dollars.',
+    '   ': 'Enter an amount in US dollars.',
+    abc: 'The amount must be a number, for example 10.',
+    '1e3': 'The amount must be a number, for example 10.',
+    '12abc': 'The amount must be a number, for example 10.',
+    0: 'The amount must be more than zero.',
+    '0.00': 'The amount must be more than zero.',
+    '-5': 'The amount must be more than zero.',
+    '12.5': 'Enter a whole number of dollars, for example 10.',
+    10001: 'That amount is too large. The most you can give at once is $10,000.',
+    '99999999999999999999999': 'That amount is too large. The most you can give at once is $10,000.',
+  };
+  for (const [value, text] of Object.entries(refused)) {
+    message.textContent = '';
+    send('submit', 'luna', value);
+    assert.equal(message.textContent, text, JSON.stringify(value));
+    assert.equal(field.attributes['aria-invalid'], 'true');
+    assert.equal(run('Object.keys(cart).length'), 0, 'Nothing is added for ' + JSON.stringify(value));
+  }
+  assert.equal(run("[' 10 ', '10.00', '10000'].map(t => PawsLedger.parseUsd(t).usd).join()"), '10,10,10000');
+  // The lari amount appears beside the dollars.
+  send('input', 'luna', '10');
+  assert.equal(gel.textContent, '27 GEL');
+  send('input', 'luna', 'x');
+  assert.equal(gel.textContent, '');
+  // A valid amount goes to the basket; the basket never holds more than the largest gift.
+  send('submit', 'luna', '40');
+  assert.equal(message.textContent, '');
+  assert.equal(field.value, '');
+  assert.equal(run("cart['gift:luna']"), 40);
+  run("cart['gift:luna'] = 9995; persist()");
+  send('submit', 'luna', '10');
+  assert.match(message.textContent, /too large/);
+  assert.equal(run("cart['gift:luna']"), 9995);
+  assert.equal(run("addGift('nobody', 5)"), undefined);
+  assert.equal(run("'gift:nobody' in cart"), false);
+  run("cart = {}; persist()");
+
+  // Any amount for a dog and for the general fund.
+  const supportBefore = run("dogSupport('luna')");
+  assert.equal(run("addGift('luna', 25)"), '');
+  assert.equal(run("addGift('pooled', 10)"), '');
+  assert.equal(run('cartSum()'), 35);
+  assert.equal(run('cartRows().map(r => r.tetri).join()'), '6750,2700');
+  const html1 = basket();
+  for (const text of ['A gift for Luna', '$25 · 67.50 GEL', 'A gift to the general fund', '$10 · 27 GEL', 'The coordinator decides how to use this gift.'])
+    assert.ok(html1.includes(text), text);
+  run('confirmPledge()');
+  assert.deepEqual(mineRecords(), ['luna:dog:1:25', 'pooled:general:1:10']);
+  assert.deepEqual(mineDonations(), ['luna:null:-:6750:25:2.7', 'null:null:-:2700:10:2.7']);
+  assert.equal(run('PawsLedger.isSound(ledger)'), true);
+  assert.equal(saved().ledger.donations.length, 5);
+  assert.equal(run('Object.keys(pledge).length'), 0, 'Gifts of an amount are not units of a need');
+  assert.equal(run("dogSupport('luna')"), supportBefore + 25);
+  const done = nodes.get('#dialog-body').innerHTML;
+  for (const text of ['A gift for Luna ($25)', 'A gift to the general fund ($10)', 'The coordinator decides how to use this gift.'])
+    assert.ok(done.includes(text), text);
+  run("impactFilter = 'all';navigate('/members/impact')");
+  const impactHtml = nodes.get('#my-allocations').innerHTML;
+  for (const text of ['A gift for Luna', 'A gift to the general fund', 'Any amount, no item chosen'])
+    assert.ok(impactHtml.includes(text), text);
+  assert.equal(nodes.get('#my-dogs').textContent, 1);
+  run("openAllocation(records.at(-1).id)");
+  assert.match(nodes.get('#dialog-body').innerHTML, /Held in the general fund/);
+  run("setLanguage('ru');navigate('/members/impact')");
+  assert.match(nodes.get('#my-allocations').innerHTML, /Пожертвование в общий фонд/);
+  run("setLanguage('ka');navigate('/members/impact')");
+  assert.match(nodes.get('#my-allocations').innerHTML, /შემოწირულობა ზოგად ფონდს/);
+  run("setLanguage('en')");
+  // The dog's timeline records the gift for that dog only.
+  assert.ok(run("careEvents.some(e => e.type === 'allocation' && e.dog === 'luna' && recordById(e.allocation)?.purpose === 'dog')"));
+  assert.match(run("eventNote(careEvents.find(e => e.type === 'allocation' && recordById(e.allocation)?.purpose === 'dog'))"), /A gift for Luna/);
+
+  // Days of food for the shared need take bags away from what is left to fund, and a bag they
+  // cover in full counts as funded.
+  run('resetDemo()');
+  const bagsLeft = run("availableUnits('pooled', 'food')");
+  const bagsFunded = run("fundedUnits(needById('food'))");
+  run("cart['day:pooled'] = 1;persist();confirmPledge()");
+  assert.equal(run("availableUnits('pooled', 'food')"), bagsLeft - 1, 'A started bag is not sold twice');
+  assert.equal(run("fundedUnits(needById('food'))"), bagsFunded);
+  run("cart['day:pooled'] = 19;persist();confirmPledge()");
+  assert.equal(run("availableUnits('pooled', 'food')"), bagsLeft - 1);
+  assert.equal(run("fundedUnits(needById('food'))"), bagsFunded + 1);
+  assert.equal(nodes.get('#food-count').textContent, bagsFunded + 1);
+
+  // One day of food: 3.50 GEL each, for a dog or for the shared need.
+  run('resetDemo()');
+  assert.equal(run('PawsLedger.DAY_OF_FOOD * PawsLedger.DAYS_PER_BAG'), 7000);
+  run("addDay('luna');addDay('luna');addDay('luna');addDay('pooled')");
+  assert.equal(run('cartRows().map(r => r.purpose + ":" + r.units + ":" + r.tetri).join()'), 'day:3:1050,day:1:350');
+  const html2 = basket();
+  assert.ok(html2.includes('3 days of food for Luna'));
+  assert.ok(html2.includes('1 day of food for the shared food need'));
+  assert.doesNotMatch(html2, /The rest/, 'Nothing is left over');
+  run('confirmPledge()');
+  assert.deepEqual(mineDonations(), ['luna:food:day:1050:4:2.7', 'null:food:day:350:1:2.7']);
+  assert.equal(run("PawsLedger.foodFunded(ledger, 'luna')"), 1050);
+  assert.equal(run('PawsLedger.foodFunded(ledger, null)'), 350);
+  assert.equal(run('Object.keys(pledge).length'), 0, 'Days of food are not whole bags');
+  run("navigate('/dogs/luna')");
+  const dogHtml = nodes.get('#dog-detail-content').innerHTML;
+  assert.ok(dogHtml.includes('3 of 20 days of food toward the next bag'));
+  assert.ok(dogHtml.includes('data-gift-form="luna"'));
+  assert.ok(dogHtml.includes('data-action="add-day" data-dog="luna"'));
+  assert.ok(dogHtml.includes('Give any amount to Luna'));
+  run('renderNeeds()');
+  assert.ok(nodes.get('#need-list').innerHTML.includes('1 of 20 days of food toward the next bag'));
+  assert.ok(nodes.get('#need-list').innerHTML.includes('data-action="add-day" data-dog="pooled"'));
+  assert.equal(saved().ledger.donations.filter(d => d.part === 'day').length, 2);
+  assert.equal(run('PawsLedger.isSound(ledger)'), true);
+
+  // A gift larger than what is still needed is split before confirmation. For a dog, the rest
+  // stays with the dog.
+  run("cart['day:luna'] = 25; persist()");
+  assert.equal(run("dayNeeded('luna')"), 5950);
+  assert.deepEqual(
+    JSON.parse(run("JSON.stringify(giftPieces(cartRows()[0]))")),
+    [
+      { dog: 'luna', item: 'food', amount: 5950, usd: 22 },
+      { dog: 'luna', item: null, amount: 2800, usd: 10 },
+    ],
+  );
+  const html3 = basket();
+  assert.ok(html3.includes('$22 · 59.50 GEL goes to the food need.'));
+  assert.ok(html3.includes('The rest, $10 · 28 GEL, goes to Luna.'));
+  run('confirmPledge()');
+  assert.deepEqual(mineRecords().slice(-2), ['luna:day:17:22', 'luna:dog:1:10']);
+  assert.deepEqual(mineDonations().slice(-2), ['luna:food:day:5950:22:2.7', 'luna:null:-:2800:10:2.7']);
+  assert.equal(run("PawsLedger.foodFunded(ledger, 'luna')"), 7000);
+  run("navigate('/dogs/luna')");
+  assert.ok(nodes.get('#dog-detail-content').innerHTML.includes('0 of 20 days of food toward the next bag · 1 bag covered'));
+  // For the shared need, the rest goes to the general fund.
+  assert.equal(run("dayNeeded('pooled')"), (11 - 7) * 7000 - 350);
+  run("cart['day:pooled'] = 100; persist()");
+  assert.deepEqual(
+    JSON.parse(run("JSON.stringify(giftPieces(cartRows()[0]))")),
+    [
+      { dog: null, item: 'food', amount: 27650, usd: 102 },
+      { dog: null, item: null, amount: 7350, usd: 28 },
+    ],
+  );
+  const html4 = basket();
+  assert.ok(html4.includes('$102 · 276.50 GEL goes to the food need.'));
+  assert.ok(html4.includes('The rest, $28 · 73.50 GEL, goes to the general fund.'));
+  run('confirmPledge()');
+  assert.deepEqual(mineRecords().slice(-2), ['pooled:day:79:102', 'pooled:general:1:28']);
+  assert.equal(run('PawsLedger.foodFunded(ledger, null)'), 28000);
+  // Once the need is covered, the whole gift goes to the general fund.
+  assert.equal(run("dayNeeded('pooled')"), 0);
+  run("cart['day:pooled'] = 5; persist()");
+  const html5 = basket();
+  assert.ok(html5.includes('This food need is already covered.'));
+  assert.ok(html5.includes('The rest, $6 · 17.50 GEL, goes to the general fund.'));
+  run('confirmPledge()');
+  assert.deepEqual(mineRecords().slice(-1), ['pooled:general:1:6']);
+  assert.equal(run('PawsLedger.foodFunded(ledger, null)'), 28000);
+  assert.equal(run('PawsLedger.isSound(ledger)'), true);
+  // The days in the basket can be changed and removed; an amount can only be removed.
+  run("addDay('milo');addDay('milo');addGift('milo', 5)");
+  run("change('day:milo', -1)");
+  assert.equal(run("cart['day:milo']"), 1);
+  run("change('day:milo', 1);change('gift:milo', 1)");
+  assert.equal(run("cart['day:milo']"), 2);
+  assert.equal(run("'gift:milo' in cart"), true, 'An amount cannot be counted up');
+  run("change('gift:milo', -1);change('day:milo', -1);change('day:milo', -1)");
+  assert.equal(run('Object.keys(cart).length'), 0);
+  // A damaged basket line is ignored.
+  run("cart = { 'gift:nobody': 5, 'day:nobody': 2, 'gift:luna': 'x' }; persist()");
+  assert.equal(run('cartRows().length'), 0);
+  run("cart = {}; persist()");
+
+  // Badges count the new kinds.
+  const headlines = records =>
+    run(`achievementsFor({id:'x',role:'donor'},${JSON.stringify(records)},[]).map(b => b.headline + ' | ' + b.detail).join('\\n')`);
+  const base = { donorId: 'x', stage: 1, amount: 4, units: 1, dog: 'luna' };
+  assert.equal(headlines([{ ...base, need: 'gift', purpose: 'dog' }]), 'I support Georgia’s street dogs | Every contribution helps make rescue possible.');
+  assert.match(headlines([{ ...base, dog: 'pooled', need: 'gift', purpose: 'general' }]), /^I support Georgia/);
+  assert.match(headlines([{ ...base, need: 'food-day', purpose: 'day', units: 40 }]), /I sponsored 40 kg of dog food \| 40 days of food funded in the demo\./);
+  assert.match(
+    headlines([{ ...base, dog: 'pooled', need: 'food', units: 1 }, { ...base, need: 'food-day', purpose: 'day', units: 10 }]),
+    /I sponsored 30 kg of dog food \| 1 bag of food funded in the demo\. 10 days of food funded in the demo\./,
+  );
+  assert.doesNotMatch(headlines([{ ...base, need: 'gift', purpose: 'dog' }]), /safe night|veterinary|journey/);
+  run('resetDemo();PawsAuth.signOut()');
+}
+// The page for giving any amount.
+assert.match(html, /id="give-any" data-pages="give"/);
+assert.match(html, /data-gift-form="pooled"/);
+assert.match(html, /The coordinator decides how to use this gift\./);
 require('./ledger.cjs');
 console.log(
   'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',

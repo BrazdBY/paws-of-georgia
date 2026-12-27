@@ -47,7 +47,10 @@ let records = copyData(seedRecords),
   ledger = freshLedger();
 function countPledges() {
   pledge = {};
-  for (const r of records) if (!r.sample) pledge[r.need] = count(pledge, r.need) + count(r, 'units');
+  // Only ready-made items count as units of a need. Gifts of an amount and days of food
+  // (which have a `purpose`) are counted on their own.
+  for (const r of records)
+    if (!r.sample && !r.purpose) pledge[r.need] = count(pledge, r.need) + count(r, 'units');
 }
 // The demo can be open in several tabs. Read what the other tabs saved before changing
 // anything, so that one tab never overwrites a donation or update made in another.
@@ -73,11 +76,39 @@ let impactFilter = 'all',
 const recordById = id => records.find(r => r.id === id);
 const needById = id => needs.find(n => n.id === id);
 const needLabel = id => tr(needById(id)?.name || id);
+// The purpose of a gift in plain words. `x` is a record or a basket row: a ready-made item
+// (no purpose), days of food, an amount for a dog, or an amount for the general fund.
+function purposeLabel(x) {
+  if (x.purpose === 'day')
+    return x.dog === 'pooled'
+      ? tr('{n} day of food for the shared food need|{n} days of food for the shared food need', {
+          n: x.units,
+        })
+      : tr('{n} day of food for {dog}|{n} days of food for {dog}', {
+          n: x.units,
+          dog: dogLabel(x.dog),
+        });
+  if (x.purpose === 'dog') return tr('A gift for {dog}', { dog: dogLabel(x.dog) });
+  if (x.purpose === 'general') return tr('A gift to the general fund');
+  return needLabel(x.need);
+}
+// US dollars with the lari amount beside them (the lari amount is in tetri).
+const usdWithGel = (usd, tetri) =>
+  fmt(usd) + ' · ' + tr('{price} GEL', { price: gelAmount(tetri) });
+const giftErrors = {
+  empty: msg('Enter an amount in US dollars.'),
+  not_a_number: msg('The amount must be a number, for example 10.'),
+  not_positive: msg('The amount must be more than zero.'),
+  too_large: msg('That amount is too large. The most you can give at once is $10,000.'),
+  not_whole: msg('Enter a whole number of dollars, for example 10.'),
+};
+const MAX_DAYS = 400;
 // Updates are stored in English; the parts the demo wrote are translated when shown.
 // Notes typed by a caregiver are shown exactly as they were written.
 const eventTitle = e => String(e.title).split(' · ').map(part => tr(part)).join(' · ');
 const eventNote = e => {
   const r = e.type === 'allocation' ? recordById(e.allocation) : null;
+  if (r?.purpose) return tr('Received in this demonstration: {gift}.', { gift: purposeLabel(r) });
   if (r)
     return tr('{count} × {need} funded in this demonstration.', {
       count: r.units,
@@ -202,28 +233,137 @@ function dogFunded(dog, need) {
 function cartKey(dog, need) {
   return dog === 'pooled' ? need : dog + '|' + need;
 }
+// The basket holds three kinds of lines. Ready-made items: "need" or "dog|need" = units.
+// Days of food: "day:pooled" or "day:<dog>" = days. Amounts: "gift:general" or "gift:<dog>" =
+// whole US dollars. Every row has `usd` and `tetri` (what the donor sees and what the
+// ledger records) and `purpose` (undefined for items).
 function cartRows() {
   return Object.entries(cart)
-    .map(([key, quantity]) => {
+    .map(([key]) => {
+      const units = count(cart, key);
+      const [kind, who] = String(key).split(':');
+      if (kind === 'gift' && who !== undefined) {
+        const dog = who === 'general' ? 'pooled' : who;
+        const usd = Math.min(units, PawsLedger.MAX_GIFT_USD);
+        return {
+          key,
+          kind,
+          dog,
+          need: null,
+          n: null,
+          units: usd,
+          count: 1,
+          purpose: dog === 'pooled' ? 'general' : 'dog',
+          usd,
+          tetri: PawsLedger.tetriFromUsd(usd, planningRate),
+        };
+      }
+      if (kind === 'day' && who !== undefined) {
+        const days = Math.min(units, MAX_DAYS);
+        return {
+          key,
+          kind,
+          dog: who,
+          need: null,
+          n: null,
+          units: days,
+          count: days,
+          purpose: 'day',
+          usd: usdFromTetri(days * PawsLedger.DAY_OF_FOOD),
+          tetri: days * PawsLedger.DAY_OF_FOOD,
+        };
+      }
       const [a, b] = String(key).split('|');
       const dog = b ? a : 'pooled',
         need = b || a;
-      return { key, dog, need, n: needById(need), units: count(cart, key) };
+      const n = needById(need);
+      return {
+        key,
+        kind: 'item',
+        dog,
+        need,
+        n,
+        units,
+        count: units,
+        usd: n ? units * n.usd : 0,
+        tetri: n ? units * n.price : 0,
+      };
     })
-    .filter(r => r.n && r.units && (r.dog === 'pooled' || dogConfig[r.dog]));
+    .filter(
+      r =>
+        r.units &&
+        (r.dog === 'pooled' || dogConfig[r.dog]) &&
+        (r.kind !== 'item' || r.n) &&
+        (r.kind !== 'gift' || r.dog === 'pooled' || r.key === 'gift:' + r.dog) &&
+        (r.kind !== 'day' || r.dog === 'pooled' || r.key === 'day:' + r.dog),
+    );
 }
 function cartSum() {
-  return cartRows().reduce((t, r) => t + r.units * r.n.usd, 0);
+  return cartRows().reduce((t, r) => t + r.usd, 0);
 }
 function cartNeedCount(id) {
   return cartRows()
     .filter(r => r.need === id)
     .reduce((t, r) => t + r.units, 0);
 }
+// Tetri that days of food can still fill: for a dog, the rest of the bag it is on; for the
+// shared need, the bags still to fund (not counting those in the basket) less what days of
+// food already gave.
+function dayNeeded(dog) {
+  const bag = needById('food').price;
+  if (dog !== 'pooled') return bag - (PawsLedger.foodFunded(ledger, dog) % bag);
+  const food = needById('food');
+  const bags = Math.max(0, food.target - food.done - count(pledge, 'food') - cartNeedCount('food'));
+  return Math.max(0, bags * bag - PawsLedger.foodFunded(ledger, null));
+}
+// What a line becomes in the ledger: one or more donations. A gift of days that is larger than
+// what is still needed is split; the rest stays with the dog or goes to the general fund.
+function giftPieces(r) {
+  if (r.kind !== 'day')
+    return [
+      { dog: r.dog === 'pooled' ? null : r.dog, item: null, amount: r.tetri, usd: r.usd },
+    ];
+  const parts = PawsLedger.splitDonation(
+    { dog: r.dog === 'pooled' ? null : r.dog, item: 'food', amount: r.tetri },
+    dayNeeded(r.dog),
+  );
+  let left = r.usd;
+  return parts.map((p, i) => {
+    const usd = i === parts.length - 1 ? left : Math.min(left, usdFromTetri(p.amount));
+    left -= usd;
+    return { ...p, usd };
+  });
+}
+// The record that shows a piece to the donor.
+function pieceRecord(p, id, now) {
+  const dog = p.dog === null ? 'pooled' : p.dog;
+  const purpose = p.item ? 'day' : dog === 'pooled' ? 'general' : 'dog';
+  return {
+    id,
+    dog,
+    need: p.item ? 'food-day' : 'gift',
+    purpose,
+    units: p.item ? p.amount / PawsLedger.DAY_OF_FOOD : 1,
+    amount: p.usd,
+    stage: 1,
+    at: now,
+    sample: false,
+    ledgerIds: [id + ':1'],
+  };
+}
+// Bags of the shared food need that days of food have paid for, in full or in part.
+const bagsFromDays = () => PawsLedger.foodFunded(ledger, null) / needById('food').price;
+// Units of a need that are funded, including bags that days of food have covered in full.
+function fundedUnits(n) {
+  const days = n.id === 'food' ? Math.floor(bagsFromDays()) : 0;
+  return Math.min(n.target, n.done + count(pledge, n.id) + days);
+}
 function availableUnits(dog, id) {
   const n = needById(id);
   if (!n) return 0;
   let remaining = n.target - n.done - count(pledge, id) - cartNeedCount(id);
+  // A bag that days of food have started is no longer free to fund as a whole.
+  if (id === 'food') remaining -= Math.ceil(bagsFromDays());
   if (dog !== 'pooled') {
     const target = dogConfig[dog]?.needs[id] || 0;
     remaining = Math.min(remaining, target - dogFunded(dog, id) - count(cart, cartKey(dog, id)));
@@ -232,17 +372,21 @@ function availableUnits(dog, id) {
 }
 function renderSummary() {
   // Everything comes from the needs catalog: funded units times price, plus this visitor's pledges.
-  const total = needs.reduce((t, n) => t + n.done * n.usd, 0) + sum(pledge);
+  // Gifts of an amount and days of food given on this device are added to it.
+  const total =
+    needs.reduce((t, n) => t + n.done * n.usd, 0) +
+    sum(pledge) +
+    records.filter(r => !r.sample && r.purpose).reduce((t, r) => t + r.amount, 0);
   const funded = id => {
     const n = needById(id);
-    return n ? Math.min(n.target, n.done + count(pledge, id)) : 0;
+    return n ? fundedUnits(n) : 0;
   };
   q('#total-raised').textContent = fmt(total);
   q('#goal-text').textContent = tr('of {goal} example goal', { goal: fmt(campaignGoal) });
   q('#overall-bar').style.width = Math.min(100, (total / campaignGoal) * 100) + '%';
   q('#safe-count').textContent = funded('foster');
   q('#food-count').textContent = funded('food');
-  const items = cartRows().reduce((t, r) => t + r.units, 0);
+  const items = cartRows().reduce((t, r) => t + r.count, 0);
   q('#nav-count').textContent = items;
   q('#fab-total').textContent = fmt(cartSum());
   q('#cart-fab').classList.toggle('show', items > 0);
@@ -269,6 +413,159 @@ function sponsor(id, dog) {
   add(id, dog);
   if (openedDog === dog) renderDogDialog(dog, dogView);
 }
+// Progress of the days of food given for a dog (or for the shared need, dog = 'pooled'): they
+// add up until they cover a bag.
+function foodProgressHtml(dog) {
+  const days = Math.floor(
+    PawsLedger.foodFunded(ledger, dog === 'pooled' ? null : dog) / PawsLedger.DAY_OF_FOOD,
+  );
+  const inBag = days % PawsLedger.DAYS_PER_BAG,
+    bags = Math.floor(days / PawsLedger.DAYS_PER_BAG);
+  const text =
+    tr('{done} of {total} days of food toward the next bag', {
+      done: inBag,
+      total: PawsLedger.DAYS_PER_BAG,
+    }) + (bags ? ' · ' + tr('{n} bag covered|{n} bags covered', { n: bags }) : '');
+  return (
+    '<div class="track" aria-hidden="true" style="height:5px;margin:5px 0"><i style="width:' +
+    (100 * inBag) / PawsLedger.DAYS_PER_BAG +
+    '%"></i></div><small class="food-progress">' +
+    esc(text) +
+    '</small>'
+  );
+}
+// "One day of food" for a dog or for the shared food need.
+function dayBoxHtml(dog) {
+  return (
+    '<div class="gift-box"><h4>' +
+    tr('One day of food') +
+    '</h4><small>' +
+    esc(
+      tr('One day of food costs {amount}, one twentieth of a bag.', {
+        amount: usdWithGel(usdFromTetri(PawsLedger.DAY_OF_FOOD), PawsLedger.DAY_OF_FOOD),
+      }),
+    ) +
+    '</small>' +
+    foodProgressHtml(dog) +
+    '<button class="btn sec small" data-action="add-day" data-dog="' +
+    esc(dog) +
+    '">' +
+    tr('Add one day of food') +
+    '</button></div>'
+  );
+}
+// An amount for a dog (who = its id) or for the general fund (who = 'pooled').
+function giftFormHtml(who) {
+  const tag = 'gift-' + esc(who);
+  return (
+    '<form class="gift-form" data-gift-form="' +
+    esc(who) +
+    '" novalidate><label for="' +
+    tag +
+    '-amount">' +
+    tr('Amount in USD') +
+    '</label><div class="gift-row"><input id="' +
+    tag +
+    '-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" aria-describedby="' +
+    tag +
+    '-gel ' +
+    tag +
+    '-error"><span class="gift-gel" id="' +
+    tag +
+    '-gel" aria-live="polite"></span></div><div class="form-status error" id="' +
+    tag +
+    '-error" role="alert"></div><button class="btn small" type="submit">' +
+    tr('Add to basket') +
+    '</button></form>'
+  );
+}
+// Reads the amount in a gift form. On a mistake the message appears under the field.
+function readGiftForm(form) {
+  const input = form.querySelector('input'),
+    error = form.querySelector('.form-status');
+  const out = PawsLedger.parseUsd(input.value);
+  error.textContent = out.ok ? '' : tr(giftErrors[out.reason]);
+  if (out.ok) input.removeAttribute('aria-invalid');
+  else {
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+  return out;
+}
+// The lari amount appears beside the dollars while the donor types.
+function showGiftGel(form) {
+  const out = PawsLedger.parseUsd(form.querySelector('input').value);
+  form.querySelector('.gift-gel').textContent = out.ok
+    ? tr('{price} GEL', { price: gelAmount(PawsLedger.tetriFromUsd(out.usd, planningRate)) })
+    : '';
+}
+function addGift(who, usd) {
+  if (who !== 'pooled' && !dogConfig[who]) return;
+  loadSaved();
+  const key = 'gift:' + (who === 'pooled' ? 'general' : who);
+  const total = count(cart, key) + usd;
+  if (total > PawsLedger.MAX_GIFT_USD) return tr(giftErrors.too_large);
+  cart[key] = total;
+  persist();
+  renderSummary();
+  toast(
+    who === 'pooled'
+      ? tr('A gift to the general fund added to your basket')
+      : tr('A gift for {dog} added to your basket', { dog: dogLabel(who) }),
+  );
+  return '';
+}
+function addDay(dog) {
+  if (dog !== 'pooled' && !dogConfig[dog]) return;
+  loadSaved();
+  const key = 'day:' + dog;
+  if (count(cart, key) >= MAX_DAYS) {
+    toast(tr('The basket cannot hold more days of food.'));
+    return;
+  }
+  cart[key] = count(cart, key) + 1;
+  persist();
+  renderSummary();
+  toast(
+    dog === 'pooled'
+      ? tr('A day of food for the shared food need added to your basket')
+      : tr('A day of food for {dog} added to your basket', { dog: dogLabel(dog) }),
+  );
+  if (openedDog === dog) {
+    renderDogDialog(dog, dogView);
+    q('#dog-detail-content [data-action="add-day"]')?.focus({ preventScroll: true });
+  }
+}
+document.addEventListener('submit', e => {
+  const form = e.target.closest?.('[data-gift-form]');
+  if (!form) return;
+  e.preventDefault();
+  const out = readGiftForm(form);
+  if (!out.ok) return;
+  const who = form.dataset.giftForm;
+  const refused = addGift(who, out.usd);
+  if (refused === undefined) return;
+  if (refused) {
+    form.querySelector('.form-status').textContent = refused;
+    form.querySelector('input').setAttribute('aria-invalid', 'true');
+    form.querySelector('input').focus();
+    return;
+  }
+  form.querySelector('input').value = '';
+  showGiftGel(form);
+  if (openedDog === who) {
+    renderDogDialog(who, dogView);
+    q('#dog-detail-content [data-gift-form] input')?.focus({ preventScroll: true });
+  }
+});
+document.addEventListener('input', e => {
+  const form = e.target.closest?.('[data-gift-form]');
+  if (!form) return;
+  showGiftGel(form);
+  // A message about the earlier text no longer applies.
+  form.querySelector('.form-status').textContent = '';
+  form.querySelector('input').removeAttribute('aria-invalid');
+});
 function panelOpen(wide = false) {
   q('#dialog').classList.toggle('wide', wide);
   if (!q('#overlay').classList.contains('show')) showDialog();
@@ -278,6 +575,80 @@ function openCart() {
   renderCart();
   panelOpen();
 }
+// Before the donor confirms: how a gift of days of food is divided when it is larger than
+// what the food need still lacks.
+function splitHtml(r) {
+  if (r.kind !== 'day') return '';
+  const pieces = giftPieces(r);
+  const rest = pieces.find(p => !p.item);
+  if (!rest) return '';
+  const need = pieces.find(p => p.item);
+  const where =
+    r.dog === 'pooled'
+      ? tr('The rest, {amount}, goes to the general fund.', {
+          amount: usdWithGel(rest.usd, rest.amount),
+        })
+      : tr('The rest, {amount}, goes to {dog}.', {
+          amount: usdWithGel(rest.usd, rest.amount),
+          dog: dogLabel(r.dog),
+        });
+  return (
+    '<div class="notice split">' +
+    esc(
+      need
+        ? tr('{amount} goes to the food need.', { amount: usdWithGel(need.usd, need.amount) })
+        : tr('This food need is already covered.'),
+    ) +
+    ' ' +
+    esc(where) +
+    '</div>'
+  );
+}
+function cartLineHtml(r) {
+  const title = r.kind === 'item' ? tr(r.n.name) : purposeLabel(r);
+  const sub =
+    r.kind === 'item'
+      ? tr('{price} per unit', { price: fmt(r.n.usd) }) + ' · ' + dogLabel(r.dog)
+      : usdWithGel(r.usd, r.tetri) +
+        (r.purpose === 'general' ? ' · ' + tr('The coordinator decides how to use this gift.') : '');
+  const button = (by, label, text, disabled) =>
+    '<button aria-label="' +
+    esc(label) +
+    '" data-cart-key="' +
+    esc(r.key) +
+    '" data-by="' +
+    by +
+    '"' +
+    (r.kind === 'gift' ? ' class="remove"' : '') +
+    (disabled ? ' disabled' : '') +
+    '>' +
+    text +
+    '</button>';
+  const controls =
+    r.kind === 'gift'
+      ? button(-1, tr('Remove: {need}', { need: title }), tr('Remove'), false)
+      : button(-1, tr('Remove one: {need}', { need: title }), '−', false) +
+        '<b>' +
+        r.units +
+        '</b>' +
+        button(
+          1,
+          tr('Add one: {need}', { need: title }),
+          '+',
+          r.kind === 'item' ? availableUnits(r.dog, r.need) < 1 : r.units >= MAX_DAYS,
+        );
+  return (
+    '<div class="cartline"><div><strong>' +
+    esc(title) +
+    '</strong><small>' +
+    esc(sub) +
+    '</small></div><div class="qty">' +
+    controls +
+    '</div>' +
+    splitHtml(r) +
+    '</div>'
+  );
+}
 function renderCart() {
   const rows = cartRows();
   q('#dialog-body').innerHTML =
@@ -286,28 +657,7 @@ function renderCart() {
     '</h2>' +
     (rows.length
       ? rows
-          .map(
-            r =>
-              '<div class="cartline"><div><strong>' +
-              esc(tr(r.n.name)) +
-              '</strong><small>' +
-              tr('{price} per unit', { price: fmt(r.n.usd) }) +
-              ' · ' +
-              esc(dogLabel(r.dog)) +
-              '</small></div><div class="qty"><button aria-label="' +
-              esc(tr('Remove one: {need}', { need: tr(r.n.name) })) +
-              '" data-cart-key="' +
-              esc(r.key) +
-              '" data-by="-1">−</button><b>' +
-              r.units +
-              '</b><button aria-label="' +
-              esc(tr('Add one: {need}', { need: tr(r.n.name) })) +
-              '" data-cart-key="' +
-              esc(r.key) +
-              '" data-by="1" ' +
-              (availableUnits(r.dog, r.need) < 1 ? 'disabled' : '') +
-              '>+</button></div></div>',
-          )
+          .map(cartLineHtml)
           .join('') +
         '<div class="total"><span>' +
         tr('Demo total') +
@@ -334,10 +684,15 @@ function change(key, by) {
     renderCart();
     return;
   }
-  const next =
-    by > 0
-      ? row.units + Math.min(by, availableUnits(row.dog, row.need))
-      : Math.max(0, row.units + by);
+  let next;
+  if (row.kind === 'gift') next = by < 0 ? 0 : row.units; // An amount can only be removed.
+  else if (row.kind === 'day')
+    next = by > 0 ? Math.min(MAX_DAYS, row.units + by) : Math.max(0, row.units + by);
+  else
+    next =
+      by > 0
+        ? row.units + Math.min(by, availableUnits(row.dog, row.need))
+        : Math.max(0, row.units + by);
   if (next === 0) delete cart[key];
   else cart[key] = next;
   persist();
@@ -367,44 +722,67 @@ function confirmPledge() {
   }
   const total = cartSum(),
     now = new Date().toISOString();
-  const fresh = selected.map(r => {
-    const id = idOf();
-    return {
-      id,
-      dog: r.dog,
-      need: r.need,
-      units: r.units,
-      amount: r.units * r.n.usd,
-      stage: 1,
-      at: now,
-      sample: false,
-      donorId: PawsAuth.current().id,
-      // One ledger donation per unit, so that each funded unit is used on its own.
-      ledgerIds: Array.from({ length: r.units }, (_, i) => id + ':' + (i + 1)),
-    };
-  });
-  // The purpose is the dog and item, or the shared item. The amount is the item's price in
+  const donor = PawsAuth.current().id;
+  // A record for the donor to see, and the ledger donations behind it. The purpose is the dog
+  // and item, the shared item, only a dog, or nothing (the general fund). The amount is in
   // tetri; the USD shown to the donor and the rate used for it are kept with the donation.
-  let nextLedger = ledger;
-  for (const [i, r] of selected.entries())
-    for (const id of fresh[i].ledgerIds) {
-      const out = PawsLedger.addDonation(nextLedger, {
+  const fresh = [],
+    specs = [];
+  for (const r of selected) {
+    if (r.kind === 'item') {
+      const id = idOf();
+      const record = {
         id,
-        dog: r.dog === 'pooled' ? null : r.dog,
-        item: r.need,
-        amount: r.n.price,
-        usd: r.n.usd,
-        rate: planningRate,
-        donor: PawsAuth.current().id,
-        actor: PawsAuth.current().id,
-        now: Date.parse(now),
-      });
-      if (!out.ok) {
-        toast(tr('Unable to save demo data on this device. Try resetting the demo.'));
-        return;
-      }
-      nextLedger = out.state;
+        dog: r.dog,
+        need: r.need,
+        units: r.units,
+        amount: r.units * r.n.usd,
+        stage: 1,
+        at: now,
+        sample: false,
+        donorId: donor,
+        // One ledger donation per unit, so that each funded unit is used on its own.
+        ledgerIds: Array.from({ length: r.units }, (_, i) => id + ':' + (i + 1)),
+      };
+      fresh.push(record);
+      for (const lid of record.ledgerIds)
+        specs.push({
+          id: lid,
+          dog: r.dog === 'pooled' ? null : r.dog,
+          item: r.need,
+          amount: r.n.price,
+          usd: r.n.usd,
+        });
+      continue;
     }
+    for (const p of giftPieces(r)) {
+      const record = { ...pieceRecord(p, idOf(), now), donorId: donor };
+      fresh.push(record);
+      specs.push({
+        id: record.ledgerIds[0],
+        dog: p.dog,
+        item: p.item ?? null,
+        amount: p.amount,
+        usd: p.usd,
+        ...(p.item ? { part: 'day' } : {}),
+      });
+    }
+  }
+  let nextLedger = ledger;
+  for (const spec of specs) {
+    const out = PawsLedger.addDonation(nextLedger, {
+      ...spec,
+      rate: planningRate,
+      donor,
+      actor: donor,
+      now: Date.parse(now),
+    });
+    if (!out.ok) {
+      toast(tr('Unable to save demo data on this device. Try resetting the demo.'));
+      return;
+    }
+    nextLedger = out.state;
+  }
   const updates = fresh
     .filter(r => r.dog !== 'pooled')
     .map(r => ({
@@ -412,7 +790,8 @@ function confirmPledge() {
       dog: r.dog,
       type: 'allocation',
       title: msg('New support allocated'),
-      note: r.units + ' × ' + needById(r.need).name + ' funded in this demonstration.',
+      // The text of a gift is made from its record when it is shown.
+      note: r.purpose ? '' : r.units + ' × ' + needById(r.need).name + ' funded in this demonstration.',
       visibility: 'supporters',
       at: now,
       photos: [],
@@ -442,8 +821,12 @@ function confirmPledge() {
   refreshCare();
   renderDogCards();
   refreshDogPage();
-  const summary = selected
-    .map(r => r.units + ' × ' + tr(r.n.name) + ' (' + dogLabel(r.dog) + ')')
+  const summary = fresh
+    .map(r =>
+      r.purpose
+        ? purposeLabel(r) + ' (' + fmt(r.amount) + ')'
+        : r.units + ' × ' + tr(needById(r.need).name) + ' (' + dogLabel(r.dog) + ')',
+    )
     .join(', ');
   q('#dialog-body').innerHTML =
     '<h2 id="dialog-title">' +
@@ -453,7 +836,11 @@ function confirmPledge() {
       amount: '<b>' + fmt(total) + '</b>',
       items: esc(summary),
     }) +
-    '</p><div class="notice">' +
+    '</p>' +
+    (fresh.some(r => r.purpose === 'general')
+      ? '<p>' + tr('The coordinator decides how to use this gift.') + '</p>'
+      : '') +
+    '<div class="notice">' +
     tr('No money was collected. Track each allocation and its evidence in My Impact.') +
     '</div><button class="btn" data-navigate="/members/impact">' +
     tr('View my impact') +
@@ -525,6 +912,12 @@ function renderDogDialog(id, view = 'public') {
     esc(tr('Sponsor {dog}’s next steps', { dog: dogLabel(id) })) +
     '</h3>' +
     heads +
+    '<div class="gift-box"><h4>' +
+    esc(tr('Give any amount to {dog}', { dog: dogLabel(id) })) +
+    '</h4>' +
+    giftFormHtml(id) +
+    '</div>' +
+    dayBoxHtml(id) +
     '<button class="btn sec small" style="margin-top:12px" data-action="open-cart">' +
     tr('View basket') +
     ' · ' +
@@ -584,13 +977,13 @@ function openAllocation(id) {
     .sort((a, b) => new Date(b.at) - new Date(a.at));
   q('#dialog-body').innerHTML =
     '<h2 id="dialog-title">' +
-    esc(needLabel(r.need)) +
+    esc(purposeLabel(r)) +
     '</h2><div class="detail-metrics"><span class="tag">' +
     esc(dogLabel(r.dog)) +
     '</span><span class="tag">' +
     (r.sample ? tr('Example history') : tr('Local contribution')) +
     '</span></div><div class="total"><span>' +
-    tr('{n} unit|{n} units', { n: r.units }) +
+    (r.purpose ? tr('Your gift') : tr('{n} unit|{n} units', { n: r.units })) +
     '</span><span>' +
     fmt(r.amount) +
     '</span></div>' +
@@ -600,7 +993,11 @@ function openAllocation(id) {
     '</b><br>' +
     ([
       tr('Donation recorded.'),
-      tr('Earmarked for the selected need; not yet spent.'),
+      r.purpose === 'general'
+        ? tr('Held in the general fund. The coordinator decides how to use this gift.')
+        : r.purpose === 'dog'
+          ? tr('Kept for this dog; not yet spent.')
+          : tr('Earmarked for the selected need; not yet spent.'),
       tr('A purchase or expense has been recorded; awaiting outcome verification.'),
       tr('Outcome marked verified in this demo.'),
     ][r.stage] || '') +
@@ -649,11 +1046,17 @@ function renderImpact() {
         .map(r => {
           return (
             '<article class="allocation"><div class="allocation-header"><div><div class="allocation-title">' +
-            esc(needLabel(r.need)) +
+            esc(purposeLabel(r)) +
             '</div><div class="muted">' +
             esc(dogLabel(r.dog)) +
             ' · ' +
-            tr('{n} unit|{n} units', { n: r.units }) +
+            (r.purpose === 'general'
+              ? tr('The coordinator decides how to use this gift.')
+              : r.purpose === 'day'
+                ? tr('One day of food') + ' × ' + r.units
+                : r.purpose
+                  ? tr('Any amount, no item chosen')
+                  : tr('{n} unit|{n} units', { n: r.units })) +
             ' · ' +
             (r.sample ? tr('Example history') : tr('Your simulated contribution')) +
             '</div></div><span class="allocation-price">' +

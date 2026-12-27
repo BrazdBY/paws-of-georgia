@@ -25,7 +25,7 @@ function renderNeeds() {
   q('#need-list').innerHTML = needs
     .filter(n => filter === 'all' || n.group === filter)
     .map(n => {
-      const done = Math.min(n.target, n.done + count(pledge, n.id)),
+      const done = fundedUnits(n),
         remaining = Math.max(0, n.target - done);
       return (
         '<article class="need"><div class="need-head"><div class="need-icon" aria-hidden="true">' +
@@ -52,7 +52,10 @@ function renderNeeds() {
         esc(tr(n.unit)) +
         '</b><span>' +
         tr('{count} to go', { count: remaining }) +
-        '</span></div><button class="btn" ' +
+        '</span></div>' +
+        // Days of food for the shared food need, which add up to a bag.
+        (n.id === 'food' ? dayBoxHtml('pooled') : '') +
+        '<button class="btn" ' +
         (remaining === 0
           ? 'disabled style="opacity:.6;cursor:default"'
           : 'data-action="add-need" data-need="' + esc(n.id) + '"') +
@@ -176,6 +179,7 @@ const clickActions = {
     if (confirm(tr('Delete your demo donations, updates and basket from this device?'))) resetDemo();
   },
   'add-need': el => add(el.dataset.need),
+  'add-day': el => addDay(el.dataset.dog),
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-action],[data-navigate],[data-dog-link]');

@@ -958,4 +958,78 @@ const langRu = {
     'Один визит кинолога, чтобы собака освоилась и выучила основные правила поведения.',
   '60 GEL / visit':
     '60 лари / визит',
+  'Give any amount':
+    'Пожертвовать любую сумму',
+  'Give without choosing a purpose. The coordinator decides how to use this gift.':
+    'Пожертвуйте, не выбирая цель. Как использовать эти средства, решает координатор.',
+  'Amounts in USD · GEL shown beside them':
+    'Суммы в долларах США · рядом показаны лари',
+  'Amount in USD':
+    'Сумма в долларах США',
+  '{n} day of food for the shared food need|{n} days of food for the shared food need':
+    '{n} день корма для общей потребности в корме|{n} дня корма для общей потребности в корме|{n} дней корма для общей потребности в корме',
+  '{n} day of food for {dog}|{n} days of food for {dog}':
+    '{n} день корма: {dog}|{n} дня корма: {dog}|{n} дней корма: {dog}',
+  'A gift for {dog}':
+    'Пожертвование: {dog}',
+  'A gift to the general fund':
+    'Пожертвование в общий фонд',
+  'Enter an amount in US dollars.':
+    'Введите сумму в долларах США.',
+  'The amount must be a number, for example 10.':
+    'Сумма должна быть числом, например 10.',
+  'The amount must be more than zero.':
+    'Сумма должна быть больше нуля.',
+  'That amount is too large. The most you can give at once is $10,000.':
+    'Эта сумма слишком велика. За один раз можно пожертвовать не более $10,000.',
+  'Enter a whole number of dollars, for example 10.':
+    'Введите целое число долларов, например 10.',
+  'Received in this demonstration: {gift}.':
+    'Получено в этой демонстрации: {gift}.',
+  '{done} of {total} days of food toward the next bag':
+    '{done} из {total} дней корма до следующего мешка',
+  '{n} bag covered|{n} bags covered':
+    'Покрыт {n} мешок|Покрыто {n} мешка|Покрыто {n} мешков',
+  'One day of food':
+    'Один день корма',
+  'One day of food costs {amount}, one twentieth of a bag.':
+    'Один день корма стоит {amount}, это одна двадцатая мешка.',
+  'Add one day of food':
+    'Добавить один день корма',
+  'A gift to the general fund added to your basket':
+    'Пожертвование в общий фонд добавлено в корзину',
+  'A gift for {dog} added to your basket':
+    'Пожертвование ({dog}) добавлено в корзину',
+  'The basket cannot hold more days of food.':
+    'В корзину нельзя добавить больше дней корма.',
+  'A day of food for the shared food need added to your basket':
+    'День корма для общей потребности добавлен в корзину',
+  'A day of food for {dog} added to your basket':
+    'День корма ({dog}) добавлен в корзину',
+  'The rest, {amount}, goes to the general fund.':
+    'Остаток, {amount}, идёт в общий фонд.',
+  'The rest, {amount}, goes to {dog}.':
+    'Остаток, {amount}, достанется той же собаке: {dog}.',
+  '{amount} goes to the food need.':
+    '{amount} идёт на потребность в корме.',
+  'This food need is already covered.':
+    'Эта потребность в корме уже покрыта.',
+  'The coordinator decides how to use this gift.':
+    'Как использовать эти средства, решает координатор.',
+  'Remove: {need}':
+    'Удалить: {need}',
+  'Remove':
+    'Удалить',
+  'Give any amount to {dog}':
+    'Любая сумма: {dog}',
+  'Your gift':
+    'Ваше пожертвование',
+  'Held in the general fund. The coordinator decides how to use this gift.':
+    'Хранится в общем фонде. Как использовать эти средства, решает координатор.',
+  'Kept for this dog; not yet spent.':
+    'Сохранено для этой собаки; пока не потрачено.',
+  'Any amount, no item chosen':
+    'Любая сумма, товар не выбран',
+  '{n} day of food funded in the demo.|{n} days of food funded in the demo.':
+    'В демо оплачен {n} день корма.|В демо оплачено {n} дня корма.|В демо оплачено {n} дней корма.',
 };

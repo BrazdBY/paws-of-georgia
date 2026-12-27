@@ -29,6 +29,15 @@
   <div class="border"><div class="big" id="food-count"></div><div class="sub">bags of food funded</div></div>
 </section>
 <div class="workflow-links" data-pages="home" hidden><div><strong>See your support in action</strong><div class="muted">Sign in to follow sponsored dogs or post caregiver updates.</div></div><div class="group"><a class="btn sec" href="/members/impact">My impact →</a><a class="btn sec" href="/members/caregiver">Caregiver workspace →</a></div></div>
+<section class="section route-page" id="give-any" data-pages="give" hidden>
+ <div class="section-head"><div><h2>Give any amount</h2><p>Give without choosing a purpose. The coordinator decides how to use this gift.</p></div><small>Amounts in USD · GEL shown beside them</small></div>
+ <form class="gift-form gift-box" id="give-form" data-gift-form="pooled" novalidate>
+  <label for="give-amount">Amount in USD</label>
+  <div class="gift-row"><input id="give-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" aria-describedby="give-gel give-error"><span class="gift-gel" id="give-gel" aria-live="polite"></span></div>
+  <div class="form-status error" id="give-error" role="alert"></div>
+  <button class="btn small" type="submit">Add to basket</button>
+ </form>
+</section>
 <section class="section route-page" id="needs" data-pages="home give" hidden>
  <div class="section-head"><div><h2>Choose your impact</h2><p>Fund a specific need. Every gift contributes to a shared mission.</p></div><small>Example costs in USD · GEL estimates shown</small></div>
  <div class="tabs" id="need-tabs" role="group" aria-label="Filter needs"><button class="tab active" data-filter="all" aria-pressed="true">All needs</button><button class="tab" data-filter="emergency" aria-pressed="false">Urgent care</button><button class="tab" data-filter="medical" aria-pressed="false">Medical</button><button class="tab" data-filter="travel" aria-pressed="false">Road to adoption</button><button class="tab" data-filter="supplies" aria-pressed="false">Supplies and training</button></div>
