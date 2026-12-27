@@ -31,3 +31,22 @@ jobs:
         run: node tests/demo-smoke.cjs
       - name: Test local server and deep links
         run: node tests/server-smoke.cjs
+
+  browser-checks:
+    name: Browser checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/browser
+    steps:
+      - name: Checkout reviewed or PR merge source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the locked test runner
+        run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Test the main flows in Chromium
+        run: npm test
