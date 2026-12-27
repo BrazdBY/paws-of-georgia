@@ -110,6 +110,8 @@ const fame = {
     ],
   },
 };
+// The example campaign goal in USD. The home page amount, goal text and progress bar all use it.
+const campaignGoal = 8000;
 /* Demonstration-only impact ledger & caregiver timeline. No network writes. */
 const dogConfig = {
   // Without this, names built into JavaScript, such as "constructor", would pass as dogs.
@@ -117,6 +119,7 @@ const dogConfig = {
   luna: {
     name: 'Luna',
     photo: '/assets/photos/luna.webp',
+    alt: 'Illustrative mixed-breed dog',
     bio: '2 years · gentle · medium size',
     needs: { foster: 7, exam: 1, chip: 1, passport: 1 },
     baseStage: 2,
@@ -124,6 +127,7 @@ const dogConfig = {
   milo: {
     name: 'Milo',
     photo: '/assets/photos/milo.webp',
+    alt: 'Illustrative brown and white dog',
     bio: '3 years · playful · medium size',
     needs: { foster: 14, exam: 1, chip: 1 },
     baseStage: 1,
@@ -131,6 +135,7 @@ const dogConfig = {
   sunny: {
     name: 'Sunny',
     photo: '/assets/photos/sunny.webp',
+    alt: 'Illustrative tan dog',
     bio: '4 years · sociable · medium size',
     needs: { exam: 1, passport: 1, foster: 7 },
     baseStage: 3,

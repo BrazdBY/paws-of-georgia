@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
+<a class="skip-link" href="#top">Skip to content</a>
 <div class="demo">CONCEPT PREVIEW · Illustrative prices, dogs and activity · No real donations collected</div>
 <header class="wrap nav">
   <a class="brand" href="/" translate="no"><span class="mark" aria-hidden="true">🐾</span><span>Paws of<br>Georgia</span></a>
@@ -15,33 +16,29 @@
   <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
 </header>
 <div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
-<main id="top" class="wrap">
+<main id="top" class="wrap" tabindex="-1">
 <div class="link-banner" id="ref-banner"></div>
 <section class="hero" data-pages="home" hidden>
   <div><span class="pill">Emergency rescue appeal · Georgia</span><h1>Every paw deserves <em>a chance.</em></h1><p>Help volunteers get street dogs into safety. Choose exactly what to fund, from a bag of food to a safe place to sleep and the journey to a forever home.</p><div class="actions"><a class="btn" href="/give">Choose how to help <span aria-hidden="true">→</span></a><a class="btn sec" href="/fundraise">Start a fundraiser</a></div></div>
   <div class="hero-image"><img loading="lazy" src="/assets/photos/hero.webp" alt="Illustrative portrait of a tan dog outdoors"><span class="imagecap">Illustrative stock photo</span></div>
 </section>
 <section data-pages="home" class="impact-panel" aria-label="Example emergency campaign status" hidden>
-  <div><div class="big" id="total-raised">$2,840</div><div class="sub">of $8,000 example goal</div><div class="track"><i id="overall-bar" style="width:35.5%"></i></div></div>
+  <div><div class="big" id="total-raised"></div><div class="sub" id="goal-text"></div><div class="track"><i id="overall-bar" style="width:0"></i></div></div>
   <div class="border"><div class="big">50</div><div class="sub">dogs in the example rescue cohort</div></div>
-  <div class="border"><div class="big" id="safe-count">91</div><div class="sub">foster nights funded</div></div>
-  <div class="border"><div class="big" id="food-count">7</div><div class="sub">bags of food funded</div></div>
+  <div class="border"><div class="big" id="safe-count"></div><div class="sub">foster nights funded</div></div>
+  <div class="border"><div class="big" id="food-count"></div><div class="sub">bags of food funded</div></div>
 </section>
 <div class="workflow-links" data-pages="home" hidden><div><strong>See your support in action</strong><div class="muted">Sign in to follow sponsored dogs or post caregiver updates.</div></div><div class="group"><a class="btn sec" href="/members/impact">My impact →</a><a class="btn sec" href="/members/caregiver">Caregiver workspace →</a></div></div>
 <section class="section route-page" id="needs" data-pages="home give" hidden>
  <div class="section-head"><div><h2>Choose your impact</h2><p>Fund a specific need. Every gift contributes to a shared mission.</p></div><small>Example costs in USD · GEL estimates shown</small></div>
- <div class="tabs" id="need-tabs" aria-label="Filter needs"><button class="tab active" data-filter="all">All needs</button><button class="tab" data-filter="emergency">Urgent care</button><button class="tab" data-filter="medical">Medical</button><button class="tab" data-filter="travel">Road to adoption</button></div>
+ <div class="tabs" id="need-tabs" role="group" aria-label="Filter needs"><button class="tab active" data-filter="all" aria-pressed="true">All needs</button><button class="tab" data-filter="emergency" aria-pressed="false">Urgent care</button><button class="tab" data-filter="medical" aria-pressed="false">Medical</button><button class="tab" data-filter="travel" aria-pressed="false">Road to adoption</button></div>
  <div class="needs" id="need-list"></div>
 </section>
 <section class="section route-page" id="dogs" data-pages="dogs" hidden>
  <div class="section-head"><div><h2>Meet the dogs</h2><p>See the steps from rescue to a forever home.</p></div><small>Illustrative profiles and stock photographs</small></div>
  <div class="tabs" id="dog-tabs" role="group" aria-label="Filter dogs"><button class="tab active" data-dog-filter="all" aria-pressed="true">All dogs <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="sponsor" aria-pressed="false">Needs a sponsor <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="foster" aria-pressed="false">In foster care <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="future" aria-pressed="false">Future adoption <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="adopted" aria-pressed="false">Adopted <span class="tab-count" translate="no"></span></button></div>
  <p class="subtle" id="dog-filter-status" role="status" translate="no"></p>
- <div class="tiles">
-  <article class="dog" data-dog="luna"><div class="dog-img"><img loading="lazy" src="/assets/photos/luna.webp" alt="Illustrative mixed-breed dog"><div class="dog-pills"><span class="pill">In foster care</span></div></div><div class="dog-body"><h3>Luna</h3><p>2 years · gentle · medium size</p><div class="steps" aria-label="2 of 5 example milestones complete"><span class="step done"></span><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span></div><p class="dog-next">Next step: vet check, chip and passport</p><div class="dog-support"></div><button class="btn sec" data-dog-link="luna">View journey & sponsor →</button></div></article>
-  <article class="dog" data-dog="milo"><div class="dog-img"><img loading="lazy" src="/assets/photos/milo.webp" alt="Illustrative brown and white dog"><div class="dog-pills"><span class="pill">Needs a sponsor</span></div></div><div class="dog-body"><h3>Milo</h3><p>3 years · playful · medium size</p><div class="steps" aria-label="1 of 5 example milestones complete"><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span><span class="step"></span></div><p class="dog-next">Next step: safe foster placement</p><div class="dog-support"></div><button class="btn sec" data-dog-link="milo">View journey & sponsor →</button></div></article>
-  <article class="dog" data-dog="sunny"><div class="dog-img"><img loading="lazy" src="/assets/photos/sunny.webp" alt="Illustrative tan dog"><div class="dog-pills"><span class="pill">Future adoption</span></div></div><div class="dog-body"><h3>Sunny</h3><p>4 years · sociable · medium size</p><div class="steps" aria-label="3 of 5 example milestones complete"><span class="step done"></span><span class="step done"></span><span class="step done"></span><span class="step now"></span><span class="step"></span></div><p class="dog-next">Next step: approved travel preparation</p><div class="dog-support"></div><button class="btn sec" data-dog-link="sunny">View journey & sponsor →</button></div></article>
- </div>
+ <div class="tiles" id="dog-list"></div>
 </section>
 <section class="section route-page" id="dog-detail" data-pages="dog" hidden>
   <a class="back-link" href="/dogs">← All dogs</a>
@@ -63,7 +60,7 @@
  <div class="section-head"><div><h2>My impact</h2><p>See what your support paid for, and what happened next.</p></div><div class="group"><small id="impact-view-label">Demo donor account · member view</small><a class="btn sec small" href="/members/badges">My badges →</a></div></div>
  <div class="impact-grid">
    <div class="impact-card"><div class="impact-stats"><div><b id="my-total">$0</b><small>Contributed</small></div><div><b id="my-dogs">0</b><small>Dogs supported</small></div><div><b id="my-verified">0</b><small>Verified outcomes</small></div></div>
-   <div class="tabs" id="impact-tabs"><button class="tab active" data-impact-filter="all">All contributions</button><button class="tab" data-impact-filter="targeted">Dog sponsorships</button><button class="tab" data-impact-filter="pooled">Collective needs</button></div><div id="my-allocations"></div></div>
+   <div class="tabs" id="impact-tabs" role="group" aria-label="Filter contributions"><button class="tab active" data-impact-filter="all" aria-pressed="true">All contributions</button><button class="tab" data-impact-filter="targeted" aria-pressed="false">Dog sponsorships</button><button class="tab" data-impact-filter="pooled" aria-pressed="false">Collective needs</button></div><div id="my-allocations"></div></div>
    <aside class="impact-card"><h3>Updates from your dogs</h3><p class="muted">Your feed follows the dogs you sponsor. Public and supporter-only updates appear here.</p><div id="my-updates"></div><div class="notice" style="margin-top:15px">This is an interactive preview. New simulated pledges and notes on this device will appear here. Nothing is charged or uploaded to a server.</div></aside>
  </div>
 </section>
@@ -78,7 +75,7 @@
  <div class="care-grid">
   <form class="care-card" id="care-form">
    <h3>New update</h3><div class="muted">Choose a dog or a collective need, then add a note or photo.</div>
-   <label for="care-dog">Who is this update for?</label><select id="care-dog"><option value="luna">Luna</option><option value="milo">Milo</option><option value="sunny">Sunny</option><option value="pooled">Collective needs</option></select>
+   <label for="care-dog">Who is this update for?</label><select id="care-dog"></select>
    <label for="care-type">Update type</label><select id="care-type"><option value="photo">Photo / care update</option><option value="milestone">Completed rescue milestone</option><option value="need">New request for help</option><option value="spent">Record purchase / expense evidence</option><option value="verified">Verify funded outcome</option></select>
    <div id="care-milestone-row" hidden><label for="care-milestone">Milestone</label><select id="care-milestone"></select></div>
    <div id="care-allocation-row" hidden><label for="care-allocation">Linked funded item</label><select id="care-allocation"></select><div class="muted" id="care-allocation-hint" style="margin-top:5px"></div></div>
@@ -99,7 +96,7 @@
 </section>
 <section class="section route-page" id="heroes" data-pages="fame" hidden>
  <div class="section-head"><div><h2>Hall of Fame</h2><p>Celebrating everyone who makes rescue possible.</p></div><div class="group"><small>Sample community leaderboard · recognition is opt-in</small><a class="btn sec small" href="/members/badges">Your badges →</a></div></div>
- <div class="tabs" id="fame-tabs"><button class="tab active" data-fame="volunteers">Volunteers</button><button class="tab" data-fame="donors">Donors</button><button class="tab" data-fame="ambassadors">Ambassadors</button></div>
+ <div class="tabs" id="fame-tabs" role="group" aria-label="Filter Hall of Fame"><button class="tab active" data-fame="volunteers" aria-pressed="true">Volunteers</button><button class="tab" data-fame="donors" aria-pressed="false">Donors</button><button class="tab" data-fame="ambassadors" aria-pressed="false">Ambassadors</button></div>
  <div class="leaderboard"><div class="honor"><h3 id="fame-title">The people on the ground</h3><p id="fame-desc">Recognizing time, care and the everyday work of getting dogs to safety.</p><div class="winner"><div class="avatar">★</div><div><b id="fame-winner">Nino K.</b><small id="fame-winner-detail">24 dogs cared for · example highlight</small></div></div></div><div id="fame-list"></div></div>
 </section>
 <section class="section route-page" id="transparency" data-pages="transparency" hidden>
