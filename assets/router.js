@@ -35,6 +35,11 @@ const routePolicy = {
     title: msg('Coordinator desk'),
     roles: ['coordinator'],
   },
+  '/members/settlements': {
+    page: 'settlements',
+    title: msg('Settlements with partners'),
+    roles: ['coordinator'],
+  },
   '/members/partner': {
     page: 'partner',
     title: msg('Partner desk'),
@@ -113,6 +118,7 @@ function renderMemberBar() {
   q('#member-requests-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
   q('#member-coupons-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
   q('#member-desk-link').hidden = !PawsAuth.has('coordinator');
+  q('#member-settlements-link').hidden = !PawsAuth.has('coordinator');
   q('#member-current').innerHTML = account
     ? '<div class="notice">' +
       esc(tr('Signed in as {name}.', { name: tr(account.name) })) +
@@ -290,6 +296,7 @@ function renderRoute() {
   if (route.page === 'requests') renderRequests(url.searchParams.get('dog'));
   if (route.page === 'coupons') renderMyCoupons();
   if (route.page === 'desk') renderDesk();
+  if (route.page === 'settlements') renderSettlements();
   if (route.page === 'members') renderPartnerSignin();
   if (route.page === 'partner') renderPartnerDesk();
   if (route.page === 'badges') {

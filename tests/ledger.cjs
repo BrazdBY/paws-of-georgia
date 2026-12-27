@@ -247,6 +247,114 @@ const balance = (s, k) => L.balances(s).groups[k];
   refuse(L.redeemCoupon(paid, { code: 'S1', partnerId: 'shop-a', location: 'l', actor: 'a', now: T0 }), 'already_redeemed');
 }
 
+// Settling with a partner: totals, locations, the edges of a period, repeated creation and payment.
+{
+  let s = donate(L.createState(), { item: 'food', amount: GEL(1000) });
+  const places = ['a-1', 'a-2'];
+  // [coupon, partner, place, price in GEL, redeemed at]
+  const rows = [
+    ['1', 'shop-a', 'a-1', 10, T0 + 100],
+    ['2', 'shop-a', 'a-2', 20, T0 + 200],
+    ['3', 'shop-a', 'a-1', 30, T0 + 300],
+    ['4', 'shop-a', 'a-1', 40, T0 + 400],
+    ['5', 'shop-b', 'b-1', 50, T0 + 200],
+  ];
+  for (const [i, partner, , price] of rows) {
+    s = approved(s, { id: 'q' + i });
+    s = ok(issue(s, { requestId: 'q' + i, couponId: 'k' + i, code: 'SETTLE' + i, partnerId: partner, price: GEL(price) }));
+  }
+  s = ok(L.issueCoupon(approved(s, { id: 'q6' }), { couponId: 'k6', code: 'SETTLE6', requestId: 'q6', partnerId: 'shop-a', price: GEL(5), actor: 'coord', now: T0 }));
+  for (const [i, partner, place, , at] of rows)
+    s = ok(L.redeemCoupon(s, { code: 'SETTLE' + i, partnerId: partner, location: place, actor: 'clerk', now: at }));
+  // k6 stays issued: it is not owed and never listed.
+  const preview = o => L.settlementCandidates(s, { partnerId: 'shop-a', from: T0, to: T0 + 1000, ...o });
+  const idsOf = r => r.coupons.map(c => c.id);
+
+  // Totals: every redeemed coupon of the partner, none of another partner or an unredeemed one.
+  assert.deepEqual(idsOf(preview()), ['k1', 'k2', 'k3', 'k4']);
+  assert.equal(preview().total, GEL(100));
+  // A preview changes nothing.
+  assert.equal(L.createState().settlements.length, 0);
+  assert.equal(s.settlements.length, 0);
+  // Locations: one place, all places (null), and a place the partner does not have.
+  assert.deepEqual(idsOf(preview({ location: 'a-1' })), ['k1', 'k3', 'k4']);
+  assert.equal(preview({ location: 'a-1' }).total, GEL(80));
+  assert.deepEqual(idsOf(preview({ location: null })), ['k1', 'k2', 'k3', 'k4']);
+  assert.equal(preview({ location: 'a-2' }).total, GEL(20));
+  refuse(preview({ location: 'zz', locations: places }), 'invalid_location');
+  assert.deepEqual(idsOf(preview({ location: 'b-1' })), [], 'Another partner place gives nothing');
+  // The edges of a period: `from` is included, `to` is not.
+  assert.deepEqual(idsOf(preview({ from: T0 + 100, to: T0 + 400 })), ['k1', 'k2', 'k3']);
+  assert.deepEqual(idsOf(preview({ from: T0 + 101, to: T0 + 401 })), ['k2', 'k3', 'k4']);
+  assert.deepEqual(idsOf(preview({ from: T0 + 400, to: T0 + 401 })), ['k4']);
+  assert.deepEqual(idsOf(preview({ from: T0 + 401, to: T0 + 500 })), []);
+  assert.deepEqual(idsOf(preview({ from: T0, to: T0 + 100 })), []);
+  refuse(preview({ from: T0 + 5, to: T0 + 5 }), 'invalid_time');
+  refuse(preview({ from: T0 + 6, to: T0 + 5 }), 'invalid_time');
+  refuse(preview({ partnerId: '' }), 'invalid_partner');
+
+  // An empty period creates nothing, and no history entry.
+  const empty = L.createSettlement(s, { id: 'e1', partnerId: 'shop-a', from: T0 + 500, to: T0 + 900, actor: 'coord', now: T0 + 1000 });
+  refuse(empty, 'nothing_to_settle');
+  assert.equal(s.settlements.length, 0);
+  refuse(L.createSettlement(s, { id: 'e2', partnerId: 'shop-a', location: 'a-2', from: T0 + 250, to: T0 + 900, actor: 'coord', now: T0 + 1000 }), 'nothing_to_settle');
+
+  // One place only: its coupons are fixed with their total; the others stay unsettled.
+  // A list that is not the one the coordinator saw is refused.
+  refuse(L.createSettlement(s, { id: 'e3', partnerId: 'shop-a', from: T0, to: T0 + 1000, expected: ['other'], actor: 'coord', now: T0 + 1000 }), 'list_changed');
+  const one = ok(L.createSettlement(s, { id: 'st-1', partnerId: 'shop-a', location: 'a-1', locations: places, from: T0, to: T0 + 1000, actor: 'coord', now: T0 + 1000 }));
+  assert.deepEqual(one.settlements[0].couponIds, ['k1', 'k3', 'k4']);
+  assert.equal(one.settlements[0].total, GEL(80));
+  assert.equal(one.settlements[0].location, 'a-1');
+  assert.equal(one.settlements[0].status, 'open');
+  assert.equal(one.settlements[0].reference, null);
+  assert.deepEqual(one.coupons.map(c => c.settlementId), ['st-1', null, 'st-1', 'st-1', null, null]);
+  assert.deepEqual(L.settlementSummary(one)['shop-a'], { redeemed: GEL(100), unsettled: GEL(20), open: GEL(80), paid: 0, owed: GEL(100) });
+  // Repeated creation: the same coupons are in one settlement only, even from a stale view.
+  refuse(L.createSettlement(one, { id: 'st-2', partnerId: 'shop-a', location: 'a-1', from: T0, to: T0 + 1000, actor: 'coord', now: T0 + 1001 }), 'nothing_to_settle');
+  refuse(L.createSettlement(one, { id: 'st-1', partnerId: 'shop-a', from: T0, to: T0 + 1000, actor: 'coord', now: T0 + 1001 }), 'invalid_id');
+  // A wider settlement now holds only what is left.
+  const two = ok(L.createSettlement(one, { id: 'st-2', partnerId: 'shop-a', from: T0, to: T0 + 1000, actor: 'coord', now: T0 + 1002 }));
+  assert.deepEqual(two.settlements[1].couponIds, ['k2']);
+  assert.equal(two.settlements[1].total, GEL(20));
+  assert.deepEqual(two.coupons.map(c => c.settlementId), ['st-1', 'st-2', 'st-1', 'st-1', null, null]);
+  assert.equal(JSON.stringify(two.settlements[0]), JSON.stringify(one.settlements[0]), 'A settlement is fixed once made');
+
+  // Payment: a date and an optional reference; once only.
+  refuse(L.markSettlementPaid(two, { settlementId: 'st-1', paidOn: T0 + 5000, actor: 'coord', now: T0 + 2000 }), 'invalid_time');
+  refuse(L.markSettlementPaid(two, { settlementId: 'st-1', paidOn: -1, actor: 'coord', now: T0 + 2000 }), 'invalid_time');
+  refuse(L.markSettlementPaid(two, { settlementId: 'st-1', reference: 'x'.repeat(L.MAX_REFERENCE + 1), actor: 'coord', now: T0 + 2000 }), 'invalid_reference');
+  refuse(L.markSettlementPaid(two, { settlementId: 'st-1', reference: 7, actor: 'coord', now: T0 + 2000 }), 'invalid_reference');
+  const paid = ok(L.markSettlementPaid(two, { settlementId: 'st-1', paidOn: T0 + 1500, reference: '  Transfer 42  ', actor: 'coord', now: T0 + 2000 }));
+  assert.equal(paid.settlements[0].status, 'paid');
+  assert.equal(paid.settlements[0].paidAt, T0 + 1500);
+  assert.equal(paid.settlements[0].reference, 'Transfer 42');
+  assert.deepEqual(paid.settlements[0].couponIds, ['k1', 'k3', 'k4']);
+  assert.equal(paid.settlements[0].total, GEL(80));
+  assert.equal(paid.settlements[1].status, 'open', 'Another settlement is not paid');
+  assert.deepEqual(paid.coupons.map(c => c.status), ['paid', 'redeemed', 'paid', 'paid', 'redeemed', 'issued']);
+  // Owed and spent are not paid: spent is the same before and after payment.
+  assert.deepEqual(L.settlementSummary(paid)['shop-a'], { redeemed: GEL(100), unsettled: 0, open: GEL(20), paid: GEL(80), owed: GEL(20) });
+  assert.deepEqual(L.settlementSummary(paid)['shop-b'], { redeemed: GEL(50), unsettled: GEL(50), open: 0, paid: 0, owed: GEL(50) });
+  assert.equal(JSON.stringify(paid.donations), JSON.stringify(two.donations), 'Paying changes no donation balance');
+  // Repeated payment is refused and changes nothing (date and reference stay).
+  const again = refuse(L.markSettlementPaid(paid, { settlementId: 'st-1', paidOn: T0 + 1800, reference: 'Other', actor: 'coord', now: T0 + 2100 }), 'already_paid');
+  assert.equal(again.at, T0 + 1500);
+  assert.equal(paid.settlements[0].reference, 'Transfer 42');
+  // No reference and no date: today (now), and the reference is empty.
+  const plain = ok(L.markSettlementPaid(paid, { settlementId: 'st-2', reference: '   ', actor: 'coord', now: T0 + 2200 }));
+  assert.equal(plain.settlements[1].paidAt, T0 + 2200);
+  assert.equal(plain.settlements[1].reference, null);
+  // A paid coupon is not listed again, and the broken-rule check notices a damaged list.
+  assert.deepEqual(idsOf(L.settlementCandidates(plain, { partnerId: 'shop-a', from: 0, to: T0 + 5000 })), []);
+  const broken = JSON.parse(JSON.stringify(plain));
+  broken.settlements[0].total += 1;
+  assert.ok(L.checkInvariants(broken).some(p => /total does not match/.test(p)));
+  const dup = JSON.parse(JSON.stringify(plain));
+  dup.coupons[1].settlementId = 'st-1';
+  assert.ok(L.checkInvariants(dup).some(p => /do not match/.test(p)));
+}
+
 // Money is spent at redemption; payment only settles the debt to the partner.
 {
   let s = donate(L.createState(), { item: 'food', amount: GEL(100) });

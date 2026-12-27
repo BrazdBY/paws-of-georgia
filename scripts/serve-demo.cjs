@@ -22,6 +22,7 @@ const files = new Map([
     'vendor/qrcode',
     'my-coupons',
     'partner-desk',
+    'settlements',
     'router',
   ].map(name => ['/assets/' + name + '.js', 'text/javascript; charset=utf-8']),
   ...['hero', 'luna', 'milo', 'sunny'].map(name => [

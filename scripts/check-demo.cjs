@@ -78,6 +78,7 @@ for (const file of [
     'coupons',
     'my-coupons',
     'partner-desk',
+    'settlements',
     'router',
   ].map(n => 'assets/' + n + '.js'),
 ]) {
@@ -112,6 +113,7 @@ for (const name of [
   'coupons',
   'my-coupons',
   'partner-desk',
+  'settlements',
 ])
   for (const match of read(name).matchAll(/\b(?:tr|msg)\(\s*'([^']+)'/g)) english.add(match[1]);
 const data = vm.runInNewContext(
