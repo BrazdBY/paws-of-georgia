@@ -69,8 +69,8 @@ const langKa = {
     'საილუსტრაციო ფოტო',
   'Example emergency campaign status':
     'გადაუდებელი კამპანიის სანიმუშო მდგომარეობა',
-  'of $8,000 example goal':
-    'სანიმუშო მიზანი: $8,000',
+  'of {goal} example goal':
+    'სანიმუშო მიზანი: {goal}',
   'dogs in the example rescue cohort':
     'ძაღლი გადასარჩენთა სანიმუშო ჯგუფში',
   'foster nights funded':
@@ -249,20 +249,8 @@ const langKa = {
     'საილუსტრაციო ფოტო: ღია ყავისფერი ძაღლი',
   'Illustrative {dog}':
     'საილუსტრაციო ფოტო: {dog}',
-  '1 of 5 example milestones complete':
-    'სანიმუშო ეტაპებიდან გავლილია 1 / 5',
-  '2 of 5 example milestones complete':
-    'სანიმუშო ეტაპებიდან გავლილია 2 / 5',
-  '3 of 5 example milestones complete':
-    'სანიმუშო ეტაპებიდან გავლილია 3 / 5',
   '{count} of 5 milestones completed':
     'გავლილი ეტაპები: {count} / 5',
-  'Next step: vet check, chip and passport':
-    'შემდეგი ნაბიჯი: ვეტერინარი, ჩიპი და პასპორტი',
-  'Next step: safe foster placement':
-    'შემდეგი ნაბიჯი: უსაფრთხო დროებითი ოჯახი',
-  'Next step: approved travel preparation':
-    'შემდეგი ნაბიჯი: მგზავრობისთვის მომზადება',
   'Next step: {step}':
     'შემდეგი ნაბიჯი: {step}',
   'Journey complete: adopted':

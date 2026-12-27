@@ -18,7 +18,10 @@ for (const resource of resources) {
 // Photos are stored in this repo, not loaded from another website.
 const demoData = fs.readFileSync(path.join(root, 'assets/demo-data.js'), 'utf8');
 const photos = [...(html + demoData).matchAll(/\/assets\/photos\/[a-z]+\.webp/g)].map(m => m[0]);
-assert.ok(photos.length >= 7, 'Expected the dog photos to be local files');
+// The hero photo in index.html and the three dog photos in dogConfig (each written once).
+assert.ok(photos.length >= 4, 'Expected the dog photos to be local files');
+for (const dog of ['luna', 'milo', 'sunny'])
+  assert.ok(demoData.includes('/assets/photos/' + dog + '.webp'), 'Missing dog photo: ' + dog);
 for (const photo of photos) {
   assert.ok(fs.existsSync(path.join(root, photo)), 'Missing photo: ' + photo);
 }
@@ -100,7 +103,7 @@ const addData = (...texts) => texts.filter(text => /\p{L}/u.test(text)).forEach(
 for (const a of Object.values(data.demoAccounts)) addData(a.name, a.label);
 for (const n of data.needs) addData(n.name, n.desc, n.gel, n.unit);
 for (const f of Object.values(data.fame)) addData(f.title, f.desc, ...f.highlight, ...f.rows.flat());
-for (const d of Object.values(data.dogConfig)) addData(d.name, d.bio);
+for (const d of Object.values(data.dogConfig)) addData(d.name, d.bio, d.alt);
 for (const e of data.seedEvents) addData(e.title, e.note);
 addData(...data.milestoneNames, ...data.stages);
 const placeholders = text => [...new Set(text.match(/\{\w+\}/g) || [])].sort().join();
