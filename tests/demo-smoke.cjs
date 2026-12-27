@@ -533,6 +533,7 @@ assert.equal(run("tr('More')"), 'Ещё');
 run("setLanguage('en')");
 assert.equal(run("tr('More')"), 'More');
 assert.equal((html.match(/<nav class="navlinks"[^>]*>(.*?)<\/nav>/)[1].match(/<a /g) || []).length, 5);
+require('./ledger.cjs');
 console.log(
   'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',
 );
