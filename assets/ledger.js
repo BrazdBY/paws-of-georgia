@@ -439,18 +439,45 @@
     });
   }
 
-  // A refusal has its own reason. A refusal changes nothing.
-  function redeemCoupon(state, { code, partnerId, location, actor, now }) {
+  // The coupon that `text` (full or short code, any case, spaces and dashes allowed) belongs to.
+  const couponForText = (s, text) =>
+    (typeof text === 'string' ? s.coupons.find(x => x.code === text) : null) || findCoupon(s, text);
+
+  // Why a coupon cannot be redeemed by `partnerId` at `now`, or null when it can. The reasons
+  // are: not_found, another_partner, cancelled, already_redeemed (with `at` and `location`)
+  // and expired (with `expiresAt`).
+  function redeemRefusal(c, partnerId, now) {
+    if (!c) return fail('not_found');
+    if (c.partnerId !== partnerId) return fail('another_partner');
+    if (c.status === 'cancelled') return fail('cancelled');
+    if (c.status === 'redeemed' || c.status === 'paid')
+      return fail('already_redeemed', { at: c.redeemedAt, location: c.redeemedLocation });
+    if (c.status === 'expired' || now >= c.expiresAt) return fail('expired', { expiresAt: c.expiresAt });
+    return null;
+  }
+
+  // Looks at a coupon for a partner and changes nothing (the state is not even copied).
+  // Returns { ok: true, couponId, item, price, expiresAt } or a refusal.
+  function checkCoupon(state, { code, partnerId, now }) {
+    if (!isTime(now)) return fail('invalid_time');
+    if (!isId(partnerId)) return fail('invalid_partner');
+    const c = couponForText(state, code);
+    const refusal = redeemRefusal(c, partnerId, now);
+    if (refusal) return refusal;
+    return { ok: true, couponId: c.id, item: c.item, price: c.price, expiresAt: c.expiresAt };
+  }
+
+  // `code` is what the partner typed. `locations`, when given, lists the places of the partner;
+  // the coupon is redeemed at one of them. A refusal has its own reason and changes nothing, so
+  // a coupon is redeemed once, however often or from wherever it is tried.
+  function redeemCoupon(state, { code, partnerId, location, locations, actor, now }) {
     return operate(state, actor, now, s => {
-      if (!isId(location)) return fail('invalid_location');
+      if (!isId(location) || (Array.isArray(locations) && !locations.includes(location)))
+        return fail('invalid_location');
       if (!isId(partnerId)) return fail('invalid_partner');
-      const c = s.coupons.find(x => x.code === code);
-      if (!c) return fail('not_found');
-      if (c.partnerId !== partnerId) return fail('another_partner');
-      if (c.status === 'cancelled') return fail('cancelled');
-      if (c.status === 'redeemed' || c.status === 'paid')
-        return fail('already_redeemed', { at: c.redeemedAt, location: c.redeemedLocation });
-      if (c.status === 'expired' || now >= c.expiresAt) return fail('expired');
+      const c = couponForText(s, code);
+      const refusal = redeemRefusal(c, partnerId, now);
+      if (refusal) return refusal;
       // The money is spent at redemption; the project then owes it to the partner.
       spend(s, c.allocations);
       c.status = 'redeemed';
@@ -461,9 +488,12 @@
     });
   }
 
-  // The coordinator can undo a mistaken redemption until the coupon is in a settlement.
-  function undoRedemption(state, { couponId, actor, now }) {
+  // The coordinator can undo a mistaken redemption, with a written reason, until the coupon is
+  // in a settlement. The money is reserved for the coupon again.
+  function undoRedemption(state, { couponId, reason, actor, now }) {
     return operate(state, actor, now, s => {
+      const why = cleanReason(reason);
+      if (why === null) return fail('invalid_reason');
       const c = couponOf(s, couponId);
       if (!c) return fail('not_found');
       if (c.settlementId !== null) return fail('in_settlement');
@@ -473,7 +503,9 @@
       c.redeemedAt = null;
       c.redeemedLocation = null;
       delete c.redeemedBy;
-      return { entry: { action: 'redemption_undone', amount: c.price, ref: c.id } };
+      return {
+        entry: { action: 'redemption_undone', amount: c.price, ref: c.id, detail: { reason: why } },
+      };
     });
   }
 
@@ -706,6 +738,7 @@
     issueCoupon,
     cancelCoupon,
     expireCoupons,
+    checkCoupon,
     redeemCoupon,
     undoRedemption,
     createSettlement,

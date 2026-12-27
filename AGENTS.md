@@ -11,6 +11,7 @@ This is a static, synthetic-data demo of a dog rescue and fundraising platform. 
 - `assets/catalog.js` — funding catalog and recognition; `assets/impact.js` — donations, dog timelines and caregiver updates.
 - `assets/ledger.js` — money and coupon rules (no DOM); the single source for new donations, saved with the impact data.
 - `assets/coupons.js` — requests for help, the coordinator desk (approve, refuse, issue and cancel coupons, move money to the site budget) and the dog-page funding of requests; it applies one `ledger.js` operation per action on the latest saved data.
+- `assets/my-coupons.js` — the volunteer's coupons with a QR code; `assets/partner-desk.js` — the partner role: sign-in (partner and place), checking and redeeming a coupon by code, and the partner's list of redeemed coupons (the coordinator undoes a redemption on the desk in `coupons.js`).
 - `assets/badges.js` — derived demo achievements, social links and PNG export.
 - `scripts/`, `tests/` — local server and regression checks; `tests/browser/` — main flows in Chromium (its packages are for development only); `vercel.json` — deployment routes.
 

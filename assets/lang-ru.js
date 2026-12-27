@@ -1220,4 +1220,48 @@ const langRu = {
     'Не удалось нарисовать QR-код на этом устройстве. Покажите короткий код.',
   'It has no QR code.':
     'У него нет QR-кода.',
+  'Partner desk': 'Рабочее место партнёра',
+  'Partner': 'Партнёр',
+  'Partner account': 'Аккаунт партнёра',
+  'Check a coupon, hand over the product or service, and confirm it.':
+    'Проверьте купон, выдайте товар или услугу и подтвердите.',
+  'Which partner are you?': 'Какой вы партнёр?',
+  'Which location?': 'Какая точка?',
+  'Enter partner area': 'Войти в раздел партнёра',
+  'Redeemed coupons': 'Погашенные купоны',
+  'Check a coupon, hand over the product or service, then confirm it.':
+    'Проверьте купон, выдайте товар или услугу, затем подтвердите.',
+  'Check a coupon': 'Проверка купона',
+  'Coupon code': 'Код купона',
+  'Type the short code or the full code. Capital letters, spaces and dashes do not matter.':
+    'Введите короткий или полный код. Регистр букв, пробелы и дефисы не важны.',
+  'Check coupon': 'Проверить купон',
+  'Coupons you redeemed': 'Купоны, которые вы погасили',
+  'This workspace requires a partner account. Choose a demo role below.':
+    'Для этого раздела нужен аккаунт партнёра. Выберите демо-роль ниже.',
+  'This coupon is already in a settlement, so the redemption cannot be undone.':
+    'Этот купон уже включён в расчёт, поэтому погашение нельзя отменить.',
+  'Reason (needed to undo)': 'Причина (нужна для отмены)',
+  'Undo redemption': 'Отменить погашение',
+  'No redeemed coupons can be undone.': 'Нет погашенных купонов, которые можно отменить.',
+  'Redemption undone. The money is reserved for the coupon again.':
+    'Погашение отменено. Деньги снова зарезервированы под купон.',
+  'Choose a partner and a location.': 'Выберите партнёра и точку.',
+  'Sign in as a partner to do this.': 'Чтобы сделать это, войдите как партнёр.',
+  'Enter the coupon code.': 'Введите код купона.',
+  'No coupon was found for this code. Check the code and try again.':
+    'Купон с таким кодом не найден. Проверьте код и попробуйте ещё раз.',
+  'This coupon is for another partner, so you cannot redeem it.':
+    'Этот купон принадлежит другому партнёру, поэтому вы не можете его погасить.',
+  'This coupon was cancelled and cannot be used.': 'Этот купон отменён, его нельзя использовать.',
+  'Choose one of your locations.': 'Выберите одну из ваших точек.',
+  'This coupon was already used at {place} on {date}.':
+    'Этот купон уже использован: {place}, {date}.',
+  'This coupon can be redeemed': 'Этот купон можно погасить',
+  'Hand over the item, then confirm. Checking has not changed anything yet.':
+    'Выдайте товар или услугу, затем подтвердите. Проверка пока ничего не изменила.',
+  'Redeem coupon': 'Погасить купон',
+  'Coupon redeemed': 'Купон погашен',
+  'The coupon cannot be used again.': 'Купон нельзя использовать повторно.',
+  'You have not redeemed any coupons yet.': 'Вы ещё не погасили ни одного купона.',
 };

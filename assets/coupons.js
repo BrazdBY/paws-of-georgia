@@ -116,6 +116,11 @@ const deskCancel = (couponId, reason) =>
   commitLedger(['coordinator'], (state, actor, now) =>
     PawsLedger.cancelCoupon(state, { couponId, reason, actor, now }),
   );
+// Undoes a mistaken redemption, with a reason, until the coupon is in a settlement.
+const deskUndo = (couponId, reason) =>
+  commitLedger(['coordinator'], (state, actor, now) =>
+    PawsLedger.undoRedemption(state, { couponId, reason, actor, now }),
+  );
 function deskMove(text) {
   const amount = PawsLedger.parseGel(text);
   if (!amount.ok) return amount;
@@ -142,6 +147,7 @@ const deskErrors = {
   too_large: msg('That amount is too large.'),
   too_many_decimals: msg('Use at most two decimals.'),
   invalid_amount: msg('The amount must be more than zero.'),
+  in_settlement: msg('This coupon is already in a settlement, so the redemption cannot be undone.'),
 };
 const deskError = out => tr(deskErrors[out.reason] || msg('This could not be done.'));
 
@@ -410,6 +416,37 @@ function couponCard(c) {
     '</button></div></article>'
   );
 }
+// A redeemed coupon that is not yet in a settlement can still be undone.
+function redeemedCard(c) {
+  const r = requestById(c.requestId),
+    id = esc(c.id),
+    title = 'desk-redeemed-' + id;
+  return (
+    '<article class="request-card"><div class="request-title"><strong id="' +
+    title +
+    '">' +
+    esc(r ? dogLabel(r.dog) + ' · ' + needLabel(r.item) : needLabel(c.item)) +
+    '</strong></div><p class="muted">' +
+    esc(usedPlace(c) + ' · ' + gelText(c.price)) +
+    '</p><p>' +
+    esc(dateText(c.redeemedAt) + ', ' + timeText(c.redeemedAt)) +
+    '</p><label for="undo-' +
+    id +
+    '">' +
+    esc(tr('Reason (needed to undo)')) +
+    '</label><textarea id="undo-' +
+    id +
+    '" data-reason="' +
+    id +
+    '" maxlength="500" rows="2"></textarea><div class="action-pair"><button class="btn sec small" type="button" data-desk="undo" data-id="' +
+    id +
+    '" aria-describedby="' +
+    title +
+    '">' +
+    esc(tr('Undo redemption')) +
+    '</button></div></article>'
+  );
+}
 function renderDesk() {
   // Reasons that were being typed stay when the page is drawn again.
   const typed = {};
@@ -433,6 +470,12 @@ function renderDesk() {
     msg('Nothing is waiting for money.'),
   );
   q('#desk-coupons').innerHTML = list(issued, couponCard, msg('No coupons are issued.'));
+  const redeemed = ledger.coupons.filter(c => c.status === 'redeemed' && c.settlementId === null);
+  q('#desk-redeemed').innerHTML = list(
+    redeemed,
+    redeemedCard,
+    msg('No redeemed coupons can be undone.'),
+  );
   const sum = PawsLedger.fundSummary(ledger);
   q('#desk-funds').innerHTML =
     '<p><b>' +
@@ -475,6 +518,9 @@ function runDeskAction(action, id, reason) {
   } else if (action === 'cancel') {
     out = deskCancel(id, reason);
     done = tr('Coupon cancelled. The money is back where it came from.');
+  } else if (action === 'undo') {
+    out = deskUndo(id, reason);
+    done = tr('Redemption undone. The money is reserved for the coupon again.');
   } else return null;
   // After a refusal because of an old page, the page shows what is true now.
   loadSaved();

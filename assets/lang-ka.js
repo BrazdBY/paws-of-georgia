@@ -1219,4 +1219,48 @@ const langKa = {
     'QR კოდის დახატვა ამ მოწყობილობაზე ვერ მოხერხდა. აჩვენე მოკლე კოდი.',
   'It has no QR code.':
     'მას QR კოდი არ აქვს.',
+  'Partner desk': 'პარტნიორის სამუშაო სივრცე',
+  'Partner': 'პარტნიორი',
+  'Partner account': 'პარტნიორის ანგარიში',
+  'Check a coupon, hand over the product or service, and confirm it.':
+    'შეამოწმე კუპონი, გადასცე პროდუქტი ან მომსახურება და დაადასტურე.',
+  'Which partner are you?': 'რომელი პარტნიორი ხარ?',
+  'Which location?': 'რომელი ფილიალი?',
+  'Enter partner area': 'პარტნიორის სივრცეში შესვლა',
+  'Redeemed coupons': 'გამოყენებული კუპონები',
+  'Check a coupon, hand over the product or service, then confirm it.':
+    'შეამოწმე კუპონი, გადასცე პროდუქტი ან მომსახურება და შემდეგ დაადასტურე.',
+  'Check a coupon': 'კუპონის შემოწმება',
+  'Coupon code': 'კუპონის კოდი',
+  'Type the short code or the full code. Capital letters, spaces and dashes do not matter.':
+    'შეიყვანე მოკლე ან სრული კოდი. დიდ და პატარა ასოებს, ინტერვალებსა და ტირეებს მნიშვნელობა არ აქვს.',
+  'Check coupon': 'კუპონის შემოწმება',
+  'Coupons you redeemed': 'შენ მიერ გამოყენებული კუპონები',
+  'This workspace requires a partner account. Choose a demo role below.':
+    'ამ სივრცეს პარტნიორის ანგარიში სჭირდება. აირჩიე დემო როლი ქვემოთ.',
+  'This coupon is already in a settlement, so the redemption cannot be undone.':
+    'ეს კუპონი უკვე ანგარიშსწორებაშია, ამიტომ გამოყენების გაუქმება შეუძლებელია.',
+  'Reason (needed to undo)': 'მიზეზი (გასაუქმებლად აუცილებელია)',
+  'Undo redemption': 'გამოყენების გაუქმება',
+  'No redeemed coupons can be undone.': 'გასაუქმებელი გამოყენებული კუპონები არ არის.',
+  'Redemption undone. The money is reserved for the coupon again.':
+    'გამოყენება გაუქმდა. თანხა კვლავ დაჯავშნილია კუპონისთვის.',
+  'Choose a partner and a location.': 'აირჩიე პარტნიორი და ფილიალი.',
+  'Sign in as a partner to do this.': 'ამისთვის პარტნიორის ანგარიშით უნდა შეხვიდე.',
+  'Enter the coupon code.': 'შეიყვანე კუპონის კოდი.',
+  'No coupon was found for this code. Check the code and try again.':
+    'ამ კოდით კუპონი ვერ მოიძებნა. შეამოწმე კოდი და სცადე თავიდან.',
+  'This coupon is for another partner, so you cannot redeem it.':
+    'ეს კუპონი სხვა პარტნიორისაა, ამიტომ მას ვერ გამოიყენებ.',
+  'This coupon was cancelled and cannot be used.': 'ეს კუპონი გაუქმდა და მისი გამოყენება შეუძლებელია.',
+  'Choose one of your locations.': 'აირჩიე შენი ერთ-ერთი ფილიალი.',
+  'This coupon was already used at {place} on {date}.':
+    'ეს კუპონი უკვე გამოყენებულია: {place}, {date}.',
+  'This coupon can be redeemed': 'ეს კუპონი შეიძლება გამოვიყენოთ',
+  'Hand over the item, then confirm. Checking has not changed anything yet.':
+    'გადასცე ნივთი ან მომსახურება და შემდეგ დაადასტურე. შემოწმებას ჯერ არაფერი შეუცვლია.',
+  'Redeem coupon': 'კუპონის გამოყენება',
+  'Coupon redeemed': 'კუპონი გამოყენებულია',
+  'The coupon cannot be used again.': 'კუპონის ხელახლა გამოყენება შეუძლებელია.',
+  'You have not redeemed any coupons yet.': 'ჯერ არც ერთი კუპონი არ გამოგიყენებია.',
 };
