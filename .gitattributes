@@ -1,0 +1,9 @@
+# Keep line endings identical on Windows and Linux, so only real changes show up.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
