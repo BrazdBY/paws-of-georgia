@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..'),
 const nodes = new Map(),
   memory = new Map(),
   events = {};
+let focused = null;
 function element() {
   return {
     value: '',
@@ -33,9 +34,14 @@ function element() {
     querySelector() {
       return null;
     },
-    setAttribute() {},
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
     removeAttribute() {},
-    focus() {},
+    attributes: {},
+    focus() {
+      focused = this;
+    },
     reset() {},
   };
 }
@@ -46,8 +52,10 @@ const sections = [...html.matchAll(/data-pages="([^"]+)"/g)].map(m => ({
 }));
 nodes.get('#care-dog').value = 'luna';
 nodes.get('#care-type').value = 'photo';
+const pageHeading = element();
 const document = {
-  querySelector: s => nodes.get(s) || null,
+  querySelector: s =>
+    s === 'main [data-pages]:not([hidden]) :is(h1, h2)' ? pageHeading : nodes.get(s) || null,
   querySelectorAll: s => (s === '[data-pages]' ? sections : []),
   addEventListener: (t, f) => {
     events[t] ??= [];
@@ -351,6 +359,86 @@ run("setLanguage('ka')");
 assert.equal(nodes.get('#goal-text').textContent, 'სანიმუშო მიზანი: $8,000');
 run("setLanguage('en');resetDemo();PawsAuth.signOut()");
 assert.equal(nodes.get('#total-raised').textContent, '$1,988');
+// Keyboard and screen reader support: focus after navigation, skip link and tab state.
+{
+  const fire = (type, event) => events[type].forEach(fn => fn(event));
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(index, /<body>\s*<a class="skip-link" href="#top">Skip to content<\/a>/);
+  // Navigating to another page moves focus to its heading.
+  run("resetDemo();navigate('/dogs')");
+  focused = null;
+  run("navigate('/give')");
+  assert.equal(focused, pageHeading);
+  assert.equal(pageHeading.attributes.tabindex, '-1');
+  // Re-rendering the same page does not move focus.
+  focused = null;
+  run("setLanguage('ru')");
+  run("setLanguage('en')");
+  run("navigate('/dogs')");
+  focused = null;
+  run("navigate('/dogs?status=foster',{scroll:false})");
+  assert.equal(focused, null);
+  // The skip link moves focus to the content and leaves the address alone.
+  const before = location.href;
+  let prevented = false;
+  fire('click', {
+    target: { closest: s => (s === '.skip-link' ? {} : null) },
+    preventDefault() {
+      prevented = true;
+    },
+  });
+  assert.ok(prevented);
+  assert.equal(focused, nodes.get('#top'));
+  assert.equal(location.href, before);
+  // Each tab group says which item is active, after each change.
+  for (const [id, attr, key, other] of [
+    ['#need-tabs', 'filter', 'medical', 'all'],
+    ['#fame-tabs', 'fame', 'donors', 'volunteers'],
+    ['#impact-tabs', 'impactFilter', 'pooled', 'all'],
+  ]) {
+    const group = nodes.get(id);
+    const buttons = [other, key].map(v => ({ ...element(), dataset: { [attr]: v } }));
+    group.querySelectorAll = () => buttons;
+    const click = { target: { closest: () => buttons[1] } };
+    group.click(click);
+    assert.deepEqual(
+      buttons.map(b => b.attributes['aria-pressed']),
+      ['false', 'true'],
+      id + ' must expose the active tab',
+    );
+  }
+  assert.match(index, /id="need-tabs" role="group"/);
+  assert.match(index, /id="impact-tabs" role="group" aria-label="Filter contributions"/);
+  assert.match(index, /id="fame-tabs" role="group" aria-label="Filter Hall of Fame"/);
+  for (const id of ['need-tabs', 'impact-tabs', 'fame-tabs']) {
+    const group = index.match(new RegExp('id="' + id + '".*?</div>'))[0];
+    const states = [...group.matchAll(/class="tab( active)?"[^>]*aria-pressed="(\w+)"/g)];
+    assert.ok(states.length >= 3);
+    for (const [, active, pressed] of states) assert.equal(pressed, active ? 'true' : 'false');
+  }
+  run("navigate('/dogs/luna')");
+  assert.match(nodes.get('#dog-detail-content').innerHTML, /data-dog-view="public"[^>]*>/);
+  assert.match(
+    nodes.get('#dog-detail-content').innerHTML,
+    /aria-pressed="true" data-dog-view="public"/,
+  );
+  assert.match(
+    nodes.get('#dog-detail-content').innerHTML,
+    /aria-pressed="false" data-dog-view="supporters"/,
+  );
+  // Switching the timeline view redraws the tabs, so the focus returns to the chosen one.
+  const viewTab = element();
+  nodes.set('[data-dog-view="supporters"]', viewTab);
+  const chosen = { dataset: { dogView: 'supporters' } };
+  fire('click', { target: { closest: s => (s === 'button' ? chosen : null) } });
+  assert.equal(new URL(location.href).search, '?view=supporters');
+  assert.equal(focused, viewTab);
+  for (const lang of ['ka', 'ru']) {
+    const text = fs.readFileSync(path.join(root, 'assets', 'lang-' + lang + '.js'), 'utf8');
+    for (const key of ['Skip to content', 'Filter contributions', 'Filter Hall of Fame', 'Timeline view'])
+      assert.ok(text.includes("'" + key + "':"), lang + ' lacks ' + key);
+  }
+}
 // Values rendered into the page are escaped, so injected markup stays inert text.
 const payload = '<img src=x onerror=alert(1)>';
 run(

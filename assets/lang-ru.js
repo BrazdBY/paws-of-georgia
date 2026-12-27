@@ -222,6 +222,14 @@ const langRu = {
     '3 года · игривый · средний размер',
   '4 years · sociable · medium size':
     '4 года · общительный · средний размер',
+  'Skip to content':
+    'Перейти к содержимому',
+  'Filter contributions':
+    'Фильтр вкладов',
+  'Filter Hall of Fame':
+    'Фильтр Зала славы',
+  'Timeline view':
+    'Вид хронологии',
   'Filter dogs':
     'Фильтр собак',
   'Showing {count} of {total} dogs':
