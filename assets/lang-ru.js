@@ -1225,8 +1225,8 @@ const langRu = {
   'Partner account': 'Аккаунт партнёра',
   'Check a coupon, hand over the product or service, and confirm it.':
     'Проверьте купон, выдайте товар или услугу и подтвердите.',
-  'Which partner are you?': 'Какой вы партнёр?',
-  'Which location?': 'Какая точка?',
+  'Which partner are you?': 'Выберите партнёра',
+  'Which location?': 'Выберите адрес',
   'Enter partner area': 'Войти в раздел партнёра',
   'Redeemed coupons': 'Погашенные купоны',
   'Check a coupon, hand over the product or service, then confirm it.':
@@ -1246,7 +1246,7 @@ const langRu = {
   'No redeemed coupons can be undone.': 'Нет погашенных купонов, которые можно отменить.',
   'Redemption undone. The money is reserved for the coupon again.':
     'Погашение отменено. Деньги снова зарезервированы под купон.',
-  'Choose a partner and a location.': 'Выберите партнёра и точку.',
+  'Choose a partner and a location.': 'Выберите партнёра и адрес.',
   'Sign in as a partner to do this.': 'Чтобы сделать это, войдите как партнёр.',
   'Enter the coupon code.': 'Введите код купона.',
   'No coupon was found for this code. Check the code and try again.':
@@ -1254,12 +1254,12 @@ const langRu = {
   'This coupon is for another partner, so you cannot redeem it.':
     'Этот купон принадлежит другому партнёру, поэтому вы не можете его погасить.',
   'This coupon was cancelled and cannot be used.': 'Этот купон отменён, его нельзя использовать.',
-  'Choose one of your locations.': 'Выберите одну из ваших точек.',
+  'Choose one of your locations.': 'Выберите один из ваших адресов.',
   'This coupon was already used at {place} on {date}.':
     'Этот купон уже использован: {place}, {date}.',
   'This coupon can be redeemed': 'Этот купон можно погасить',
   'Hand over the item, then confirm. Checking has not changed anything yet.':
-    'Выдайте товар или услугу, затем подтвердите. Проверка пока ничего не изменила.',
+    'Выдайте товар или услугу, затем подтвердите. Пока купон не погашен.',
   'Redeem coupon': 'Погасить купон',
   'Coupon redeemed': 'Купон погашен',
   'The coupon cannot be used again.': 'Купон нельзя использовать повторно.',
