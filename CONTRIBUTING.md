@@ -16,7 +16,7 @@ Requirements: Git and Node.js 20 or newer. No database, cloud account, API key, 
    ```
 
    Open http://127.0.0.1:8000. Use the fictional demo accounts at `/members`. Local changes stay in this browser.
-5. Run `node scripts/check-demo.cjs`, `node tests/demo-smoke.cjs` and `node tests/server-smoke.cjs`.
+5. Run `node scripts/check-demo.cjs`, `node tests/demo-smoke.cjs` and `node tests/server-smoke.cjs`. For interface changes also run the [browser checks](README.md#browser-checks); CI runs them on every PR.
 6. Make a small, reviewable PR into `main`. Describe the issue, behavior, test evidence and affected access/data flows. Include synthetic screenshots for UI changes.
 
 ## Contribution boundaries

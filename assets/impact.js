@@ -300,6 +300,11 @@ function change(key, by) {
   renderSummary();
   renderCart();
   refreshDogPage();
+  // The basket was redrawn: keep the focus on the pressed button, or in the dialog if it is gone.
+  const pressed = [...q('#dialog').querySelectorAll('[data-cart-key]')].find(
+    b => b.dataset.cartKey === key && Number(b.dataset.by) === by && !b.disabled,
+  );
+  (pressed || q('#dialog')).focus();
 }
 function confirmPledge() {
   const shown = JSON.stringify(cart);

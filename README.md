@@ -74,7 +74,18 @@ node tests/demo-smoke.cjs
 node tests/server-smoke.cjs
 ```
 
-GitHub Actions runs the same checks on main and pull requests with a read-only token and no project secrets. See the [maintainer checklist](docs/maintainer-setup.md) for settings that must be enabled separately.
+### Browser checks
+
+These open the main flows in Chromium in all three languages: a donation, a caregiver photo, the badge PNG and the basket with the keyboard only. Only these checks need packages (Playwright, a pinned development dependency); the demo does not.
+
+```sh
+cd tests/browser
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions runs all of these checks on main and pull requests with a read-only token and no project secrets. See the [maintainer checklist](docs/maintainer-setup.md) for settings that must be enabled separately.
 
 The demo stores changes in this browser only. Role switching and privacy are **UI simulations**, not a security boundary. All fixtures can be inspected in client code, and photos are compressed and written to local storage; nothing syncs between users. Do not enter sensitive or real personal information.
 
