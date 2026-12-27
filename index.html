@@ -12,7 +12,7 @@
 <div class="demo">CONCEPT PREVIEW · Illustrative prices, dogs and activity · No real donations collected</div>
 <header class="wrap nav">
   <a class="brand" href="/" translate="no"><span class="mark" aria-hidden="true">🐾</span><span>Paws of<br>Georgia</span></a>
-  <nav class="navlinks" aria-label="Public navigation"><a href="/give">Give help</a><a href="/dogs">Meet the dogs</a><a href="/fundraise">Fundraise</a><a href="/hall-of-fame">Hall of Fame</a><a href="/transparency">Transparency</a></nav>
+  <nav class="navlinks" aria-label="Public navigation"><a href="/give">Give help</a><a href="/dogs">Meet the dogs</a><a href="/fundraise">Fundraise</a><a href="/partners">Partners</a><a href="/hall-of-fame">Hall of Fame</a><a href="/transparency">Transparency</a></nav>
   <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
 </header>
 <div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
@@ -31,7 +31,7 @@
 <div class="workflow-links" data-pages="home" hidden><div><strong>See your support in action</strong><div class="muted">Sign in to follow sponsored dogs or post caregiver updates.</div></div><div class="group"><a class="btn sec" href="/members/impact">My impact →</a><a class="btn sec" href="/members/caregiver">Caregiver workspace →</a></div></div>
 <section class="section route-page" id="needs" data-pages="home give" hidden>
  <div class="section-head"><div><h2>Choose your impact</h2><p>Fund a specific need. Every gift contributes to a shared mission.</p></div><small>Example costs in USD · GEL estimates shown</small></div>
- <div class="tabs" id="need-tabs" role="group" aria-label="Filter needs"><button class="tab active" data-filter="all" aria-pressed="true">All needs</button><button class="tab" data-filter="emergency" aria-pressed="false">Urgent care</button><button class="tab" data-filter="medical" aria-pressed="false">Medical</button><button class="tab" data-filter="travel" aria-pressed="false">Road to adoption</button></div>
+ <div class="tabs" id="need-tabs" role="group" aria-label="Filter needs"><button class="tab active" data-filter="all" aria-pressed="true">All needs</button><button class="tab" data-filter="emergency" aria-pressed="false">Urgent care</button><button class="tab" data-filter="medical" aria-pressed="false">Medical</button><button class="tab" data-filter="travel" aria-pressed="false">Road to adoption</button><button class="tab" data-filter="supplies" aria-pressed="false">Supplies and training</button></div>
  <div class="needs" id="need-list"></div>
 </section>
 <section class="section route-page" id="dogs" data-pages="dogs" hidden>
@@ -99,6 +99,11 @@
  <div class="tabs" id="fame-tabs" role="group" aria-label="Filter Hall of Fame"><button class="tab active" data-fame="volunteers" aria-pressed="true">Volunteers</button><button class="tab" data-fame="donors" aria-pressed="false">Donors</button><button class="tab" data-fame="ambassadors" aria-pressed="false">Ambassadors</button></div>
  <div class="leaderboard"><div class="honor"><h3 id="fame-title">The people on the ground</h3><p id="fame-desc">Recognizing time, care and the everyday work of getting dogs to safety.</p><div class="winner"><div class="avatar">★</div><div><b id="fame-winner">Nino K.</b><small id="fame-winner-detail">24 dogs cared for · example highlight</small></div></div></div><div id="fame-list"></div></div>
 </section>
+<section class="section route-page" id="partners" data-pages="partners" hidden>
+ <div class="section-head"><div><h2>Our partners</h2><p>Shops, vets and trainers who provide what the dogs need.</p></div><small>Fictional partners and prices, for demonstration only</small></div>
+ <div class="report-card how-coupon"><h3>How a coupon works</h3><ol><li>A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.</li><li>The volunteer shows the coupon at a partner, who checks it and hands over the product or service.</li><li>The project pays the partner from donations, at the agreed price.</li></ol></div>
+ <div class="partner-grid" id="partner-list"></div>
+</section>
 <section class="section route-page" id="transparency" data-pages="transparency" hidden>
  <div class="section-head"><div><h2>Know where your help goes.</h2><p>Clear costs, accountable volunteers and measurable outcomes.</p></div></div>
  <div class="report"><div class="report-card"><h3>Transparent unit costs</h3><p>Example prices based on public Georgian retail and veterinary listings; room and volunteer rates need confirmation. USD prices use a planning exchange rate of approximately 2.7 GEL per dollar, rounded. <a href="https://chuki.ge/ru/services/procedures" target="_blank" rel="noopener">Vet price reference</a> · <a href="https://myjumanji.ge/?branch=tbilisi&lang=en" target="_blank" rel="noopener">Food price reference</a>.</p></div><div class="report-card"><h3>From pledge to proof</h3><p>In a live campaign, funds would be linked to a verified invoice, delivery or completed care milestone, with consent-based updates. This prototype records only simulated pledges on your device. It cannot process money or contact adopters.</p></div></div>
@@ -118,5 +123,6 @@
 <script src="/assets/catalog.js"></script>
 <script src="/assets/impact.js"></script>
 <script src="/assets/badges.js"></script>
+<script src="/assets/partners.js"></script>
 <script src="/assets/router.js"></script>
 </body></html>

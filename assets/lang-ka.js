@@ -875,4 +875,86 @@ const langKa = {
     'ჩამოტვირთე PNG და დაურთე პოსტს.',
   'Tap again to share, or download the PNG.':
     'გასაზიარებლად ხელახლა დააჭირე ან ჩამოტვირთე PNG.',
+  'Partners':
+    'პარტნიორები',
+  'Supplies and training':
+    'აღჭურვილობა და ტრენინგი',
+  'Our partners':
+    'ჩვენი პარტნიორები',
+  'Shops, vets and trainers who provide what the dogs need.':
+    'მაღაზიები, ვეტერინარები და ტრენერები, რომლებიც ძაღლებს სჭირდებათ, იმას უზრუნველყოფენ.',
+  'Fictional partners and prices, for demonstration only':
+    'გამოგონილი პარტნიორები და ფასები, მხოლოდ დემონსტრაციისთვის',
+  'How a coupon works':
+    'როგორ მუშაობს კუპონი',
+  'A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.':
+    'მოხალისე, რომელიც ძაღლზე ზრუნავს, იღებს კუპონს ერთ პროდუქტზე ან ერთ მომსახურებაზე. ფულს ის არასდროს იღებს.',
+  'The volunteer shows the coupon at a partner, who checks it and hands over the product or service.':
+    'მოხალისე კუპონს პარტნიორს აჩვენებს, პარტნიორი ამოწმებს მას და გადასცემს პროდუქტს ან უწევს მომსახურებას.',
+  'The project pays the partner from donations, at the agreed price.':
+    'პროექტი პარტნიორს ანაზღაურებს შემოწირულობებიდან, შეთანხმებული ფასით.',
+  'Locations':
+    'ლოკაციები',
+  'Provides':
+    'სთავაზობს',
+  'Product':
+    'პროდუქტი',
+  'Service':
+    'მომსახურება',
+  '{price} GEL':
+    '{price} ლარი',
+  'Pet shop chain':
+    'ზოომაღაზიების ქსელი',
+  'Vet clinic':
+    'ვეტერინარული კლინიკა',
+  'Dog trainer':
+    'ძაღლების ტრენერი',
+  'A chain of three pet shops selling food, walking gear, treatments and toys.':
+    'სამი ზოომაღაზიის ქსელი: საკვები, სასეირნო აღჭურვილობა, პარაზიტების საწინააღმდეგო საშუალებები და სათამაშოები.',
+  'A small veterinary clinic for check-ups and basic care.':
+    'მცირე ვეტერინარული კლინიკა: შემოწმება და ძირითადი მკურნალობა.',
+  'A trainer who visits dogs and their carers where they stay.':
+    'ტრენერი, რომელიც ძაღლებსა და მათ მომვლელებს იქ სტუმრობს, სადაც ისინი არიან.',
+  'Tbilisi':
+    'თბილისი',
+  'Kutaisi':
+    'ქუთაისი',
+  'Batumi':
+    'ბათუმი',
+  'A leash':
+    'ბაწარი',
+  'A sturdy walking leash for a rescued dog.':
+    'გამძლე სასეირნო ბაწარი გადარჩენილი ძაღლისთვის.',
+  '25 GEL / leash':
+    '25 ლარი / ბაწარი',
+  'leashes':
+    'ბაწარი',
+  'Deworming treatment':
+    'ჭიების საწინააღმდეგო საშუალება',
+  'A deworming course for one dog.':
+    'ჭიების საწინააღმდეგო კურსი ერთი ძაღლისთვის.',
+  '18 GEL / treatment':
+    '18 ლარი / დამუშავება',
+  'treatments':
+    'დამუშავება',
+  'Flea and tick treatment':
+    'რწყილისა და ტკიპის საწინააღმდეგო დამუშავება',
+  'Protection against fleas and ticks for one dog.':
+    'დაცვა რწყილებისა და ტკიპებისგან ერთი ძაღლისთვის.',
+  '35 GEL / treatment':
+    '35 ლარი / დამუშავება',
+  'A toy':
+    'სათამაშო',
+  'A chew toy to keep a foster dog calm and busy.':
+    'საღეჭი სათამაშო, რომ მომვლელთან მყოფი ძაღლი დამშვიდებული და დაკავებული იყოს.',
+  '12 GEL / toy':
+    '12 ლარი / სათამაშო',
+  'toys':
+    'სათამაშო',
+  'A trainer visit':
+    'ტრენერის ვიზიტი',
+  'One visit from a dog trainer to help a dog settle and learn basic manners.':
+    'ძაღლების ტრენერის ერთი ვიზიტი, რათა ძაღლმა შეეგუოს გარემოს და ძირითადი წესები ისწავლოს.',
+  '60 GEL / visit':
+    '60 ლარი / ვიზიტი',
 };

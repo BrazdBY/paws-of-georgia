@@ -52,3 +52,5 @@
 .nav-more-list[hidden]{display:none}
 .nav-more-list a{display:block;padding:9px 12px;border-radius:8px;border-bottom:0!important}
 .nav-more-list a[aria-current=page]{background:var(--mint)}
+.how-coupon{margin-bottom:15px}.how-coupon ol{margin:0;padding-left:22px;font-size:13px;color:var(--muted)}.how-coupon li{margin-bottom:6px;overflow-wrap:anywhere}
+.partner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:15px}.partner{min-width:0;overflow-wrap:anywhere}.partner h4{margin:12px 0 4px;font-size:13px}.partner ul{margin:0;padding-left:20px;font-size:13px;color:var(--muted)}

@@ -5,6 +5,7 @@ const routePolicy = {
   '/give': { page: 'give', title: msg('Give') },
   '/dogs': { page: 'dogs', title: msg('Meet the dogs') },
   '/fundraise': { page: 'fundraise', title: msg('Fundraise') },
+  '/partners': { page: 'partners', title: msg('Partners') },
   '/hall-of-fame': { page: 'fame', title: msg('Hall of Fame') },
   '/transparency': { page: 'transparency', title: msg('Transparency') },
   '/members': { page: 'members', title: msg('Member access') },
@@ -249,6 +250,7 @@ function renderRoute() {
   }
   renderImpact();
   renderDogCards();
+  if (route.page === 'partners') renderPartners();
   if (route.page === 'badges') {
     q('#badge-fallback').hidden = true;
     renderBadges();

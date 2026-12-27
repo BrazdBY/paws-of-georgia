@@ -876,4 +876,86 @@ const langRu = {
     'Скачайте PNG, чтобы добавить его в пост.',
   'Tap again to share, or download the PNG.':
     'Нажмите ещё раз, чтобы поделиться, или скачайте PNG.',
+  'Partners':
+    'Партнёры',
+  'Supplies and training':
+    'Снаряжение и дрессировка',
+  'Our partners':
+    'Наши партнёры',
+  'Shops, vets and trainers who provide what the dogs need.':
+    'Магазины, ветеринары и кинологи, которые обеспечивают всё, что нужно собакам.',
+  'Fictional partners and prices, for demonstration only':
+    'Вымышленные партнёры и цены, только для демонстрации',
+  'How a coupon works':
+    'Как работает купон',
+  'A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.':
+    'Волонтёр, который ухаживает за собакой, получает купон на один товар или одну услугу. Денег он не получает.',
+  'The volunteer shows the coupon at a partner, who checks it and hands over the product or service.':
+    'Волонтёр предъявляет купон партнёру, а партнёр проверяет его и выдаёт товар или оказывает услугу.',
+  'The project pays the partner from donations, at the agreed price.':
+    'Проект рассчитывается с партнёром из пожертвований по согласованной цене.',
+  'Locations':
+    'Точки',
+  'Provides':
+    'Предоставляет',
+  'Product':
+    'Товар',
+  'Service':
+    'Услуга',
+  '{price} GEL':
+    '{price} лари',
+  'Pet shop chain':
+    'Сеть зоомагазинов',
+  'Vet clinic':
+    'Ветеринарная клиника',
+  'Dog trainer':
+    'Кинолог',
+  'A chain of three pet shops selling food, walking gear, treatments and toys.':
+    'Сеть из трёх зоомагазинов: корм, амуниция для прогулок, средства от паразитов и игрушки.',
+  'A small veterinary clinic for check-ups and basic care.':
+    'Небольшая ветеринарная клиника: осмотры и базовая помощь.',
+  'A trainer who visits dogs and their carers where they stay.':
+    'Кинолог, который приезжает к собакам и их опекунам туда, где они живут.',
+  'Tbilisi':
+    'Тбилиси',
+  'Kutaisi':
+    'Кутаиси',
+  'Batumi':
+    'Батуми',
+  'A leash':
+    'Поводок',
+  'A sturdy walking leash for a rescued dog.':
+    'Прочный поводок для прогулок со спасённой собакой.',
+  '25 GEL / leash':
+    '25 лари / поводок',
+  'leashes':
+    'поводков',
+  'Deworming treatment':
+    'Средство от глистов',
+  'A deworming course for one dog.':
+    'Курс дегельминтизации для одной собаки.',
+  '18 GEL / treatment':
+    '18 лари / обработка',
+  'treatments':
+    'обработок',
+  'Flea and tick treatment':
+    'Обработка от блох и клещей',
+  'Protection against fleas and ticks for one dog.':
+    'Защита от блох и клещей для одной собаки.',
+  '35 GEL / treatment':
+    '35 лари / обработка',
+  'A toy':
+    'Игрушка',
+  'A chew toy to keep a foster dog calm and busy.':
+    'Жевательная игрушка, чтобы собака на передержке была спокойной и занятой.',
+  '12 GEL / toy':
+    '12 лари / игрушка',
+  'toys':
+    'игрушек',
+  'A trainer visit':
+    'Визит кинолога',
+  'One visit from a dog trainer to help a dog settle and learn basic manners.':
+    'Один визит кинолога, чтобы собака освоилась и выучила основные правила поведения.',
+  '60 GEL / visit':
+    '60 лари / визит',
 };
