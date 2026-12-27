@@ -912,6 +912,7 @@ function renderDogDialog(id, view = 'public') {
     esc(tr('Sponsor {dog}’s next steps', { dog: dogLabel(id) })) +
     '</h3>' +
     heads +
+    fundingNeedsHtml(id) +
     '<div class="gift-box"><h4>' +
     esc(tr('Give any amount to {dog}', { dog: dogLabel(id) })) +
     '</h4>' +
@@ -1245,7 +1246,6 @@ function refreshCare() {
   q('#care-expense-row').hidden = type !== 'spent';
   q('#care-expense').disabled = type !== 'spent';
   q('#care-reference').disabled = type !== 'spent';
-  q('#care-request').disabled = type !== 'need';
   q('#care-milestone').disabled = type !== 'milestone';
   q('#care-allocation').disabled = !isFinancial;
   const sel = q('#care-allocation'),
@@ -1443,11 +1443,15 @@ q('#care-form').addEventListener('submit', async e => {
     files = [...q('#care-photo').files],
     recordId = q('#care-allocation').value,
     milestone = Number(q('#care-milestone').value),
-    requested = Number(q('#care-request').value),
     expenseAmount = Number(q('#care-expense').value),
     reference = q('#care-reference').value.trim(),
     visibility = document.querySelector('input[name=visibility]:checked').value;
   setCareStatus('');
+  // A request for help is made on its own page, where a coordinator can act on it.
+  if (type === 'need') {
+    navigate('/members/requests' + (dogConfig[id] ? '?dog=' + encodeURIComponent(id) : ''));
+    return;
+  }
   if (files.length > 3) {
     setCareStatus(tr('Choose at most three photos.'), true);
     return;
@@ -1473,7 +1477,7 @@ q('#care-form').addEventListener('submit', async e => {
       visibility,
       ['spent', 'verified'].includes(type) ? recordId : '',
       milestone,
-      requested,
+      0,
       photos,
       expenseAmount,
       reference,
@@ -1482,7 +1486,6 @@ q('#care-form').addEventListener('submit', async e => {
     q('#care-note').value = '';
     q('#care-photo').value = '';
     q('#care-file-list').textContent = '';
-    q('#care-request').value = '';
     q('#care-reference').value = '';
     setCareStatus(tr('Saved on this device. Your timeline and impact dashboard are updated.'));
     toast(tr('Demo update published'));
@@ -1590,7 +1593,6 @@ const careFields = [
   'care-note',
   'care-expense',
   'care-reference',
-  'care-request',
 ];
 function saveCareForm() {
   return Object.fromEntries(careFields.map(id => [id, q('#' + id).value]));

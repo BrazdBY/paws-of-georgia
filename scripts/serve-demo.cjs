@@ -18,6 +18,7 @@ const files = new Map([
     'impact',
     'badges',
     'partners',
+    'coupons',
     'router',
   ].map(name => ['/assets/' + name + '.js', 'text/javascript; charset=utf-8']),
   ...['hero', 'luna', 'milo', 'sunny'].map(name => [

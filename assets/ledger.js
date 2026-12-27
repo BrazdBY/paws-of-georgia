@@ -216,15 +216,35 @@
     }
   }
 
-  function createRequest(state, { id, dog, item, requester, actor = requester, now }) {
+  // A written reason: not empty, at most MAX_REASON characters. Returns the trimmed text or null.
+  const MAX_REASON = 500;
+  function cleanReason(text) {
+    const t = typeof text === 'string' ? text.trim() : '';
+    return t !== '' && t.length <= MAX_REASON ? t : null;
+  }
+
+  // `partnerId` and `price` (tetri) say which partner provides the item and at what price; the
+  // coupon is issued for exactly these. `reason` is why the volunteer needs the item.
+  function createRequest(
+    state,
+    { id, dog, item, requester, partnerId = null, price = null, reason = null, actor = requester, now },
+  ) {
     return operate(state, actor, now, s => {
       if (!isId(id) || exists(s.requests, id)) return fail('invalid_id');
       if (!isId(dog) || !isId(item) || !isId(requester)) return fail('invalid_purpose');
+      if (partnerId !== null && !isId(partnerId)) return fail('invalid_partner');
+      if (price !== null && !isAmount(price)) return fail('invalid_amount');
+      const why = reason === null ? null : cleanReason(reason);
+      if (reason !== null && why === null) return fail('invalid_reason');
       s.requests.push({
         id,
         dog,
         item,
         requester,
+        partnerId,
+        price,
+        reason: why,
+        refusal: null,
         approver: null,
         status: 'pending',
         payment: null,
@@ -232,6 +252,76 @@
       });
       return { entry: { action: 'request_created', ref: id } };
     });
+  }
+
+  // Coupon codes. The full code is random and carries no name or amount; the short form is
+  // its first characters, written in groups, and is what a person types. No character looks
+  // like another (no 0 O 1 I L U); letter case, spaces and dashes are ignored when reading.
+  const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+  const CODE_LENGTH = 20;
+  const SHORT_LENGTH = 8;
+  const normalizeCode = text =>
+    (typeof text === 'string' ? text : '').toUpperCase().replace(/[\s-]+/g, '');
+  const shortOf = code => normalizeCode(code).slice(0, SHORT_LENGTH);
+  const sameShort = (a, b) => shortOf(a) === shortOf(b);
+  // The short form as shown: "ABCD-EFGH".
+  const formatShort = code => shortOf(code).replace(/(.{4})(?=.)/g, '$1-');
+  // Makes a code from random bytes given by the caller (crypto.getRandomValues). A byte that
+  // would make some characters likelier than others is skipped. Returns null when the bytes
+  // are not enough: give more (64 are plenty).
+  function codeFromBytes(bytes, length = CODE_LENGTH) {
+    const limit = 256 - (256 % CODE_ALPHABET.length);
+    let out = '';
+    for (const b of bytes) {
+      if (out.length === length) break;
+      if (Number.isInteger(b) && b >= 0 && b < limit) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
+    }
+    return out.length === length ? out : null;
+  }
+  // The coupon that a typed code (full or short) belongs to, or null.
+  function findCoupon(state, text) {
+    const t = normalizeCode(text);
+    if (t.length < SHORT_LENGTH) return null;
+    return (
+      state.coupons.find(c => normalizeCode(c.code) === t) ||
+      (t.length === SHORT_LENGTH ? state.coupons.find(c => shortOf(c.code) === t) : null) ||
+      null
+    );
+  }
+
+  // The money that can pay for (dog, item) now, in the order it is used: money given for this
+  // dog and item; for the item; for the dog; the site budget.
+  function fundsFor(state, dog, item) {
+    const total = list => list.reduce((t, d) => t + free(d), 0);
+    const ds = state.donations;
+    const parts = [
+      { purpose: 'dog_item', amount: total(ds.filter(d => d.dog === dog && d.item === item)) },
+      { purpose: 'item', amount: total(ds.filter(d => d.dog === null && d.item === item)) },
+      { purpose: 'dog', amount: total(ds.filter(d => d.dog === dog && d.item === null)) },
+      { purpose: 'budget', amount: ds.reduce((t, d) => t + budgetFree(d), 0) },
+    ].filter(p => p.amount > 0);
+    return { total: parts.reduce((t, p) => t + p.amount, 0), parts };
+  }
+
+  // What the coordinator can still move: the free general fund and the free site budget.
+  function fundSummary(state) {
+    return {
+      fund: state.donations.filter(general).reduce((t, d) => t + free(d), 0),
+      budget: state.donations.reduce((t, d) => t + budgetFree(d), 0),
+    };
+  }
+
+  // Reads an amount in lari typed by the coordinator ("12", "12.5", "12.50") as tetri.
+  const MAX_GEL = 1000000;
+  function parseGel(text) {
+    const s = typeof text === 'string' ? text.trim() : '';
+    if (s === '') return fail('empty');
+    if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return fail('not_a_number');
+    const n = Number(s);
+    if (n <= 0) return fail('not_positive');
+    if (n > MAX_GEL) return fail('too_large');
+    if (!/^[+-]?\d+(\.\d{1,2})?$/.test(s)) return fail('too_many_decimals');
+    return { ok: true, tetri: Math.round(n * 100) };
   }
 
   const requestOf = (s, id) => s.requests.find(r => r.id === id);
@@ -248,12 +338,17 @@
     });
   }
 
-  function rejectRequest(state, { requestId, actor, now }) {
+  // A request is refused with a written reason, while it is pending or approved but not paid.
+  function rejectRequest(state, { requestId, reason, actor, now }) {
     return operate(state, actor, now, s => {
+      const why = cleanReason(reason);
+      if (why === null) return fail('invalid_reason');
       const r = requestOf(s, requestId);
       if (!r) return fail('not_found');
-      if (r.status !== 'pending') return fail('wrong_status', { status: r.status });
+      if (r.status !== 'pending' && !(r.status === 'approved' && r.payment === null))
+        return fail('wrong_status', { status: r.status });
       r.status = 'rejected';
+      r.refusal = why;
       return { entry: { action: 'request_rejected', ref: r.id } };
     });
   }
@@ -262,11 +357,15 @@
   function issueCoupon(state, { couponId, code, requestId, partnerId, price, actor, now }) {
     return operate(state, actor, now, s => {
       if (!isId(couponId) || exists(s.coupons, couponId)) return fail('invalid_id');
-      if (!isId(code) || s.coupons.some(c => c.code === code)) return fail('invalid_code');
+      if (!isId(code) || s.coupons.some(c => c.code === code || sameShort(c.code, code)))
+        return fail('invalid_code');
       if (!isId(partnerId)) return fail('invalid_partner');
       if (!isAmount(price)) return fail('invalid_amount');
       const r = requestOf(s, requestId);
       if (!r) return fail('not_found');
+      // A request that names its partner and price is paid exactly so.
+      if (r.partnerId !== null && r.partnerId !== partnerId) return fail('invalid_partner');
+      if (r.price !== null && r.price !== price) return fail('invalid_amount');
       if (r.payment !== null) return fail('request_in_use', { payment: r.payment });
       if (r.status !== 'approved') return fail('wrong_status', { status: r.status });
       const allocations = plan(s, r.dog, r.item, price);
@@ -307,13 +406,19 @@
     r.payment = null;
   }
 
-  function cancelCoupon(state, { couponId, actor, now }) {
+  // A coupon is cancelled with a written reason; the money goes back where it came from.
+  function cancelCoupon(state, { couponId, reason, actor, now }) {
     return operate(state, actor, now, s => {
+      const why = cleanReason(reason);
+      if (why === null) return fail('invalid_reason');
       const c = couponOf(s, couponId);
       if (!c) return fail('not_found');
       if (c.status !== 'issued') return fail('wrong_status', { status: c.status });
       closeCoupon(s, c, 'cancelled');
-      return { entry: { action: 'coupon_cancelled', amount: c.price, ref: c.id } };
+      c.cancelReason = why;
+      return {
+        entry: { action: 'coupon_cancelled', amount: c.price, ref: c.id, detail: { reason: why } },
+      };
     });
   }
 
@@ -555,6 +660,16 @@
           if (!Number.isSafeInteger(d[f]) || d[f] < 0) return false;
         if (!isAmount(d.amount) || !isUsd(d.usd ?? null) || !isRate(d.rate ?? null)) return false;
       }
+      const requestStates = ['pending', 'approved', 'issued', 'rejected'];
+      for (const r of state.requests) {
+        if (!isId(r.id) || !isId(r.dog) || !isId(r.item) || !isId(r.requester)) return false;
+        if (!requestStates.includes(r.status)) return false;
+      }
+      for (const c of state.coupons) {
+        if (!isId(c.id) || !isId(c.code) || !isId(c.requestId) || !Array.isArray(c.allocations))
+          return false;
+        if (!Number.isSafeInteger(c.price) || c.price <= 0) return false;
+      }
       return checkInvariants(state).length === 0;
     } catch {
       return false;
@@ -566,6 +681,17 @@
     DAYS_PER_BAG,
     DAY_OF_FOOD,
     MAX_GIFT_USD,
+    MAX_REASON,
+    CODE_ALPHABET,
+    CODE_LENGTH,
+    SHORT_LENGTH,
+    normalizeCode,
+    formatShort,
+    codeFromBytes,
+    findCoupon,
+    fundsFor,
+    fundSummary,
+    parseGel,
     parseUsd,
     tetriFromUsd,
     foodFunded,
