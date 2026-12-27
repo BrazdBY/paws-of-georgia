@@ -35,6 +35,11 @@ const routePolicy = {
     title: msg('Coordinator desk'),
     roles: ['coordinator'],
   },
+  '/members/partner': {
+    page: 'partner',
+    title: msg('Partner desk'),
+    roles: ['partner'],
+  },
 };
 const aliases = {
   '/needs': '/give',
@@ -61,6 +66,7 @@ function routeFor(path) {
     : { ...(routePolicy[key] || { page: 'notfound', title: msg('Not found') }), path: key };
 }
 function defaultMemberRoute(account) {
+  if (account.role === 'partner') return '/members/partner';
   return account.role === 'donor' ? '/members/impact' : '/members/caregiver';
 }
 function nextMemberRoute(raw, account) {
@@ -85,15 +91,23 @@ function requireMember(path, { checkout = false } = {}) {
 function renderMemberBar() {
   const account = PawsAuth.current();
   q('#member-bar').hidden = !account;
+  // A partner account is named after its partner and place.
+  const shownName = account?.role === 'partner' ? partnerPlaceName() : account ? tr(account.name) : '';
   q('#account-link').textContent = account
-    ? tr(account.name) + ' · ' + tr(account.label)
+    ? account.role === 'partner'
+      ? shownName
+      : shownName + ' · ' + tr(account.label)
     : tr('Sign in');
   q('#member-name').textContent = account
-    ? tr('{name}’s account', { name: tr(account.name) })
+    ? account.role === 'partner'
+      ? shownName
+      : tr('{name}’s account', { name: shownName })
     : '';
   q('#member-role').textContent = account
     ? ' · ' + tr(account.label) + ' · ' + tr('Demo')
     : '';
+  q('#member-partner-link').hidden = !PawsAuth.has('partner');
+  q('#member-badges-link').hidden = !PawsAuth.has('donor', 'caregiver', 'coordinator');
   q('#member-impact-link').hidden = !PawsAuth.has('donor');
   q('#member-care-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
   q('#member-requests-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
@@ -248,7 +262,9 @@ function renderRoute() {
     q('#member-intro-text').textContent = requestedRoute?.roles
       ? requestedRoute.page === 'badges'
         ? tr('This workspace requires a member account. Choose a demo role below.')
-        : requestedRoute.roles.includes('donor')
+        : requestedRoute.page === 'partner'
+          ? tr('This workspace requires a partner account. Choose a demo role below.')
+          : requestedRoute.roles.includes('donor')
           ? tr('This workspace requires a donor account. Choose a demo role below.')
           : requestedRoute.roles.length === 1
             ? tr('This workspace requires a coordinator account. Choose a demo role below.')
@@ -274,6 +290,8 @@ function renderRoute() {
   if (route.page === 'requests') renderRequests(url.searchParams.get('dog'));
   if (route.page === 'coupons') renderMyCoupons();
   if (route.page === 'desk') renderDesk();
+  if (route.page === 'members') renderPartnerSignin();
+  if (route.page === 'partner') renderPartnerDesk();
   if (route.page === 'badges') {
     q('#badge-fallback').hidden = true;
     renderBadges();

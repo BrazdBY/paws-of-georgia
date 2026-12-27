@@ -15,7 +15,7 @@
   <nav class="navlinks" aria-label="Public navigation"><a href="/give">Give help</a><a href="/dogs">Meet the dogs</a><a href="/fundraise">Fundraise</a><a href="/partners">Partners</a><a href="/hall-of-fame">Hall of Fame</a><a href="/transparency">Transparency</a></nav>
   <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
 </header>
-<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-coupons-link" href="/members/coupons">My coupons</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
+<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-coupons-link" href="/members/coupons">My coupons</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a id="member-partner-link" href="/members/partner" hidden>Partner desk</a><a id="member-badges-link" href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
 <main id="top" class="wrap" tabindex="-1">
 <div class="link-banner" id="ref-banner"></div>
 <section class="hero" data-pages="home" hidden>
@@ -60,6 +60,12 @@
     <article class="account-card"><span class="account-icon">♡</span><h2>Alex</h2><b>Donor account</b><p>View your allocations, follow sponsored dogs, and access supporter-only updates.</p><button class="btn" data-signin="donor">Enter donor area →</button></article>
     <article class="account-card"><span class="account-icon">📷</span><h2>Nino</h2><b>Caregiver account</b><p>Upload photos, record care milestones and request help for dogs.</p><button class="btn" data-signin="caregiver">Enter caregiver area →</button></article>
     <article class="account-card"><span class="account-icon">✓</span><h2>Mariam</h2><b>Coordinator account</b><p>Record expenses, attach evidence, and verify outcomes for donor reporting.</p><button class="btn" data-signin="coordinator">Enter coordinator area →</button></article>
+    <article class="account-card"><span class="account-icon">🏪</span><h2>Partner</h2><b>Partner account</b><p>Check a coupon, hand over the product or service, and confirm it.</p>
+      <form class="partner-signin" id="partner-signin-form" novalidate>
+        <label for="partner-pick">Which partner are you?</label><select id="partner-pick"></select>
+        <div id="partner-location-row" hidden><label for="partner-location">Which location?</label><select id="partner-location"></select></div>
+        <button class="btn" type="submit">Enter partner area →</button>
+      </form></article>
   </div>
   <div class="notice" style="max-width:720px;margin:20px auto">These fictional roles share local demonstration data on this device. A real launch will use authenticated accounts, server-side access rules, and private storage.</div>
 </section>
@@ -125,10 +131,27 @@
    <div class="care-card"><h3>Requests to decide</h3><div id="desk-pending"></div></div>
    <div class="care-card"><h3>Approved, waiting for money</h3><div id="desk-waiting"></div></div>
    <div class="care-card"><h3>Issued coupons</h3><div id="desk-coupons"></div></div>
+   <div class="care-card"><h3>Redeemed coupons</h3><div id="desk-redeemed"></div></div>
   </div>
   <aside class="care-card"><h3>General fund and site budget</h3><div id="desk-funds"></div>
    <form id="desk-move-form" novalidate><label for="desk-move-amount">Amount to move to the site budget (GEL)</label><input id="desk-move-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="desk-move-status"><button class="btn small" type="submit">Move to the budget</button><div class="form-status error" id="desk-move-status" role="alert"></div></form>
   </aside>
+ </div>
+</section>
+<section class="section route-page" id="partner-desk" data-pages="partner" hidden>
+ <div class="section-head"><div><h2>Partner desk</h2><p>Check a coupon, hand over the product or service, then confirm it.</p></div><div class="group"><small id="partner-place" translate="no"></small></div></div>
+ <div class="care-grid">
+  <div>
+   <form class="care-card" id="partner-check-form" novalidate>
+    <h3>Check a coupon</h3>
+    <label for="partner-code">Coupon code</label>
+    <input id="partner-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="partner-hint partner-result">
+    <div class="muted" id="partner-hint">Type the short code or the full code. Capital letters, spaces and dashes do not matter.</div>
+    <button class="btn" type="submit">Check coupon</button>
+   </form>
+   <div id="partner-result" role="status" aria-live="polite"></div>
+  </div>
+  <aside class="care-card"><h3>Coupons you redeemed</h3><div id="partner-redeemed"></div></aside>
  </div>
 </section>
 <section class="section route-page" id="ambassador" data-pages="fundraise" hidden>
@@ -169,5 +192,6 @@
 <script src="/assets/coupons.js"></script>
 <script src="/assets/vendor/qrcode.js"></script>
 <script src="/assets/my-coupons.js"></script>
+<script src="/assets/partner-desk.js"></script>
 <script src="/assets/router.js"></script>
 </body></html>

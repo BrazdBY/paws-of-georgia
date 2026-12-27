@@ -148,6 +148,7 @@ for (const name of [
   'coupons',
   'vendor/qrcode',
   'my-coupons',
+  'partner-desk',
   'router',
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', name + '.js'), 'utf8'), ctx, {
@@ -1386,6 +1387,304 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   run("setLanguage('ru')");
   assert.match(page(), /Срок истёк/);
   assert.match(page(), /Адреса: Тбилиси/);
+  run("setLanguage('en')");
+  run('resetDemo();PawsAuth.signOut()');
+}
+// The partner desk: sign-in, checking and redeeming a coupon, every refusal, the list of
+// redeemed coupons, undoing a redemption, and who may open which page.
+{
+  const store = () => JSON.parse(memory.get('pog-impact-v2'));
+  const saved = () => store().ledger;
+  const write = ledger => memory.set('pog-impact-v2', JSON.stringify({ ...store(), ledger }));
+  const raw = () => memory.get('pog-impact-v2');
+  const as = role => run(`PawsAuth.signIn('${role}')`);
+  const submit = id => nodes.get(id).submit({ preventDefault() {} });
+  const result = () => nodes.get('#partner-result').innerHTML;
+  const listed = () => nodes.get('#partner-redeemed').innerHTML;
+  const spentTotal = () => saved().donations.reduce((t, d) => t + d.spent + d.bSpent, 0);
+  const reservedTotal = () => saved().donations.reduce((t, d) => t + d.reserved + d.bReserved, 0);
+  const redemptions = () => saved().history.filter(h => h.action === 'coupon_redeemed').length;
+  // A coupon for `offer` and `dog`, requested by the caregiver and issued by the coordinator.
+  const makeCoupon = (dog, offer) => {
+    as('caregiver');
+    run(`createHelpRequest(${JSON.stringify({ dog, offer, reason: 'Needed' })})`);
+    as('coordinator');
+    const request = saved().requests.at(-1);
+    assert.equal(run(`deskApprove(${JSON.stringify(request.id)})`).issued, true);
+    return saved().coupons.at(-1);
+  };
+  const signInPartner = (partner, location) => {
+    run(`partnerSignIn(${JSON.stringify(partner)}, ${JSON.stringify(location)})`);
+    assert.equal(location_(), '/members/partner');
+  };
+  const location_ = () => location.pathname;
+  const check = text => {
+    nodes.get('#partner-code').value = text;
+    submit('#partner-check-form');
+  };
+  run('resetDemo()');
+
+  // Choosing "Partner" on /members: the partner, and for the chain one of its three locations.
+  run("navigate('/members')");
+  assert.match(html, /id="partner-pick"/);
+  assert.match(nodes.get('#partner-pick').innerHTML, /value="bramblepaw"[^>]*>Bramblepaw Pet Shops[\s\S]*value="fernhollow"[\s\S]*value="quillon"/);
+  assert.equal(nodes.get('#partner-location-row').hidden, false, 'The chain asks for a location');
+  assert.match(
+    nodes.get('#partner-location').innerHTML,
+    /value="bramblepaw-tbilisi">Tbilisi[\s\S]*value="bramblepaw-kutaisi">Kutaisi[\s\S]*value="bramblepaw-batumi">Batumi/,
+  );
+  nodes.get('#partner-pick').value = 'fernhollow';
+  nodes.get('#partner-pick').change();
+  assert.equal(nodes.get('#partner-location-row').hidden, true, 'One location needs no choice');
+  assert.doesNotMatch(nodes.get('#partner-location').innerHTML, /bramblepaw/);
+  nodes.get('#partner-pick').value = 'bramblepaw';
+  nodes.get('#partner-pick').change();
+  assert.equal(nodes.get('#partner-location-row').hidden, false);
+  // A place of another partner, or none, does not sign in.
+  assert.equal(run("PawsAuth.signIn('partner', { partner: 'bramblepaw', location: 'fernhollow-tbilisi' })"), null);
+  assert.equal(run("PawsAuth.signIn('partner')"), null);
+  assert.equal(run('PawsAuth.current()'), null);
+  nodes.get('#partner-pick').value = 'bramblepaw';
+  nodes.get('#partner-location').value = 'bramblepaw-kutaisi';
+  submit('#partner-signin-form');
+  assert.equal(location.pathname, '/members/partner');
+  assert.equal(run('PawsAuth.current().role'), 'partner');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(PawsAuth.partnerChoice())')), {
+    partner: 'bramblepaw',
+    location: 'bramblepaw-kutaisi',
+  });
+  assert.equal(nodes.get('#member-name').textContent, 'Bramblepaw Pet Shops · Kutaisi');
+  assert.equal(nodes.get('#member-partner-link').hidden, false);
+  assert.equal(nodes.get('#member-badges-link').hidden, true);
+  assert.equal(nodes.get('#member-care-link').hidden, true);
+  assert.match(listed(), /You have not redeemed any coupons yet\./);
+
+  // A partner cannot open donor, caregiver or coordinator pages; the others cannot open theirs.
+  for (const route of [
+    '/members/impact',
+    '/members/caregiver',
+    '/members/requests',
+    '/members/coupons',
+    '/members/coordinator',
+    '/members/badges',
+  ]) {
+    run(`navigate(${JSON.stringify(route)})`);
+    assert.equal(location.pathname, '/members', 'A partner cannot open ' + route);
+    assert.equal(new URL(location.href).searchParams.get('next'), route);
+    signInPartner('bramblepaw', 'bramblepaw-kutaisi');
+  }
+  for (const role of ['donor', 'caregiver', 'coordinator']) {
+    as(role);
+    run("navigate('/members/partner')");
+    assert.equal(location.pathname, '/members', role + ' cannot open the partner page');
+    assert.equal(new URL(location.href).searchParams.get('next'), '/members/partner');
+    assert.match(nodes.get('#member-intro-text').textContent, /requires a partner account/);
+  }
+  run('PawsAuth.signOut()');
+  run("navigate('/members/partner')");
+  assert.equal(location.pathname, '/members');
+  // A partner session whose choice is lost is not signed in.
+  run("PawsStore.write('pog-session', 'partner')");
+  assert.equal(run('PawsAuth.current()'), null);
+  run("PawsStore.write('pog-partner', { partner: 'bramblepaw', location: 'nowhere' })");
+  assert.equal(run('PawsAuth.current()'), null);
+  run('PawsAuth.signOut()');
+  // The role actions of the page refuse everyone else.
+  as('caregiver');
+  assert.equal(run("partnerCheck('ABCDEFGH')").reason, 'not_allowed');
+  assert.equal(run("partnerRedeem('ABCDEFGH')").reason, 'not_allowed');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(partnerRedeemedList())')), []);
+
+  // From a donation to a redemption. A donor gives for a vet check for Milo ...
+  run('resetDemo()');
+  as('donor');
+  run("add('exam', 'milo'); confirmPledge()");
+  const gift = saved().donations.find(d => d.dog === 'milo' && d.item === 'exam' && !d.example);
+  assert.equal(gift.amount, 4000);
+  // ... the caregiver asks for it, the coordinator approves and a coupon is issued ...
+  const vet = makeCoupon('milo', 'exam|fernhollow');
+  assert.equal(vet.partnerId, 'fernhollow');
+  assert.equal(vet.price, 4000);
+  assert.equal(reservedTotal(), 4000);
+  assert.equal(spentTotal(), 0);
+  // ... and the partner checks it. The short code is typed in lower case, with spaces and dashes.
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  assert.equal(nodes.get('#partner-place').textContent, 'Fernhollow Vet Clinic');
+  assert.equal(run('PawsAuth.current().id'), 'demo-partner-fernhollow-tbilisi');
+  const short = run(`PawsLedger.formatShort(${JSON.stringify(vet.code)})`);
+  const before = raw();
+  for (const typed of [short.toLowerCase().replace('-', ' - '), vet.code, vet.code.toLowerCase(), ' ' + short + ' ']) {
+    check(typed);
+    assert.match(result(), /A vet check/, typed);
+    assert.match(result(), /Service · 40 GEL/);
+    assert.match(result(), /Valid until /);
+    assert.match(result(), /<button class="btn" type="button" data-partner="redeem">Redeem coupon<\/button>/);
+    assert.equal(raw(), before, 'Checking changes nothing');
+  }
+  assert.doesNotMatch(result(), /Milo|Nino|Alex|Mariam|demo-/, 'No names');
+  check('A product: ' + vet.code.slice(0, 4));
+  assert.match(result(), /No coupon was found for this code\./);
+  assert.equal(nodes.get('#partner-code').attributes['aria-invalid'], 'true');
+  // Confirming redeems it: place and time are stored and the money moves from reserved to spent.
+  check(short);
+  const t0 = Date.now();
+  assert.equal(run('runPartnerRedeem().ok'), true);
+  let after = saved();
+  const redeemed = after.coupons.find(c => c.id === vet.id);
+  assert.equal(redeemed.status, 'redeemed');
+  assert.equal(redeemed.redeemedLocation, 'fernhollow-tbilisi');
+  assert.ok(redeemed.redeemedAt >= t0 && redeemed.redeemedAt <= Date.now());
+  assert.equal(reservedTotal(), 0);
+  assert.equal(spentTotal(), 4000);
+  assert.equal(after.history.at(-1).action, 'coupon_redeemed');
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+  assert.match(result(), /Coupon redeemed[\s\S]*A vet check[\s\S]*The coupon cannot be used again\./);
+  assert.doesNotMatch(result(), /data-partner="redeem"/);
+  assert.equal(nodes.get('#partner-code').value, '');
+  // The partner's list: item, price, location and date. No donors, volunteer or balances.
+  const mine = listed();
+  assert.match(mine, /A vet check/);
+  assert.match(mine, /Service/);
+  assert.match(mine, /40 GEL · Fernhollow Vet Clinic, Tbilisi/);
+  assert.match(mine, /\d{4}/);
+  assert.doesNotMatch(mine, /Alex|Nino|Mariam|Milo|demo-|fund|balance|budget|donor|volunteer/i);
+  assert.deepEqual(Object.keys(JSON.parse(run('JSON.stringify(partnerRedeemedList()[0])'))).sort(), ['at', 'id', 'item', 'location', 'price']);
+  // Pressing the button twice redeems once; checking again says where and when.
+  assert.equal(run('runPartnerRedeem()'), null);
+  assert.equal(redemptions(), 1);
+  const used = raw();
+  check(short);
+  assert.match(result(), /This coupon was already used at Fernhollow Vet Clinic, Tbilisi on .*\d{4}, /);
+  assert.equal(raw(), used, 'Nothing changed');
+  assert.equal(redemptions(), 1);
+
+  // Two tabs: the coupon is redeemed in another tab after this tab checked it. Once only.
+  const food = makeCoupon('luna', 'food|bramblepaw');
+  signInPartner('bramblepaw', 'bramblepaw-kutaisi');
+  check(food.code);
+  assert.match(result(), /data-partner="redeem"/);
+  const other = JSON.parse(
+    run(`JSON.stringify(PawsLedger.redeemCoupon(ledger, { code: ${JSON.stringify(food.code)}, partnerId: 'bramblepaw',
+      location: 'bramblepaw-batumi', actor: 'other-tab', now: Date.now() }).state)`),
+  );
+  write(other);
+  const out = run('runPartnerRedeem()');
+  assert.equal(out.ok, false);
+  assert.equal(out.reason, 'already_redeemed');
+  assert.match(result(), /already used at Bramblepaw Pet Shops, Batumi on /);
+  assert.equal(saved().coupons.find(c => c.id === food.id).redeemedLocation, 'bramblepaw-batumi');
+  assert.equal(redemptions(), 2);
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+
+  // Every refusal, in plain words, and each changes nothing.
+  run('resetDemo()');
+  // Enough free money for four coupons: a general gift of 500 GEL.
+  write(
+    JSON.parse(
+      run(`JSON.stringify(PawsLedger.addDonation(ledger, { id: 'general-gift', amount: 50000,
+        actor: 'demo-donor-alex', now: Date.now() }).state)`),
+    ),
+  );
+  as('coordinator');
+  assert.equal(run("deskMove('500')").ok, true, 'The coordinator moves it to the site budget');
+  const bag = makeCoupon('luna', 'food|bramblepaw');
+  const leash = makeCoupon('milo', 'leash|bramblepaw');
+  const expiring = makeCoupon('sunny', 'toy|bramblepaw');
+  const visit = makeCoupon('milo', 'exam|fernhollow');
+  signInPartner('bramblepaw', 'bramblepaw-tbilisi');
+  const refusal = text => {
+    const was = raw();
+    check(text);
+    assert.equal(raw(), was, 'A refusal changes nothing: ' + text);
+    return result();
+  };
+  assert.match(refusal('  - '), /Enter the coupon code\./);
+  assert.match(refusal('ZZZZ-ZZZZ'), /No coupon was found for this code\./);
+  assert.match(refusal('AB'), /No coupon was found for this code\./);
+  // Another partner's coupon.
+  assert.match(refusal(visit.code), /This coupon is for another partner, so you cannot redeem it\./);
+  assert.equal(run(`partnerRedeem(${JSON.stringify(visit.code)})`).reason, 'another_partner');
+  assert.equal(saved().coupons.find(c => c.id === visit.id).status, 'issued');
+  // Cancelled.
+  as('coordinator');
+  run(`deskCancel(${JSON.stringify(leash.id)}, 'Dog was adopted')`);
+  signInPartner('bramblepaw', 'bramblepaw-tbilisi');
+  assert.match(refusal(leash.code), /This coupon was cancelled and cannot be used\./);
+  assert.equal(run(`partnerRedeem(${JSON.stringify(leash.code)})`).reason, 'cancelled');
+  // Expired, by its date (and after it was marked expired).
+  const old = saved();
+  old.coupons.find(c => c.id === expiring.id).expiresAt = Date.now() - 1000;
+  write(old);
+  assert.match(refusal(expiring.code), /This coupon expired on [A-Z][a-z]{2} \d+, \d{4}\./);
+  assert.equal(run(`partnerRedeem(${JSON.stringify(expiring.code)})`).reason, 'expired');
+  assert.equal(run('expireDueCoupons()'), true);
+  assert.match(refusal(expiring.code), /This coupon expired on /);
+  // Already used, with where and when.
+  check(bag.code);
+  assert.equal(run('runPartnerRedeem().ok'), true);
+  assert.match(refusal(bag.code), /already used at Bramblepaw Pet Shops, Tbilisi on /);
+  // A location that is not the partner's is refused by the rules.
+  assert.equal(
+    run(`PawsLedger.redeemCoupon(ledger, { code: ${JSON.stringify(visit.code)}, partnerId: 'fernhollow',
+      location: 'bramblepaw-tbilisi', locations: ['fernhollow-tbilisi'], actor: 'x', now: Date.now() }).reason`),
+    'invalid_location',
+  );
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+
+  // The coordinator undoes a mistaken redemption, with a reason, until a settlement.
+  as('coordinator');
+  run("navigate('/members/coordinator')");
+  const desk = nodes.get('#desk-redeemed').innerHTML;
+  assert.match(desk, /Luna · A bag of food/);
+  assert.match(desk, /Bramblepaw Pet Shops, Tbilisi · 70 GEL/);
+  assert.match(desk, /data-desk="undo"/);
+  assert.match(desk, /Reason \(needed to undo\)/);
+  const spentBefore = spentTotal();
+  assert.equal(run(`deskUndo(${JSON.stringify(bag.id)}, '  ')`).reason, 'invalid_reason');
+  run(`runDeskAction('undo', ${JSON.stringify(bag.id)}, '')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Write a reason first.');
+  assert.equal(saved().coupons.find(c => c.id === bag.id).status, 'redeemed');
+  as('caregiver');
+  assert.equal(run(`deskUndo(${JSON.stringify(bag.id)}, 'Mistake')`).reason, 'not_allowed');
+  as('coordinator');
+  run(`runDeskAction('undo', ${JSON.stringify(bag.id)}, 'Wrong shop')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Redemption undone. The money is reserved for the coupon again.');
+  const undone = saved().coupons.find(c => c.id === bag.id);
+  assert.equal(undone.status, 'issued');
+  assert.equal(undone.redeemedAt, null);
+  assert.equal(spentTotal(), spentBefore - 7000);
+  assert.deepEqual(saved().history.at(-1).detail, { reason: 'Wrong shop' });
+  assert.doesNotMatch(nodes.get('#desk-redeemed').innerHTML, /Luna · A bag of food/);
+  assert.match(nodes.get('#desk-redeemed').innerHTML, /No redeemed coupons can be undone\./);
+  // It can be redeemed again, once.
+  signInPartner('bramblepaw', 'bramblepaw-batumi');
+  check(bag.code);
+  assert.equal(run('runPartnerRedeem().ok'), true);
+  assert.equal(saved().coupons.find(c => c.id === bag.id).redeemedLocation, 'bramblepaw-batumi');
+  // In a settlement it cannot be undone any more.
+  write(
+    JSON.parse(
+      run(`JSON.stringify(PawsLedger.createSettlement(ledger, { id: 's1', partnerId: 'bramblepaw',
+        from: 0, to: Date.now() + 1000, actor: 'x', now: Date.now() }).state)`),
+    ),
+  );
+  as('coordinator');
+  run("loadSaved(); navigate('/members/coordinator')");
+  assert.doesNotMatch(nodes.get('#desk-redeemed').innerHTML, /data-desk="undo"/);
+  assert.equal(run(`deskUndo(${JSON.stringify(bag.id)}, 'Late')`).reason, 'in_settlement');
+  run(`runDeskAction('undo', ${JSON.stringify(bag.id)}, 'Late')`);
+  assert.match(nodes.get('#desk-status').textContent, /already in a settlement/);
+  assert.equal(saved().coupons.find(c => c.id === bag.id).status, 'redeemed');
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+
+  // Other languages.
+  signInPartner('bramblepaw', 'bramblepaw-batumi');
+  check('ZZZZ-ZZZZ');
+  run("setLanguage('ka')");
+  assert.match(result(), /ვერ მოიძებნა/);
+  run("setLanguage('ru')");
+  assert.match(result(), /не найден/);
+  assert.match(listed(), /Батуми/);
   run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }

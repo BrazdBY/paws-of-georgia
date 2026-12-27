@@ -207,10 +207,13 @@ const balance = (s, k) => L.balances(s).groups[k];
   s = redeem(s, '1', 'shop-a', T0 + 1000);
   s = redeem(s, '2', 'shop-a', T0 + 5000);
   s = redeem(s, '3', 'shop-b', T0 + 1000);
-  const undone = ok(L.undoRedemption(s, { couponId: 'c2', actor: 'coord', now: T0 + 6000 }));
+  refuse(L.undoRedemption(s, { couponId: 'c2', actor: 'coord', now: T0 + 6000 }), 'invalid_reason');
+  refuse(L.undoRedemption(s, { couponId: 'c2', reason: '  ', actor: 'coord', now: T0 + 6000 }), 'invalid_reason');
+  const undone = ok(L.undoRedemption(s, { couponId: 'c2', reason: 'Wrong item', actor: 'coord', now: T0 + 6000 }));
+  assert.deepEqual(undone.history.at(-1).detail, { reason: 'Wrong item' });
   assert.equal(undone.coupons[1].status, 'issued');
   assert.equal(undone.coupons[1].redeemedAt, null);
-  refuse(L.undoRedemption(undone, { couponId: 'c2', actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(L.undoRedemption(undone, { couponId: 'c2', reason: 'Again', actor: 'coord', now: T0 }), 'wrong_status');
   const st = (o = {}) =>
     L.createSettlement(s, { id: 'st1', partnerId: 'shop-a', from: T0, to: T0 + 10000, actor: 'coord', now: T0 + 9000, ...o });
   refuse(st({ partnerId: 'shop-c' }), 'nothing_to_settle');
@@ -219,7 +222,7 @@ const balance = (s, k) => L.balances(s).groups[k];
   const settled = ok(st());
   assert.deepEqual(settled.settlements[0].couponIds, ['c1', 'c2']);
   assert.equal(settled.settlements[0].total, GEL(40));
-  refuse(L.undoRedemption(settled, { couponId: 'c1', actor: 'coord', now: T0 }), 'in_settlement');
+  refuse(L.undoRedemption(settled, { couponId: 'c1', reason: 'Late', actor: 'coord', now: T0 }), 'in_settlement');
   refuse(
     L.createSettlement(settled, { id: 'st2', partnerId: 'shop-a', from: T0, to: T0 + 10000, actor: 'coord', now: T0 }),
     'nothing_to_settle',
@@ -255,7 +258,7 @@ const balance = (s, k) => L.balances(s).groups[k];
   assert.equal(balance(s, '*/food').spent, GEL(70));
   assert.equal(balance(s, '*/food').reserved, 0);
   assert.deepEqual(L.balances(s).partners['shop-a'], { owed: GEL(70), paid: 0 });
-  const undone = ok(L.undoRedemption(s, { couponId: 'c1', actor: 'coord', now: T0 + 2 }));
+  const undone = ok(L.undoRedemption(s, { couponId: 'c1', reason: 'Mistake', actor: 'coord', now: T0 + 2 }));
   assert.equal(balance(undone, '*/food').reserved, GEL(70));
   assert.equal(balance(undone, '*/food').spent, 0);
   assert.deepEqual(L.balances(undone).partners, {});
@@ -464,7 +467,7 @@ const balance = (s, k) => L.balances(s).groups[k];
         });
         break;
       case 7:
-        r = L.undoRedemption(s, { couponId: pickOf(s.coupons).id, actor: 'coord', now });
+        r = L.undoRedemption(s, { couponId: pickOf(s.coupons).id, reason: 'Mistake', actor: 'coord', now });
         break;
       case 8:
         r = L.expireCoupons(s, { actor: 'system', now });
@@ -698,5 +701,44 @@ const balance = (s, k) => L.balances(s).groups[k];
   const c = s.coupons[0];
   const text = c.code.toLowerCase();
   for (const word of ['luna', 'food', 'shop', String(c.price)]) assert.ok(!text.includes(word));
+}
+
+// A partner checks a coupon (nothing changes) and redeems it once, whatever way the code is typed.
+{
+  let s = donate(L.createState(), { item: 'food', amount: GEL(100) });
+  s = approved(s, { id: 'r1' });
+  s = ok(issue(s, { requestId: 'r1', couponId: 'c1', code: 'ABCDEFGHJKMNPQRSTVWX' }));
+  const check = (st, o = {}) => L.checkCoupon(st, { code: 'abcd-efgh', partnerId: 'shop-a', now: T0 + 1, ...o });
+  const before = JSON.stringify(s);
+  const seen = check(s);
+  assert.deepEqual(
+    { ok: seen.ok, item: seen.item, price: seen.price, expiresAt: seen.expiresAt },
+    { ok: true, item: 'food', price: GEL(70), expiresAt: T0 + 30 * DAY },
+  );
+  assert.equal(JSON.stringify(s), before, 'Checking changes nothing');
+  refuse(check(s, { code: 'ZZZZZZZZ' }), 'not_found');
+  refuse(check(s, { code: 'ABCD' }), 'not_found');
+  refuse(check(s, { partnerId: 'shop-b' }), 'another_partner');
+  assert.equal(refuse(check(s, { now: T0 + 30 * DAY }), 'expired').expiresAt, T0 + 30 * DAY);
+  const redeem = (st, o = {}) =>
+    L.redeemCoupon(st, { code: ' abcd efgh ', partnerId: 'shop-a', location: 'a1', locations: ['a1', 'a2'], actor: 'clerk', now: T0 + 5, ...o });
+  refuse(redeem(s, { location: 'b1' }), 'invalid_location');
+  refuse(redeem(s, { partnerId: 'shop-b' }), 'another_partner');
+  const done = ok(redeem(s));
+  assert.equal(done.coupons[0].redeemedLocation, 'a1');
+  assert.equal(done.coupons[0].redeemedAt, T0 + 5);
+  assert.equal(balance(done, '*/food').spent, GEL(70));
+  assert.equal(balance(done, '*/food').reserved, 0);
+  // Again, by the short or the full code: refused, and it says where and when.
+  for (const code of ['ABCDEFGH', 'abcdefghjkmnpqrstvwx']) {
+    const twice = refuse(redeem(done, { code, location: 'a2', now: T0 + 9 }), 'already_redeemed');
+    assert.deepEqual([twice.at, twice.location], [T0 + 5, 'a1']);
+    refuse(check(done, { code }), 'already_redeemed');
+  }
+  assert.equal(done.history.filter(h => h.action === 'coupon_redeemed').length, 1);
+  // A cancelled coupon is refused as cancelled.
+  const cancelled = ok(L.cancelCoupon(s, { couponId: 'c1', reason: 'No', actor: 'coord', now: T0 + 2 }));
+  refuse(check(cancelled), 'cancelled');
+  refuse(redeem(cancelled), 'cancelled');
 }
 console.log('Ledger tests passed: coupons, budget, redemption, settlements, expenses and invariants.');
