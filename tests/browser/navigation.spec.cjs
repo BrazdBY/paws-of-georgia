@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 
 const languages = ['en', 'ka', 'ru'];
 const widths = [320, 390, 768, 1280];
-const hrefs = ['/give', '/dogs', '/fundraise', '/hall-of-fame', '/transparency'];
+const hrefs = ['/give', '/dogs', '/fundraise', '/partners', '/hall-of-fame', '/transparency'];
 const links = page => page.locator('nav.navlinks a');
 const more = page => page.locator('nav.navlinks .nav-more > button');
 
@@ -43,10 +43,10 @@ async function expectOneLine(page, width) {
 for (const language of languages) {
   for (const width of widths) {
     test.describe(`${language} ${width}px`, () => {
-      test('one line, nothing cut off, all five links once and reachable', async ({ page }) => {
+      test('one line, nothing cut off, all six links once and reachable', async ({ page }) => {
         await open(page, language, width);
         await expectOneLine(page, width);
-        await expect(links(page)).toHaveCount(5);
+        await expect(links(page)).toHaveCount(6);
         expect(await links(page).evaluateAll(a => a.map(el => el.getAttribute('href')))).toEqual(hrefs);
 
         const hidden = await links(page).evaluateAll(a => a.filter(el => el.offsetParent === null).length);
@@ -159,11 +159,11 @@ test.describe('"More" behaviour', () => {
   });
 });
 
-test('without JavaScript the five links wrap and stay available', async ({ browser }) => {
+test('without JavaScript the six links wrap and stay available', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(links(page)).toHaveCount(5);
+  await expect(links(page)).toHaveCount(6);
   expect(await links(page).evaluateAll(a => a.map(el => el.getAttribute('href')))).toEqual(hrefs);
   for (const link of await links(page).all()) await expect(link).toBeVisible();
   await expect(page.locator('nav.navlinks button')).toHaveCount(0);

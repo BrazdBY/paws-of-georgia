@@ -894,7 +894,7 @@ const langKa = {
   'The project pays the partner from donations, at the agreed price.':
     'პროექტი პარტნიორს ანაზღაურებს შემოწირულობებიდან, შეთანხმებული ფასით.',
   'Locations':
-    'მისამართები',
+    'ლოკაციები',
   'Provides':
     'სთავაზობს',
   'Product':

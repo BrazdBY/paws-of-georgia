@@ -889,13 +889,13 @@ const langRu = {
   'How a coupon works':
     'Как работает купон',
   'A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.':
-    'Волонтёр, который ухаживает за собакой, получает купон на один товар или одну услугу. Деньги он не получает никогда.',
+    'Волонтёр, который ухаживает за собакой, получает купон на один товар или одну услугу. Денег он не получает.',
   'The volunteer shows the coupon at a partner, who checks it and hands over the product or service.':
     'Волонтёр предъявляет купон партнёру, а партнёр проверяет его и выдаёт товар или оказывает услугу.',
   'The project pays the partner from donations, at the agreed price.':
-    'Проект оплачивает партнёру купон из пожертвований по согласованной цене.',
+    'Проект рассчитывается с партнёром из пожертвований по согласованной цене.',
   'Locations':
-    'Адреса',
+    'Точки',
   'Provides':
     'Предоставляет',
   'Product':
