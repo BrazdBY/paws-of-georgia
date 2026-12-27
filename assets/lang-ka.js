@@ -1321,4 +1321,47 @@ const langKa = {
   'Still owed to you: {amount}': 'შენთვის ჯერ გადასახდელია: {amount}',
   'Paid to you: {amount}': 'შენთვის გადახდილია: {amount}',
   'You have no settlements yet.': 'ანგარიშსწორებები ჯერ არ გაქვს.',
+  // My requests: paid without a coupon
+  'Paid by the coordinator':
+    'გადახდილია კოორდინატორის მიერ',
+  'The coordinator pays for this directly, so there is no coupon.':
+    'ამას კოორდინატორი პირდაპირ იხდის, ამიტომ კუპონი არ იქნება.',
+  'Reserved expenses': 'დაჯავშნილი ხარჯები',
+  'Recorded expenses': 'აღრიცხული ხარჯები',
+  'Receipts are private. They are shown only on this page, never on public pages.':
+    'ქვითრები კონფიდენციალურია. ისინი ჩანს მხოლოდ ამ გვერდზე და არასოდეს საჯარო გვერდებზე.',
+  'This older form works only for donations saved by earlier versions of the demo and for the examples. Money from new donations is spent on the coordinator desk, with a coupon or a recorded expense.':
+    'ეს ძველი ფორმა მუშაობს მხოლოდ დემოს ადრინდელ ვერსიებში შენახული შემოწირულობებისა და მაგალითებისთვის. ახალი შემოწირულობების თანხა იხარჯება კოორდინატორის სამუშაო სივრცეში: კუპონით ან აღრიცხული ხარჯით.',
+  'Approve without a coupon': 'დამტკიცება კუპონის გარეშე',
+  'Maximum for a recorded expense (GEL)': 'მაქსიმუმი აღრიცხული ხარჯისთვის (ლარი)',
+  'Reserve for a recorded expense': 'დაჯავშნა აღრიცხული ხარჯისთვის',
+  'Reserved up to {amount}': 'დაჯავშნილია {amount}-მდე',
+  'Amount actually paid (GEL)': 'რეალურად გადახდილი თანხა (ლარი)',
+  'Date of payment': 'გადახდის თარიღი',
+  'Receipt reference': 'ქვითრის ნომერი ან მონაცემი',
+  'Receipt photo (optional)': 'ქვითრის ფოტო (არასავალდებულო)',
+  'Record expense': 'ხარჯის აღრიცხვა',
+  'Release reserve': 'ჯავშნის გაუქმება',
+  'Paid {amount} of the {max} reserved. Returned: {rest}.':
+    'გადახდილია {amount} დაჯავშნილი {max}-დან. დაბრუნდა: {rest}.',
+  'Paid on {date} · Receipt: {reference}': 'გადახდის თარიღი: {date} · ქვითარი: {reference}',
+  'Receipt photo': 'ქვითრის ფოტო',
+  'No expenses are waiting to be recorded.': 'აღრიცხვის მომლოდინე ხარჯები არ არის.',
+  'No expenses are recorded yet.': 'ხარჯები ჯერ არ არის აღრიცხული.',
+  'Approved. Issue the coupon or reserve a recorded expense under Approved, waiting for money.':
+    'დამტკიცებულია. გასცი კუპონი ან დაჯავშნე აღრიცხული ხარჯი განყოფილებაში „დამტკიცებულია, თანხას ელოდება“.',
+  'Money is reserved for a recorded expense.': 'თანხა დაჯავშნილია აღრიცხული ხარჯისთვის.',
+  'Reserve released. The money is back where it came from.':
+    'ჯავშანი გაუქმდა. თანხა დაუბრუნდა იმ წყაროს, საიდანაც იყო აღებული.',
+  'Expense recorded. {amount} went back where it came from.':
+    'ხარჯი აღრიცხულია. {amount} დაუბრუნდა იმ წყაროს, საიდანაც იყო აღებული.',
+  'Expense recorded.': 'ხარჯი აღრიცხულია.',
+  'The amount is more than the reserved maximum of {max}. A higher amount needs a new approval: release this reserve and decide again with a higher maximum.':
+    'თანხა აღემატება დაჯავშნილ მაქსიმუმს: {max}. უფრო მაღალი თანხა ახალ დამტკიცებას მოითხოვს: გააუქმე ეს ჯავშანი და გადაწყვიტე თავიდან უფრო მაღალი მაქსიმუმით.',
+  'The date cannot be in the future.': 'თარიღი მომავალში ვერ იქნება.',
+  'Choose the date of the payment.': 'აირჩიე გადახდის თარიღი.',
+  'Write the receipt reference (at most 100 characters).':
+    'მიუთითე ქვითრის ნომერი ან მონაცემი (მაქსიმუმ 100 სიმბოლო).',
+  'The receipt photo could not be used. Choose another one.':
+    'ქვითრის ფოტო ვერ გამოვიყენეთ. აირჩიე სხვა.',
 };

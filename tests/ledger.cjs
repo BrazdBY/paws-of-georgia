@@ -397,15 +397,46 @@ const balance = (s, k) => L.balances(s).groups[k];
   assert.equal(balance(s, 'luna/vet').reserved, GEL(200));
   refuse(issue(s, { requestId: 'r1', price: GEL(10) }), 'request_in_use');
   refuse(L.reserveExpense(s, { id: 'e2', requestId: 'r1', max: GEL(10), actor: 'coord', now: T0 }), 'request_in_use');
-  refuse(L.recordExpense(s, { expenseId: 'e1', actual: GEL(200) + 1, actor: 'coord', now: T0 }), 'exceeds_reserve');
-  const recorded = ok(L.recordExpense(s, { expenseId: 'e1', actual: GEL(150), actor: 'coord', now: T0 + 1 }));
+  // Above the maximum is refused (a new approval is needed); nothing changes.
+  const over = L.recordExpense(s, { expenseId: 'e1', actual: GEL(200) + 1, receipt: 'R-1', actor: 'coord', now: T0 });
+  refuse(over, 'exceeds_reserve');
+  assert.equal(over.max, GEL(200));
+  // A receipt reference, a real date and a JPEG photo are needed.
+  const rec = { expenseId: 'e1', actual: GEL(150), receipt: 'R-1', actor: 'coord', now: T0 + 5 };
+  refuse(L.recordExpense(s, { ...rec, receipt: undefined }), 'invalid_reference');
+  refuse(L.recordExpense(s, { ...rec, receipt: '   ' }), 'invalid_reference');
+  refuse(L.recordExpense(s, { ...rec, receipt: 'x'.repeat(L.MAX_REFERENCE + 1) }), 'invalid_reference');
+  refuse(L.recordExpense(s, { ...rec, paidOn: T0 + 6 }), 'invalid_time');
+  refuse(L.recordExpense(s, { ...rec, photo: 'http://example.com/a.jpg' }), 'invalid_photo');
+  refuse(L.recordExpense(s, { ...rec, photo: 'data:image/jpeg;base64,' + 'A'.repeat(L.MAX_PHOTO) }), 'invalid_photo');
+  const recorded = ok(
+    L.recordExpense(s, { ...rec, actual: GEL(150), paidOn: T0 + 2, photo: 'data:image/jpeg;base64,AAAA', now: T0 + 5 }),
+  );
+  assert.equal(recorded.expenses[0].paidOn, T0 + 2);
+  assert.equal(recorded.expenses[0].receipt, 'R-1');
+  assert.equal(recorded.expenses[0].photo, 'data:image/jpeg;base64,AAAA');
+  // The full maximum is allowed; nothing is left to return.
+  const full = ok(L.recordExpense(s, { ...rec, actual: GEL(200) }));
+  assert.equal(balance(full, 'luna/vet').available, GEL(100));
+  assert.deepEqual(L.checkInvariants(recorded), []);
   assert.equal(balance(recorded, 'luna/vet').spent, GEL(150));
   assert.equal(balance(recorded, 'luna/vet').reserved, 0);
   assert.equal(balance(recorded, 'luna/vet').available, GEL(150));
-  refuse(L.recordExpense(recorded, { expenseId: 'e1', actual: 1, actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(L.recordExpense(recorded, { expenseId: 'e1', actual: 1, receipt: 'R', actor: 'coord', now: T0 }), 'wrong_status');
+  // A recorded expense cannot be released, and a request paid by expense cannot get a coupon.
+  refuse(L.cancelExpense(recorded, { expenseId: 'e1', actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(issue(recorded, { requestId: 'r1', price: GEL(10) }), 'request_in_use');
+  refuse(L.reserveExpense(recorded, { id: 'e3', requestId: 'r1', max: GEL(10), actor: 'coord', now: T0 }), 'request_in_use');
+  // A released reserve gives everything back and the request can be paid again, once.
   const cancelled = ok(L.cancelExpense(s, { expenseId: 'e1', actor: 'coord', now: T0 }));
   assert.equal(balance(cancelled, 'luna/vet').available, GEL(300));
-  ok(issue(cancelled, { requestId: 'r1', price: GEL(10) }));
+  assert.equal(balance(cancelled, 'luna/vet').reserved, 0);
+  refuse(L.cancelExpense(cancelled, { expenseId: 'e1', actor: 'coord', now: T0 }), 'wrong_status');
+  refuse(L.recordExpense(cancelled, { ...rec }), 'wrong_status');
+  const again = ok(issue(cancelled, { requestId: 'r1', price: GEL(10) }));
+  refuse(L.reserveExpense(again, { id: 'e4', requestId: 'r1', max: GEL(10), actor: 'coord', now: T0 }), 'request_in_use');
+  // The maximum is reserved only when that much is available for the purpose.
+  refuse(L.reserveExpense(cancelled, { id: 'e5', requestId: 'r1', max: GEL(300) + 1, actor: 'coord', now: T0 }), 'insufficient_funds');
   // The reverse: a coupon blocks an expense.
   let c = approved(donate(L.createState(), { item: 'vet', amount: GEL(300) }), { id: 'r1', item: 'vet' });
   c = ok(issue(c, { requestId: 'r1', price: GEL(10) }));
@@ -416,7 +447,7 @@ const balance = (s, k) => L.balances(s).groups[k];
   m = approved(m, { id: 'r1', item: 'vet' });
   refuse(L.reserveExpense(m, { id: 'e1', requestId: 'r1', max: GEL(101), actor: 'coord', now: T0 }), 'insufficient_funds');
   m = ok(L.reserveExpense(m, { id: 'e1', requestId: 'r1', max: GEL(100), actor: 'coord', now: T0 }));
-  m = ok(L.recordExpense(m, { expenseId: 'e1', actual: GEL(60), actor: 'coord', now: T0 }));
+  m = ok(L.recordExpense(m, { expenseId: 'e1', actual: GEL(60), receipt: 'R-2', actor: 'coord', now: T0 }));
   assert.deepEqual(
     m.donations.map(d => [d.id, d.spent, d.reserved]),
     [['a', GEL(50), 0], ['b', GEL(10), 0]],
@@ -594,7 +625,7 @@ const balance = (s, k) => L.balances(s).groups[k];
         r = L.reserveExpense(s, { id: next(), requestId: pickOf(s.requests).id, max: amount, actor: 'coord', now });
         break;
       default:
-        r = L.recordExpense(s, { expenseId: pickOf(s.expenses).id, actual: rnd(amount + 1), actor: 'coord', now });
+        r = L.recordExpense(s, { expenseId: pickOf(s.expenses).id, actual: rnd(amount + 1), receipt: 'R', actor: 'coord', now });
     }
     if (r.ok) {
       applied++;

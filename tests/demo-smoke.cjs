@@ -1391,6 +1391,149 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }
+// Recorded expenses on the coordinator desk: choose expense instead of coupon, reserve a
+// maximum, record the real amount, the returned rest, release, no double payment, privacy.
+{
+  const store = () => JSON.parse(memory.get('pog-impact-v2'));
+  const saved = () => store().ledger;
+  const as = role => run(`PawsAuth.signIn('${role}')`);
+  const J = JSON.stringify;
+  const dayText = ms => {
+    const d = new Date(ms);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  run('resetDemo()');
+  // 200 GEL given for Luna's trainer visits.
+  run(`ledger = PawsLedger.addDonation(ledger, { id: 'test-gift', dog: 'luna', item: 'trainer', amount: 20000, actor: 'test', now: Date.now() }).state;
+    savedImpact(records, careEvents, ledger)`);
+  const free = () => run('PawsLedger.fundsFor(ledger, "luna", "trainer").total');
+  const freeBefore = free();
+  as('caregiver');
+  run("createHelpRequest({ dog: 'luna', offer: 'trainer|quillon', reason: 'Lead training' })");
+  const id = saved().requests.at(-1).id;
+  as('coordinator');
+  // The coordinator can approve without issuing a coupon, and then picks the way to pay.
+  run("navigate('/members/coordinator')");
+  assert.match(nodes.get('#desk-pending').innerHTML, /data-desk="approve-only"[\s\S]*Approve without a coupon/);
+  run(`runDeskAction('approve-only', ${J(id)}, '')`);
+  assert.equal(saved().requests.at(-1).status, 'approved');
+  assert.equal(saved().coupons.length, 0, 'No coupon was issued');
+  const waiting = nodes.get('#desk-waiting').innerHTML;
+  assert.match(waiting, /data-desk="issue"/);
+  assert.match(waiting, /data-desk="reserve-expense"[\s\S]*Reserve for a recorded expense/);
+  assert.match(waiting, /Maximum for a recorded expense \(GEL\)/);
+
+  // The maximum must be a valid amount, and is reserved only if that much is free.
+  assert.equal(run(`deskReserveExpense(${J(id)}, 'abc')`).reason, 'not_a_number');
+  assert.equal(run(`deskReserveExpense(${J(id)}, '0')`).reason, 'not_positive');
+  const tooMuch = run(`deskReserveExpense(${J(id)}, '${(freeBefore / 100 + 0.01).toFixed(2)}')`);
+  assert.equal(tooMuch.reason, 'insufficient_funds');
+  run(`runDeskAction('reserve-expense', ${J(id)}, '${(freeBefore / 100 + 1).toFixed(2)}')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'There is not enough free money for this.');
+  assert.equal(saved().expenses.length, 0);
+  as('caregiver');
+  assert.equal(run(`deskReserveExpense(${J(id)}, '10')`).reason, 'not_allowed');
+  as('coordinator');
+  run(`runDeskAction('reserve-expense', ${J(id)}, '100')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Money is reserved for a recorded expense.');
+  const [expense] = saved().expenses;
+  assert.equal(expense.max, 10000);
+  assert.equal(free(), freeBefore - 10000);
+  assert.equal(saved().requests.at(-1).payment, 'expense');
+  assert.match(nodes.get('#desk-expenses').innerHTML, /Reserved up to 100 GEL/);
+  assert.match(nodes.get('#desk-expenses').innerHTML, /data-expense="record"[\s\S]*data-expense="release"/);
+  assert.doesNotMatch(nodes.get('#desk-waiting').innerHTML, /Lead training|reserve-expense/, 'No longer waiting');
+
+  // One request is paid one way only: no second reserve and no coupon.
+  assert.equal(run(`deskReserveExpense(${J(id)}, '5')`).reason, 'request_in_use');
+  assert.equal(run(`deskIssue(${J(id)})`).reason, 'request_in_use');
+  assert.equal(saved().coupons.length, 0);
+
+  // The real amount, the date and a receipt reference are checked; above the maximum is
+  // refused with an explanation, and nothing changes.
+  const record = fields => run(`deskRecordExpense(${J(expense.id)}, ${J(fields)})`);
+  const today = dayText(Date.now());
+  const good = { actual: '80.50', date: today, receipt: 'Receipt 018' };
+  const before = JSON.stringify(saved());
+  assert.equal(record({ ...good, actual: '' }).reason, 'empty');
+  assert.equal(record({ ...good, actual: '100.01' }).reason, 'exceeds_reserve');
+  assert.equal(record({ ...good, date: '' }).reason, 'no_date');
+  assert.equal(record({ ...good, date: dayText(Date.now() + 3 * 86400000) }).reason, 'invalid_time');
+  assert.equal(record({ ...good, receipt: '  ' }).reason, 'invalid_reference');
+  assert.equal(record({ ...good, photo: 'https://example.com/receipt.jpg' }).reason, 'invalid_photo');
+  assert.equal(JSON.stringify(saved()), before, 'Refusals change nothing');
+  assert.match(
+    run(`deskError({ reason: 'exceeds_reserve', max: 10000 })`),
+    /more than the reserved maximum of 100 GEL\. A higher amount needs a new approval/,
+  );
+  run("setLanguage('ru')");
+  assert.match(run(`deskError({ reason: 'exceeds_reserve', max: 10000 })`), /100 GEL|100 лари|100/);
+  assert.doesNotMatch(run(`deskError({ reason: 'exceeds_reserve', max: 10000 })`), /\{max\}/);
+  run("setLanguage('en')");
+
+  // Recording: the unspent part returns to where it came from.
+  const out = record({ ...good, photo: 'data:image/jpeg;base64,AAAA' });
+  assert.equal(out.ok, true);
+  const [done] = saved().expenses;
+  assert.deepEqual(
+    [done.status, done.actual, done.receipt, done.photo, dayText(done.paidOn)],
+    ['recorded', 8050, 'Receipt 018', 'data:image/jpeg;base64,AAAA', today],
+  );
+  assert.equal(free(), freeBefore - 8050, 'The rest of 19.50 GEL is available again');
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+  assert.equal(record(good).reason, 'wrong_status', 'Recorded once');
+  assert.equal(run(`deskReleaseExpense(${J(expense.id)})`).reason, 'wrong_status', 'No release after recording');
+  assert.equal(run(`deskReserveExpense(${J(id)}, '5')`).reason, 'request_in_use');
+  assert.equal(run(`deskIssue(${J(id)})`).reason, 'request_in_use');
+  run("navigate('/members/coordinator')");
+  const recorded = nodes.get('#desk-recorded').innerHTML;
+  assert.match(recorded, /Paid 80\.50 GEL of the 100 GEL reserved\. Returned: 19\.50 GEL\./);
+  assert.match(recorded, /Receipt: Receipt 018/);
+  assert.match(recorded, /<img class="receipt-photo" src="data:image\/jpeg;base64,AAAA"/);
+  assert.match(nodes.get('#desk-expenses').innerHTML, /No expenses are waiting to be recorded\./);
+  // The volunteer reads that no coupon will come, without the amount or the receipt.
+  as('caregiver');
+  run("navigate('/members/requests')");
+  const mineHtml = nodes.get('#request-list').innerHTML;
+  assert.match(mineHtml, /Paid by the coordinator[\s\S]*so there is no coupon/);
+  assert.doesNotMatch(mineHtml, /80\.50|Receipt 018|will be issued/);
+
+  // Receipts are private: no public page shows them.
+  for (const path of ['/', '/dogs', '/dogs/luna', '/about']) {
+    as('donor');
+    run(`navigate(${J(path)})`);
+    // Only the coordinator desk (a page the donor cannot open) holds receipts.
+    for (const [key, node] of nodes)
+      if (!key.startsWith('#desk-'))
+        assert.doesNotMatch(`${node.innerHTML ?? ''} ${node.textContent ?? ''}`, /Receipt 018|base64,AAAA/, path + ' ' + key);
+  }
+  as('caregiver');
+
+  // A reserve that is no longer needed is released; the request can be paid again, once.
+  run("createHelpRequest({ dog: 'luna', offer: 'trainer|quillon', reason: 'Second visit' })");
+  const second = saved().requests.at(-1).id;
+  as('coordinator');
+  run(`deskApproveOnly(${J(second)})`);
+  const mid = free();
+  run(`runDeskAction('reserve-expense', ${J(second)}, '60')`);
+  assert.equal(free(), mid - 6000);
+  const [, held] = saved().expenses;
+  run(`runExpenseAction('release', ${J(held.id)}, null)`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Reserve released. The money is back where it came from.');
+  assert.equal(free(), mid);
+  assert.equal(saved().expenses[1].status, 'cancelled');
+  assert.equal(saved().requests.at(-1).payment, null);
+  assert.equal(run(`deskReleaseExpense(${J(held.id)})`).reason, 'wrong_status');
+  assert.equal(run(`deskIssue(${J(second)})`).ok, true, 'After the release a coupon can be issued');
+  assert.equal(run(`deskReserveExpense(${J(second)}, '5')`).reason, 'request_in_use');
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+
+  // The old form in the caregiver studio says what it is for.
+  assert.match(html, /This older form works only for donations saved by earlier versions of the demo and for the examples/);
+  as('donor');
+  assert.equal(run(`deskRecordExpense(${J(expense.id)}, ${J(good)})`).reason, 'not_allowed');
+  run('resetDemo();PawsAuth.signOut()');
+}
 // The partner desk: sign-in, checking and redeeming a coupon, every refusal, the list of
 // redeemed coupons, undoing a redemption, and who may open which page.
 {
