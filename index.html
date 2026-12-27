@@ -15,7 +15,7 @@
   <nav class="navlinks" aria-label="Public navigation"><a href="/give">Give help</a><a href="/dogs">Meet the dogs</a><a href="/fundraise">Fundraise</a><a href="/partners">Partners</a><a href="/hall-of-fame">Hall of Fame</a><a href="/transparency">Transparency</a></nav>
   <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
 </header>
-<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
+<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-coupons-link" href="/members/coupons">My coupons</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
 <main id="top" class="wrap" tabindex="-1">
 <div class="link-banner" id="ref-banner"></div>
 <section class="hero" data-pages="home" hidden>
@@ -113,6 +113,10 @@
   <aside class="care-card"><h3>My requests</h3><div id="request-list"></div></aside>
  </div>
 </section>
+<section class="section route-page" id="my-coupons" data-pages="coupons" hidden>
+ <div class="section-head"><div><h2>My coupons</h2><p>Show a coupon at the partner to receive the product or service. You never receive money.</p></div><div class="group"><a class="btn sec small" href="/members/requests">Requests for help →</a></div></div>
+ <div class="care-card" id="my-coupon-list"></div>
+</section>
 <section class="section route-page" id="desk" data-pages="desk" hidden>
  <div class="section-head"><div><h2>Coordinator desk</h2><p>Decide on requests for help, issue coupons and manage the money.</p></div><div class="group"><a class="btn sec small" href="/members/caregiver">Caregiver studio →</a></div></div>
  <div class="form-status" id="desk-status" role="status" aria-live="polite"></div>
@@ -163,5 +167,7 @@
 <script src="/assets/badges.js"></script>
 <script src="/assets/partners.js"></script>
 <script src="/assets/coupons.js"></script>
+<script src="/assets/vendor/qrcode.js"></script>
+<script src="/assets/my-coupons.js"></script>
 <script src="/assets/router.js"></script>
 </body></html>

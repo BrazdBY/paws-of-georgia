@@ -891,7 +891,7 @@ const langRu = {
   'The project pays the partner from donations, at the agreed price.':
     'Проект рассчитывается с партнёром из пожертвований по согласованной цене.',
   'Locations':
-    'Точки',
+    'Адреса',
   'Provides':
     'Предоставляет',
   'Product':
@@ -1183,4 +1183,41 @@ const langRu = {
     '{item} ({partner}): всё ещё нужно {amount}.',
   'Fund {amount}':
     'Пожертвовать {amount}',
+  // My coupons
+  'My coupons':
+    'Мои купоны',
+  'Show a coupon at the partner to receive the product or service. You never receive money.':
+    'Покажите купон у партнёра, чтобы получить товар или услугу. Деньги на руки не выдаются.',
+  'You have no coupons yet.':
+    'У вас пока нет купонов.',
+  'Ready to use':
+    'Можно использовать',
+  'Used':
+    'Использован',
+  'Expired':
+    'Срок истёк',
+  'Cancelled':
+    'Отменён',
+  'Valid until {date}':
+    'Действует до {date}',
+  'Used at {place} on {date}':
+    'Использован: {place}, {date}',
+  'This coupon expired on {date}.':
+    'Срок действия этого купона истёк {date}',
+  'The coupon was cancelled.':
+    'Купон отменён.',
+  'Show QR code':
+    'Показать QR-код',
+  'Open coupon':
+    'Открыть купон',
+  'QR code of the coupon':
+    'QR-код купона',
+  'Short code':
+    'Короткий код',
+  'Show this code at the partner. The QR code holds only the coupon code.':
+    'Покажите этот код у партнёра. В QR-коде только код купона.',
+  'The QR code could not be drawn on this device. Show the short code instead.':
+    'Не удалось нарисовать QR-код на этом устройстве. Покажите короткий код.',
+  'It has no QR code.':
+    'У него нет QR-кода.',
 };

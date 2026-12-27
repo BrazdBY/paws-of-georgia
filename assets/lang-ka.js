@@ -1182,4 +1182,41 @@ const langKa = {
     '{item} ({partner}): კვლავ საჭიროა {amount}.',
   'Fund {amount}':
     'დაფინანსება: {amount}',
+  // My coupons
+  'My coupons':
+    'ჩემი კუპონები',
+  'Show a coupon at the partner to receive the product or service. You never receive money.':
+    'აჩვენე კუპონი პარტნიორთან პროდუქტის ან მომსახურების მისაღებად. ფულს არასდროს მიიღებ.',
+  'You have no coupons yet.':
+    'კუპონები ჯერ არ გაქვს.',
+  'Ready to use':
+    'გამოსაყენებლად მზადაა',
+  'Used':
+    'გამოყენებულია',
+  'Expired':
+    'ვადაგასულია',
+  'Cancelled':
+    'გაუქმებულია',
+  'Valid until {date}':
+    'მოქმედებს: {date}',
+  'Used at {place} on {date}':
+    'გამოყენებულია: {place}, {date}',
+  'This coupon expired on {date}.':
+    'ამ კუპონის ვადა გავიდა: {date}.',
+  'The coupon was cancelled.':
+    'კუპონი გაუქმდა.',
+  'Show QR code':
+    'QR კოდის ჩვენება',
+  'Open coupon':
+    'კუპონის გახსნა',
+  'QR code of the coupon':
+    'კუპონის QR კოდი',
+  'Short code':
+    'მოკლე კოდი',
+  'Show this code at the partner. The QR code holds only the coupon code.':
+    'აჩვენე ეს კოდი პარტნიორთან. QR კოდში მხოლოდ კუპონის კოდია.',
+  'The QR code could not be drawn on this device. Show the short code instead.':
+    'QR კოდის დახატვა ამ მოწყობილობაზე ვერ მოხერხდა. აჩვენე მოკლე კოდი.',
+  'It has no QR code.':
+    'მას QR კოდი არ აქვს.',
 };

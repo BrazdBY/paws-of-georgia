@@ -69,7 +69,7 @@ assert.ok(
 assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'Inline <script> blocks are blocked by CSP');
 for (const file of [
   'index.html',
-  ...['ledger', 'catalog', 'impact', 'badges', 'partners', 'coupons', 'router'].map(
+  ...['ledger', 'catalog', 'impact', 'badges', 'partners', 'coupons', 'my-coupons', 'router'].map(
     n => 'assets/' + n + '.js',
   ),
 ]) {
@@ -94,7 +94,7 @@ body
   .forEach(addPageText);
 for (const match of body.matchAll(/\b(?:aria-label|alt|placeholder)="([^"]+)"/g))
   addPageText(match[1]);
-for (const name of ['router', 'ledger', 'catalog', 'impact', 'badges', 'partners', 'coupons'])
+for (const name of ['router', 'ledger', 'catalog', 'impact', 'badges', 'partners', 'coupons', 'my-coupons'])
   for (const match of read(name).matchAll(/\b(?:tr|msg)\(\s*'([^']+)'/g)) english.add(match[1]);
 const data = vm.runInNewContext(
   read('demo-store') +

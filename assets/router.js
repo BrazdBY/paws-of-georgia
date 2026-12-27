@@ -25,6 +25,11 @@ const routePolicy = {
     title: msg('Requests for help'),
     roles: ['caregiver', 'coordinator'],
   },
+  '/members/coupons': {
+    page: 'coupons',
+    title: msg('My coupons'),
+    roles: ['caregiver', 'coordinator'],
+  },
   '/members/coordinator': {
     page: 'desk',
     title: msg('Coordinator desk'),
@@ -92,6 +97,7 @@ function renderMemberBar() {
   q('#member-impact-link').hidden = !PawsAuth.has('donor');
   q('#member-care-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
   q('#member-requests-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
+  q('#member-coupons-link').hidden = !PawsAuth.has('caregiver', 'coordinator');
   q('#member-desk-link').hidden = !PawsAuth.has('coordinator');
   q('#member-current').innerHTML = account
     ? '<div class="notice">' +
@@ -266,6 +272,7 @@ function renderRoute() {
   renderDogCards();
   if (route.page === 'partners') renderPartners();
   if (route.page === 'requests') renderRequests(url.searchParams.get('dog'));
+  if (route.page === 'coupons') renderMyCoupons();
   if (route.page === 'desk') renderDesk();
   if (route.page === 'badges') {
     q('#badge-fallback').hidden = true;

@@ -146,6 +146,8 @@ for (const name of [
   'badges',
   'partners',
   'coupons',
+  'vendor/qrcode',
+  'my-coupons',
   'router',
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', name + '.js'), 'utf8'), ctx, {
@@ -1257,6 +1259,134 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   memory.set('pog-impact-v2', JSON.stringify(damaged));
   run('loadSaved()');
   assert.equal(run('ledger.requests.length'), 0, 'A damaged ledger is replaced by the example data');
+  run('resetDemo();PawsAuth.signOut()');
+}
+// My coupons: the list, the states, expiry, and the code that the QR library receives.
+{
+  const store = () => JSON.parse(memory.get('pog-impact-v2'));
+  const saved = () => store().ledger;
+  const write = ledger => memory.set('pog-impact-v2', JSON.stringify({ ...store(), ledger }));
+  const as = role => run(`PawsAuth.signIn('${role}')`);
+  const page = () => nodes.get('#my-coupon-list').innerHTML;
+  const reserved = () => saved().donations.reduce((t, d) => t + d.reserved + d.bReserved, 0);
+  const cardOf = (html, text) => html.split('<article').find(c => c.includes(text)) || '';
+  run('resetDemo()');
+  as('caregiver');
+  run("navigate('/members/coupons')");
+  assert.equal(location.pathname, '/members/coupons');
+  assert.match(page(), /You have no coupons yet\./);
+  run("createHelpRequest({ dog: 'luna', offer: 'food|bramblepaw', reason: 'Food for Luna' })");
+  as('coordinator');
+  assert.equal(run(`deskApprove(${JSON.stringify(saved().requests[0].id)})`).issued, true);
+  // A coordinator's own list does not hold the caregiver's coupon.
+  run("navigate('/members/coupons')");
+  assert.match(page(), /You have no coupons yet\./, "Another volunteer's coupons are not shown");
+  assert.equal(run('myCoupons().length'), 0);
+  assert.equal(run(`openCoupon(${JSON.stringify(saved().coupons[0].id)})`), false);
+  // A donor cannot open the page.
+  as('donor');
+  run("navigate('/members/coupons')");
+  assert.equal(location.pathname, '/members');
+
+  // The owner sees the coupon: item, dog, partner, locations, expiry date, state.
+  as('caregiver');
+  run("navigate('/members/coupons')");
+  const coupon = saved().coupons[0];
+  let card = page();
+  assert.match(card, /Luna · A bag of food/);
+  assert.match(card, /Bramblepaw Pet Shops/);
+  assert.match(card, /Locations: Tbilisi, Kutaisi, Batumi/);
+  assert.match(card, /Valid until /);
+  assert.match(card, /Ready to use/);
+  assert.match(card, /data-coupon-open=/);
+  assert.ok(!card.includes(coupon.code), 'The list does not show the code');
+
+  // The QR library gets the coupon code and nothing else.
+  run(`var seen = [];
+    var realQr = qrcode;
+    qrcode = function (type, level) {
+      const qr = realQr(type, level), add = qr.addData;
+      qr.addData = (...args) => { seen.push(args[0]); return add.apply(qr, args); };
+      return qr;
+    };`);
+  assert.equal(run(`openCoupon(${JSON.stringify(coupon.id)})`), true);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(seen)')), [coupon.code]);
+  const dialog = nodes.get('#dialog-body').innerHTML;
+  assert.match(dialog, /<svg class="coupon-qr"[^>]*viewBox="0 0 (\d+) \1"/);
+  const modules = Number(dialog.match(/viewBox="0 0 (\d+)/)[1]) - 8;
+  assert.ok(modules >= 21 && (modules - 17) % 4 === 0, 'A real QR size: ' + modules);
+  assert.match(dialog, /<rect[^>]*fill="#fff"\/><path d="M4 4h1v1h-1z[^"]*" fill="#000"\/>/);
+  assert.match(dialog, new RegExp('class="coupon-short"[^>]*>.*' + run(`PawsLedger.formatShort(${JSON.stringify(coupon.code)})`)));
+  assert.ok(!dialog.includes(coupon.code), 'The full code is only in the QR image');
+  assert.doesNotMatch(dialog, /Nino|Mariam|demo-/, 'No personal data');
+  assert.doesNotMatch(dialog, /<img|https?:/, 'Nothing is loaded from anywhere');
+  run('qrcode = realQr');
+
+  // Redeemed: where and when, and no QR code.
+  const redeemed = JSON.parse(
+    run(`JSON.stringify(PawsLedger.redeemCoupon(ledger, { code: ${JSON.stringify(coupon.code)},
+      partnerId: 'bramblepaw', location: 'bramblepaw-kutaisi', actor: 'partner-test', now: Date.now() }).state)`),
+  );
+  write(redeemed);
+  run("navigate('/members/coupons')");
+  card = page();
+  assert.match(card, /Used/);
+  assert.match(card, /Used at Bramblepaw Pet Shops, Kutaisi on /);
+  run(`openCoupon(${JSON.stringify(coupon.id)})`);
+  assert.doesNotMatch(nodes.get('#dialog-body').innerHTML, /<svg|coupon-short/);
+  assert.match(nodes.get('#dialog-body').innerHTML, /Used at Bramblepaw Pet Shops, Kutaisi on [\s\S]*It has no QR code\./);
+
+  // Cancelled and expired ones say so; usable ones come first.
+  run('resetDemo()');
+  as('caregiver');
+  run("createHelpRequest({ dog: 'luna', offer: 'food|bramblepaw', reason: 'First' })");
+  as('coordinator');
+  run(`deskApprove(${JSON.stringify(saved().requests[0].id)})`);
+  run(`deskCancel(${JSON.stringify(saved().coupons[0].id)}, 'Dog was adopted')`);
+  as('caregiver');
+  run("createHelpRequest({ dog: 'milo', offer: 'food|bramblepaw', reason: 'Second' })");
+  as('coordinator');
+  run(`deskApprove(${JSON.stringify(saved().requests[1].id)})`);
+  assert.equal(saved().coupons.length, 2);
+  const [first, second] = saved().coupons;
+  as('caregiver');
+  run("navigate('/members/coupons')");
+  assert.deepEqual(
+    JSON.parse(run('JSON.stringify(myCoupons().map(c => c.id))')),
+    [second.id, first.id],
+    'Coupons that can be used come first',
+  );
+  assert.match(cardOf(page(), 'Luna'), /Cancelled[\s\S]*The coupon was cancelled\. Reason: Dog was adopted/);
+  assert.doesNotMatch(cardOf(page(), 'Luna'), /Show QR code/);
+  assert.match(cardOf(page(), 'Milo'), /Show QR code/);
+
+  // Coupons past their date expire when the site is opened; the money goes back.
+  const before = reserved();
+  assert.ok(before > 0);
+  const old = saved();
+  old.coupons.find(c => c.id === second.id).expiresAt = Date.now() - 1000;
+  write(old);
+  assert.equal(run('expireDueCoupons()'), true);
+  const after = saved();
+  assert.equal(after.coupons.find(c => c.id === second.id).status, 'expired');
+  assert.equal(reserved(), 0, 'The money returned to where it came from');
+  assert.equal(after.requests[1].status, 'approved');
+  assert.equal(after.history.at(-1).action, 'coupons_expired');
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+  assert.equal(run('expireDueCoupons()'), false, 'Nothing more to expire');
+  run("navigate('/members/coupons')");
+  assert.match(cardOf(page(), 'Milo'), /Expired[\s\S]*This coupon expired on /);
+  run(`openCoupon(${JSON.stringify(second.id)})`);
+  assert.doesNotMatch(nodes.get('#dialog-body').innerHTML, /<svg/);
+  assert.match(nodes.get('#dialog-body').innerHTML, /This coupon expired on [\s\S]*It has no QR code\./);
+
+  // Other languages.
+  run("setLanguage('ka')");
+  assert.match(page(), /ვადაგასულია/);
+  run("setLanguage('ru')");
+  assert.match(page(), /Срок истёк/);
+  assert.match(page(), /Адреса: Тбилиси/);
+  run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }
 require('./ledger.cjs');
