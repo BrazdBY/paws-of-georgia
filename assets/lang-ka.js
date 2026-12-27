@@ -19,6 +19,8 @@ const langKa = {
     'დიდების დარბაზი',
   'Transparency':
     'გამჭვირვალობა',
+  'More':
+    'მეტი',
   'Sign in':
     'შესვლა',
   'Basket':

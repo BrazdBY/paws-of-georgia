@@ -34,3 +34,21 @@
 @media(max-width:520px){.language{font-size:11px;padding:7px 20px 7px 7px;background-position:right 7px center;background-size:9px 5.4px}}
 @media(max-width:1180px){:is(:lang(ka),:lang(ru)) .nav{height:auto;flex-wrap:wrap;padding-block:10px;gap:8px}:is(:lang(ka),:lang(ru)) .navlinks{order:3;width:100%;overflow-x:auto;white-space:nowrap;padding-block:5px}:is(:lang(ka),:lang(ru)) .header-actions{margin-left:auto}}
 .skip-link{position:absolute;left:12px;top:-100px;z-index:30;background:var(--green);color:#fff;padding:10px 16px;border-radius:8px;font-weight:750;text-decoration:none}.skip-link:focus{top:12px}main:focus,main :is(h1,h2):focus{outline:none}main :is(h1,h2):focus-visible{outline:3px solid #d87b40;outline-offset:3px}
+/* Public navigation: one line; items that do not fit move into the "More" list (router.js).
+   Without JavaScript the .js-fit class is never set and the links simply wrap. */
+.navlinks:not(.js-fit){flex-wrap:wrap}
+.navlinks.js-fit{display:flex;flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:center;overflow:visible;position:relative;white-space:nowrap;padding-block:5px}
+.navlinks.js-fit>a,.navlinks.js-fit>.nav-more{flex:0 0 auto}
+@media(max-width:900px){.navlinks.js-fit{flex:0 0 100%;justify-content:flex-start}}
+@media(max-width:1180px){:is(:lang(ka),:lang(ru)) .navlinks.js-fit{flex:0 0 100%;justify-content:flex-start}}
+.nav-more{position:static}
+.nav-more[hidden]{display:none}
+.nav-more>button{background:none;padding:0;font-size:13px;font-weight:650;color:inherit;display:inline-flex;align-items:center;gap:6px;border-bottom:2px solid transparent}
+@media(max-width:850px){.nav-more>button{font-size:12px}}
+.nav-more>button::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
+.nav-more>button[aria-expanded=true]::after{transform:rotate(225deg)}
+.nav-more.active>button{color:var(--green);font-weight:800;border-bottom-color:currentColor}
+.nav-more-list{position:absolute;top:100%;right:0;z-index:20;margin-top:8px;min-width:160px;max-width:calc(100vw - 30px);display:flex;flex-direction:column;gap:2px;background:var(--white);border:1px solid var(--line);border-radius:11px;padding:6px;box-shadow:0 12px 35px #24382b26;white-space:normal}
+.nav-more-list[hidden]{display:none}
+.nav-more-list a{display:block;padding:9px 12px;border-radius:8px;border-bottom:0!important}
+.nav-more-list a[aria-current=page]{background:var(--mint)}

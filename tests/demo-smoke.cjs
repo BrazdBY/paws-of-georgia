@@ -43,9 +43,26 @@ function element() {
       focused = this;
     },
     reset() {},
+    // Layout is measured in a real browser (tests/browser); here every size is zero.
+    append() {},
+    insertBefore() {},
+    contains() {
+      return false;
+    },
+    closest() {
+      return null;
+    },
+    getBoundingClientRect() {
+      return { width: 0 };
+    },
+    clientWidth: 0,
+    getAttribute(name) {
+      return this.attributes[name] ?? null;
+    },
   };
 }
 for (const m of html.matchAll(/\bid="([^"]+)"/g)) nodes.set('#' + m[1], element());
+nodes.set('.navlinks', element());
 const sections = [...html.matchAll(/data-pages="([^"]+)"/g)].map(m => ({
   ...element(),
   dataset: { pages: m[1] },
@@ -61,7 +78,9 @@ const document = {
     events[t] ??= [];
     events[t].push(f);
   },
-  body: { style: {} },
+  body: { style: {}, contains: () => true },
+  activeElement: null,
+  createElement: () => element(),
   documentElement: {},
   createTreeWalker: () => ({ nextNode: () => null }),
 };
@@ -109,6 +128,10 @@ const ctx = vm.createContext({
   setTimeout: () => 0,
   clearTimeout: () => {},
   NodeFilter: { SHOW_TEXT: 4 },
+  ResizeObserver: class {
+    observe() {}
+  },
+  getComputedStyle: () => ({ columnGap: '0px' }),
 });
 for (const name of [
   'demo-store',
@@ -501,6 +524,15 @@ run('needs[0].name=' + JSON.stringify(payload) + ";filter='all';renderNeeds()");
 assert.doesNotMatch(nodes.get('#need-list').innerHTML, /<img/);
 run('dogConfig.luna.bio=' + JSON.stringify(payload) + ";navigate('/dogs/luna')");
 assert.doesNotMatch(nodes.get('#dog-detail-content').innerHTML, /<img src=x/);
+// The "More" navigation button is translated; the five public links stay in index.html.
+run("setLanguage('ka')");
+assert.equal(nodes.get('.navlinks').querySelector('button'), null);
+assert.equal(run("tr('More')"), 'მეტი');
+run("setLanguage('ru')");
+assert.equal(run("tr('More')"), 'Ещё');
+run("setLanguage('en')");
+assert.equal(run("tr('More')"), 'More');
+assert.equal((html.match(/<nav class="navlinks"[^>]*>(.*?)<\/nav>/)[1].match(/<a /g) || []).length, 5);
 console.log(
   'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',
 );
