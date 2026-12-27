@@ -1037,7 +1037,7 @@ const langKa = {
   'Open requests for help':
     'დახმარების მოთხოვნების გახსნა',
   'Ask for a coupon for one product or service from a partner. You never receive money.':
-    'მოითხოვე პარტნიორისგან კუპონი ერთ პროდუქტზე ან მომსახურებაზე. ფულს არასდროს მიიღებ.',
+    'მოითხოვე კუპონი პარტნიორის ერთ პროდუქტზე ან მომსახურებაზე. ფულს არასდროს მიიღებ.',
   'Choose a dog and what it needs. A coordinator will approve or refuse it.':
     'აირჩიე ძაღლი და რა სჭირდება. კოორდინატორი მოთხოვნას დაამტკიცებს ან უარყოფს.',
   'Which dog is it for?':

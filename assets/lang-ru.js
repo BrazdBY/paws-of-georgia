@@ -523,7 +523,7 @@ const langRu = {
   'Completed rescue milestone':
     'Пройденный этап спасения',
   'New request for help':
-    'Новая просьба о помощи',
+    'Новый запрос о помощи',
   'Record purchase / expense evidence':
     'Записать покупку / расход',
   'Verify funded outcome':
@@ -1038,7 +1038,7 @@ const langRu = {
   'Open requests for help':
     'Открыть запросы о помощи',
   'Ask for a coupon for one product or service from a partner. You never receive money.':
-    'Запросите у партнёра купон на один товар или одну услугу. Деньги вы не получаете никогда.',
+    'Запросите купон на один товар или одну услугу партнёра. Деньги на руки не выдаются.',
   'Choose a dog and what it needs. A coordinator will approve or refuse it.':
     'Выберите собаку и то, что ей нужно. Координатор одобрит запрос или откажет.',
   'Which dog is it for?':
@@ -1156,9 +1156,9 @@ const langRu = {
   'Cancel coupon':
     'Отменить купон',
   'Nothing to decide.':
-    'Решений не требуется.',
+    'Новых запросов нет.',
   'Nothing is waiting for money.':
-    'Ничто не ждёт средств.',
+    'Ожидающих запросов нет.',
   'No coupons are issued.':
     'Выданных купонов нет.',
   'General fund, free: {amount}':
