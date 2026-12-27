@@ -124,6 +124,7 @@ const ctx = vm.createContext({
   },
   URL,
   URLSearchParams,
+  crypto: require('node:crypto').webcrypto,
   console,
   setTimeout: () => 0,
   clearTimeout: () => {},
@@ -144,6 +145,7 @@ for (const name of [
   'impact',
   'badges',
   'partners',
+  'coupons',
   'router',
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', name + '.js'), 'utf8'), ctx, {
@@ -477,7 +479,7 @@ assert.equal(nodes.get('#total-raised').textContent, '$1,988');
   run("resetDemo();PawsAuth.signIn('caregiver');navigate('/members/caregiver')");
   nodes.get('#care-note').value = 'Ate well today';
   nodes.get('#care-type').value = 'need';
-  nodes.get('#care-request').value = '40';
+  nodes.get('#care-reference').value = 'Invoice 40';
   // Language changed in another tab.
   memory.set('pog-language', '"ka"');
   fire('pog-language');
@@ -485,7 +487,7 @@ assert.equal(nodes.get('#total-raised').textContent, '$1,988');
   assert.equal(here(), '/members/caregiver');
   assert.equal(nodes.get('#care-note').value, 'Ate well today');
   assert.equal(nodes.get('#care-type').value, 'need');
-  assert.equal(nodes.get('#care-request').value, '40');
+  assert.equal(nodes.get('#care-reference').value, 'Invoice 40');
   // Language changed in this tab.
   run("setLanguage('ru')");
   assert.equal(run('language'), 'ru');
@@ -956,6 +958,307 @@ run("setLanguage('en');navigate('/')");
 assert.match(html, /id="give-any" data-pages="give"/);
 assert.match(html, /data-gift-form="pooled"/);
 assert.match(html, /The coordinator decides how to use this gift\./);
+// Requests for help, coupons, the coordinator desk, and two tabs that share the same data.
+{
+  const saved = () => JSON.parse(memory.get('pog-impact-v2')).ledger;
+  const mine = () => run('JSON.stringify(ledger)');
+  const asCaregiver = () => run("PawsAuth.signIn('caregiver')");
+  const asCoordinator = () => run("PawsAuth.signIn('coordinator')");
+  const submit = (id, extra = {}) => nodes.get(id).submit({ preventDefault() {}, ...extra });
+  const request = (dog, offer, reason) =>
+    run(`createHelpRequest(${JSON.stringify({ dog, offer, reason })})`);
+  const reserved = () => saved().donations.reduce((t, d) => t + d.reserved + d.bReserved, 0);
+  // An earlier check put markup into the first item's name; the real name is needed here.
+  run("needs[0].name = 'A bag of food'");
+  run('resetDemo()');
+
+  // Who may open the pages. The caregiver studio now sends a request for help to its own page.
+  asCaregiver();
+  run("navigate('/members/coordinator')");
+  assert.equal(location.pathname, '/members', 'A caregiver cannot open the coordinator desk');
+  assert.equal(new URL(location.href).searchParams.get('next'), '/members/coordinator');
+  run("navigate('/members/requests?dog=milo')");
+  assert.equal(location.pathname, '/members/requests');
+  assert.equal(nodes.get('#request-dog').value, 'milo');
+  assert.match(nodes.get('#request-dog').innerHTML, /value="luna"/);
+  assert.match(
+    nodes.get('#request-item').innerHTML,
+    /value="trainer\|quillon"[^>]*>A trainer visit · Quillon Dog Training · 60 GEL</,
+  );
+  nodes.get('#request-item').value = 'trainer|quillon';
+  nodes.get('#request-item').change();
+  assert.equal(nodes.get('#request-price').textContent, 'Price: 60 GEL at Quillon Dog Training');
+  nodes.get('#care-photo').files = [];
+  nodes.set('input[name=visibility]:checked', { value: 'public' });
+  nodes.get('#care-dog').value = 'luna';
+  nodes.get('#care-type').value = 'need';
+  nodes.get('#care-form').submit({ preventDefault() {} });
+  assert.equal(location.pathname, '/members/requests');
+  assert.equal(new URL(location.href).searchParams.get('dog'), 'luna');
+  assert.equal(run('careEvents.some(e => e.type === "need")'), false, 'No timeline entry any more');
+  nodes.get('#care-type').value = 'photo';
+
+  // A request needs a dog, an item from a partner and a reason.
+  nodes.get('#request-dog').value = 'luna';
+  nodes.get('#request-item').value = 'food|bramblepaw';
+  nodes.get('#request-reason').value = '   ';
+  submit('#request-form');
+  assert.equal(nodes.get('#request-status').textContent, 'Write why this is needed.');
+  assert.equal(saved().requests.length, 0);
+  nodes.get('#request-item').value = 'nothing|nobody';
+  nodes.get('#request-reason').value = 'Luna has no food';
+  submit('#request-form');
+  assert.equal(nodes.get('#request-status').textContent, 'Choose a product or service.');
+  assert.equal(request('nobody', 'food|bramblepaw', 'x').reason, 'no_dog');
+  assert.equal(request('luna', 'food|quillon', 'x').reason, 'no_item', 'Only what the partner provides');
+  nodes.get('#request-item').value = 'food|bramblepaw';
+  nodes.get('#request-reason').value = '  Luna has no food  ';
+  submit('#request-form');
+  assert.equal(nodes.get('#request-status').textContent, 'Request sent. A coordinator will decide on it.');
+  assert.equal(nodes.get('#request-reason').value, '');
+  let [food] = saved().requests;
+  assert.deepEqual(
+    [food.dog, food.item, food.partnerId, food.price, food.reason, food.status, food.requester],
+    ['luna', 'food', 'bramblepaw', 7000, 'Luna has no food', 'pending', 'demo-caregiver-nino'],
+  );
+  assert.match(nodes.get('#request-list').innerHTML, /Luna · A bag of food[\s\S]*Pending/);
+  // A donor, who may not request help, cannot create one.
+  run("PawsAuth.signIn('donor')");
+  assert.equal(request('luna', 'food|bramblepaw', 'x').reason, 'not_allowed');
+  assert.equal(saved().requests.length, 1);
+
+  // The desk shows the dog, item, partner, price and the money with its purposes.
+  asCaregiver();
+  request('luna', 'trainer|quillon', 'Luna pulls on the lead <img src=x onerror=alert(1)>');
+  asCoordinator();
+  run("navigate('/members/coordinator')");
+  assert.equal(location.pathname, '/members/coordinator');
+  const pending = nodes.get('#desk-pending').innerHTML;
+  assert.match(pending, /Luna · A bag of food/);
+  assert.match(pending, /Bramblepaw Pet Shops · 70 GEL/);
+  assert.match(pending, /Requested by Nino/);
+  assert.match(pending, /Money available for this: 70 GEL/);
+  assert.match(pending, /Given for this item, for any dog: 70 GEL/);
+  assert.match(pending, /Enough money: the coupon can be issued now\./);
+  assert.match(pending, /Luna · A trainer visit/);
+  assert.match(pending, /Not enough money\. Missing: 60 GEL\./);
+  assert.doesNotMatch(pending, /<img src=x/, 'A reason is shown as text');
+  assert.match(pending, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(nodes.get('#desk-funds').innerHTML, /General fund, free: 50 GEL/);
+  assert.match(nodes.get('#desk-funds').innerHTML, /Site budget, free: 0 GEL/);
+  assert.match(nodes.get('#desk-coupons').innerHTML, /No coupons are issued\./);
+
+  // Refusal needs a reason, and the requester sees it.
+  const [, trainer] = saved().requests;
+  assert.equal(run(`deskRefuse(${JSON.stringify(trainer.id)}, '  ')`).reason, 'invalid_reason');
+  assert.equal(saved().requests[1].status, 'pending');
+  run(`runDeskAction('refuse', ${JSON.stringify(trainer.id)}, 'Not this month')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Request refused.');
+  assert.equal(saved().requests[1].status, 'rejected');
+  asCaregiver();
+  run("navigate('/members/requests')");
+  assert.match(nodes.get('#request-list').innerHTML, /Refused[\s\S]*Reason for refusal: Not this month/);
+  asCoordinator();
+  // A refused request cannot be approved afterwards.
+  assert.equal(run(`deskApprove(${JSON.stringify(trainer.id)})`).reason, 'wrong_status');
+
+  // Their own request cannot be approved by the coordinator, and the page says why.
+  run("createHelpRequest({ dog: 'milo', offer: 'toy|bramblepaw', reason: 'A toy for Milo' })");
+  const own = saved().requests[2];
+  assert.equal(own.requester, 'demo-coordinator-mariam');
+  run("navigate('/members/coordinator')");
+  const ownCard = nodes.get('#desk-pending').innerHTML.split('<article').find(c => /A toy for Milo/.test(c));
+  assert.match(ownCard, /You cannot approve your own request\. Another coordinator must decide on it\./);
+  assert.match(ownCard, /data-desk="approve"[^>]*disabled/);
+  assert.equal(run(`deskApprove(${JSON.stringify(own.id)})`).reason, 'own_request');
+  run(`runDeskAction('approve', ${JSON.stringify(own.id)}, '')`);
+  assert.match(nodes.get('#desk-status').textContent, /cannot approve your own request/);
+  assert.equal(saved().requests[2].status, 'pending');
+  assert.equal(reserved(), 0);
+
+  // Enough money: approval reserves it and issues the coupon, with a random code.
+  run(`runDeskAction('approve', ${JSON.stringify(food.id)}, '')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Approved. The coupon is issued.');
+  let s = saved();
+  assert.equal(s.requests[0].status, 'issued');
+  assert.equal(s.requests[0].approver, 'demo-coordinator-mariam');
+  const [coupon] = s.coupons;
+  assert.equal(reserved(), 7000);
+  assert.equal(coupon.price, 7000);
+  assert.equal(coupon.partnerId, 'bramblepaw');
+  assert.match(coupon.code, /^[ABCDEFGHJKMNPQRSTVWXYZ2-9]{20}$/);
+  assert.doesNotMatch(coupon.code, /luna|food|7000|bramble/i, 'The code holds no names or amounts');
+  assert.match(nodes.get('#desk-coupons').innerHTML, /Short code: [A-Z2-9]{4}-[A-Z2-9]{4} · valid until/);
+  assert.ok(!nodes.get('#desk-coupons').innerHTML.includes(coupon.code), 'The full code is not shown');
+  asCaregiver();
+  run("navigate('/members/requests')");
+  assert.match(nodes.get('#request-list').innerHTML, /Coupon issued[\s\S]*Short code: [A-Z2-9]{4}-[A-Z2-9]{4}/);
+  assert.ok(coupon.code.startsWith(run(`PawsLedger.normalizeCode(${JSON.stringify(nodes.get('#request-list').innerHTML.match(/Short code: ([A-Z2-9-]{9})/)[1])})`)));
+  // Two coupons never get the same code.
+  const codes = new Set(Array.from({ length: 300 }, () => run('newCouponCode()')));
+  assert.equal(codes.size, 300);
+  asCoordinator();
+
+  // Too little money: the request stays approved, the page says how much is missing, donors
+  // can fund it on the dog's page (which shows no names or reasons), and then it is issued.
+  asCaregiver();
+  run("createHelpRequest({ dog: 'luna', offer: 'trainer|quillon', reason: 'Lead training' })");
+  asCoordinator();
+  const lead = saved().requests[3];
+  run(`runDeskAction('approve', ${JSON.stringify(lead.id)}, '')`);
+  assert.equal(
+    nodes.get('#desk-status').textContent,
+    'Approved. Not enough money yet: 60 GEL is missing.',
+  );
+  assert.equal(saved().requests[3].status, 'approved');
+  assert.equal(saved().coupons.length, 1);
+  assert.equal(reserved(), 7000, 'Nothing more is reserved');
+  const waiting = nodes.get('#desk-waiting').innerHTML;
+  assert.match(waiting, /Luna · A trainer visit/);
+  assert.match(waiting, /Not enough money\. Missing: 60 GEL\./);
+  assert.match(waiting, /Donors can fund the missing amount on the dog’s page\./);
+  assert.match(waiting, /data-desk="issue"[^>]*disabled/);
+  assert.equal(run(`deskIssue(${JSON.stringify(lead.id)})`).reason, 'insufficient_funds');
+  run("navigate('/dogs/luna')");
+  const dogPage = nodes.get('#dog-detail-content').innerHTML;
+  assert.match(dogPage, /Requests waiting for money/);
+  assert.match(dogPage, /A trainer visit from Quillon Dog Training: 60 GEL is still needed\./);
+  assert.match(dogPage, /Fund \$23/);
+  assert.doesNotMatch(dogPage, /Lead training|Requested by/, 'The public page shows no reasons or names');
+  run('cart = {}; persist()');
+  const fund = { dataset: { fundRequest: lead.id } };
+  events.click.forEach(f => f({ target: { closest: sel => (sel === '[data-fund-request]' ? fund : null) } }));
+  assert.equal(run("cart['gift:luna']"), 23);
+  run("PawsAuth.signIn('donor');confirmPledge()");
+  assert.equal(run('PawsLedger.fundsFor(ledger, "luna", "trainer").total'), 6210);
+  // The coordinator now issues it.
+  asCoordinator();
+  run("navigate('/members/coordinator')");
+  assert.doesNotMatch(
+    nodes.get('#desk-waiting').innerHTML.split('<article').find(c => /A trainer visit/.test(c)),
+    /data-desk="issue"[^>]*disabled/,
+  );
+  run(`runDeskAction('issue', ${JSON.stringify(lead.id)}, '')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'The coupon is issued.');
+  s = saved();
+  assert.equal(s.requests[3].status, 'issued');
+  assert.equal(s.coupons.length, 2);
+  assert.equal(reserved(), 7000 + 6000);
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+
+  // The fund and the site budget: only what is free can be moved.
+  run("navigate('/members/coordinator')");
+  assert.match(nodes.get('#desk-funds').innerHTML, /General fund, free: 50 GEL/);
+  for (const [text, message] of [
+    ['', 'Enter an amount in lari.'],
+    ['abc', 'The amount must be a number, for example 25.50.'],
+    ['0', 'The amount must be more than zero.'],
+    ['1.234', 'Use at most two decimals.'],
+    ['50.01', 'There is not enough free money for this.'],
+  ]) {
+    nodes.get('#desk-move-amount').value = text;
+    submit('#desk-move-form');
+    assert.equal(nodes.get('#desk-move-status').textContent, message, text);
+  }
+  assert.equal(saved().donations.reduce((t, d) => t + d.moved, 0), 0);
+  nodes.get('#desk-move-amount').value = '20.50';
+  submit('#desk-move-form');
+  assert.equal(nodes.get('#desk-move-status').textContent, '');
+  assert.equal(nodes.get('#desk-status').textContent, 'Moved 20.50 GEL to the site budget.');
+  assert.equal(nodes.get('#desk-move-amount').value, '');
+  assert.match(nodes.get('#desk-funds').innerHTML, /General fund, free: 29.50 GEL/);
+  assert.match(nodes.get('#desk-funds').innerHTML, /Site budget, free: 20.50 GEL/);
+  nodes.get('#desk-move-amount').value = '29.51';
+  submit('#desk-move-form');
+  assert.equal(nodes.get('#desk-move-status').textContent, 'There is not enough free money for this.');
+  nodes.get('#desk-move-amount').value = '29.50';
+  submit('#desk-move-form');
+  assert.match(nodes.get('#desk-funds').innerHTML, /General fund, free: 0 GEL/);
+  assert.match(nodes.get('#desk-funds').innerHTML, /Site budget, free: 50 GEL/);
+  // Only a coordinator can move money.
+  asCaregiver();
+  assert.equal(run("deskMove('1')").reason, 'not_allowed');
+  asCoordinator();
+
+  // Cancelling an issued coupon needs a reason; the money goes back to where it came from.
+  const lcoupon = saved().coupons[1];
+  // The gift for the dog (62.10 GEL) pays first; the site budget is not touched.
+  assert.deepEqual(lcoupon.allocations.map(a => [a.pool, a.amount]), [['direct', 6000]]);
+  assert.equal(run(`deskCancel(${JSON.stringify(lcoupon.id)}, '')`).reason, 'invalid_reason');
+  assert.equal(saved().coupons[1].status, 'issued');
+  run("navigate('/members/coordinator')");
+  const before = saved().donations.map(d => d.reserved);
+  run(`runDeskAction('cancel', ${JSON.stringify(lcoupon.id)}, 'Dog was adopted')`);
+  assert.equal(nodes.get('#desk-status').textContent, 'Coupon cancelled. The money is back where it came from.');
+  s = saved();
+  assert.equal(s.coupons[1].status, 'cancelled');
+  assert.equal(s.coupons[1].cancelReason, 'Dog was adopted');
+  assert.equal(reserved(), 7000);
+  assert.equal(run('PawsLedger.fundsFor(ledger, "luna", "trainer").total'), 6210 + 5000);
+  assert.notDeepEqual(before, s.donations.map(d => d.reserved));
+  assert.equal(s.requests[3].status, 'approved', 'The request can be paid again or refused');
+  asCaregiver();
+  run("navigate('/members/requests')");
+  assert.match(nodes.get('#request-list').innerHTML, /The coupon was cancelled\. Reason: Dog was adopted/);
+  // A cancelled coupon cannot be cancelled twice.
+  asCoordinator();
+  assert.equal(run(`deskCancel(${JSON.stringify(lcoupon.id)}, 'Again')`).reason, 'wrong_status');
+
+  // Two tabs: money that one tab reserved cannot be reserved again in the other.
+  run('resetDemo()');
+  asCaregiver();
+  run("createHelpRequest({ dog: 'luna', offer: 'food|bramblepaw', reason: 'First' })");
+  run("createHelpRequest({ dog: 'luna', offer: 'food|bramblepaw', reason: 'Second' })");
+  asCoordinator();
+  const [first, second] = saved().requests;
+  const staleTab = mine();
+  assert.equal(JSON.parse(staleTab).coupons.length, 0);
+  assert.equal(run(`deskApprove(${JSON.stringify(first.id)})`).issued, true);
+  assert.equal(reserved(), 7000);
+  // The other tab still has the old picture, in memory and on its page.
+  run(`ledger = ${staleTab}`);
+  assert.equal(run('ledger.coupons.length'), 0);
+  const late = run(`deskApprove(${JSON.stringify(second.id)})`);
+  assert.equal(late.ok, true);
+  assert.equal(late.issued, false, 'The 70 GEL food money was already reserved in the other tab');
+  assert.equal(late.missing, 7000);
+  assert.equal(saved().coupons.length, 1);
+  assert.equal(reserved(), 7000);
+  assert.equal(saved().requests[0].status, 'issued');
+  assert.equal(saved().requests[1].status, 'approved');
+  // The same request in the other tab cannot be issued or approved again either.
+  run(`ledger = ${staleTab}`);
+  assert.equal(run(`deskIssue(${JSON.stringify(first.id)})`).reason, 'request_in_use');
+  run(`ledger = ${staleTab}`);
+  assert.equal(run(`deskApprove(${JSON.stringify(first.id)})`).reason, 'wrong_status');
+  run(`ledger = ${staleTab}`);
+  assert.equal(run(`deskCancel('nothing', 'x')`).reason, 'not_found');
+  assert.equal(saved().coupons.length, 1);
+  assert.equal(reserved(), 7000);
+  assert.equal(run('PawsLedger.checkInvariants(ledger).length'), 0);
+  // The pages are drawn again when another tab saves.
+  run("navigate('/members/coordinator')");
+  const otherTab = saved();
+  otherTab.requests[1].status = 'rejected';
+  otherTab.requests[1].refusal = 'Seen in another tab';
+  memory.set('pog-impact-v2', JSON.stringify({ ...JSON.parse(memory.get('pog-impact-v2')), ledger: otherTab }));
+  events['window:storage'].forEach(f => f({ key: 'pog-impact-v2' }));
+  assert.doesNotMatch(nodes.get('#desk-waiting').innerHTML, /Luna · A bag of food/);
+
+  // Languages and a damaged ledger.
+  run("setLanguage('ka')");
+  assert.match(nodes.get('#desk-funds').innerHTML, /ზოგადი ფონდი, თავისუფალი/);
+  run("setLanguage('ru')");
+  assert.match(nodes.get('#desk-funds').innerHTML, /Общий фонд, свободно/);
+  assert.match(nodes.get('#desk-coupons').innerHTML, /Короткий код/);
+  run("setLanguage('en')");
+  const damaged = JSON.parse(memory.get('pog-impact-v2'));
+  damaged.ledger.requests[0].status = 'unknown';
+  memory.set('pog-impact-v2', JSON.stringify(damaged));
+  run('loadSaved()');
+  assert.equal(run('ledger.requests.length'), 0, 'A damaged ledger is replaced by the example data');
+  run('resetDemo();PawsAuth.signOut()');
+}
 require('./ledger.cjs');
 console.log(
   'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',

@@ -15,7 +15,7 @@
   <nav class="navlinks" aria-label="Public navigation"><a href="/give">Give help</a><a href="/dogs">Meet the dogs</a><a href="/fundraise">Fundraise</a><a href="/partners">Partners</a><a href="/hall-of-fame">Hall of Fame</a><a href="/transparency">Transparency</a></nav>
   <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
 </header>
-<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
+<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/members/impact">My impact</a><a id="member-care-link" href="/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/members/requests">Requests for help</a><a id="member-desk-link" href="/members/coordinator">Coordinator desk</a><a href="/members/badges">My badges</a><a href="/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
 <main id="top" class="wrap" tabindex="-1">
 <div class="link-banner" id="ref-banner"></div>
 <section class="hero" data-pages="home" hidden>
@@ -89,7 +89,7 @@
    <div id="care-milestone-row" hidden><label for="care-milestone">Milestone</label><select id="care-milestone"></select></div>
    <div id="care-allocation-row" hidden><label for="care-allocation">Linked funded item</label><select id="care-allocation"></select><div class="muted" id="care-allocation-hint" style="margin-top:5px"></div></div>
    <div id="care-expense-row" hidden><label for="care-expense">Amount actually spent (USD)</label><input id="care-expense" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal"><div class="muted">An unspent balance remains visible to the donor.</div><label for="care-reference">Invoice or receipt reference <span class="optional">(optional)</span></label><input id="care-reference" maxlength="100" placeholder="e.g. Clinic invoice 018"></div>
-   <div id="care-request-row" hidden><label for="care-request">Requested amount in USD <span class="optional">(optional)</span></label><input id="care-request" type="number" min="1" max="10000" step="1" placeholder="e.g. 40"></div>
+   <div id="care-request-row" class="notice" hidden>Help for a dog is requested as a coupon for one product or service. A coordinator decides on it. <a href="/members/requests">Open requests for help</a></div>
    <label for="care-note">What's happening?</label><textarea id="care-note" maxlength="650" placeholder="Ate well, went for a walk, settled into foster care…" rows="3"></textarea>
    <label for="care-photo">Add photos <span class="optional">(up to 3)</span></label><div class="upload-zone"><b>📷 Take or choose photos</b><small>Photos are stored only on this device in the demo</small><input id="care-photo" type="file" accept="image/*" multiple aria-label="Take or choose photos"></div><div class="file-list" id="care-file-list"></div>
    <fieldset><legend>Who can see this?</legend><div class="radio-line"><label><input type="radio" name="visibility" value="public" checked> Public</label><label><input type="radio" name="visibility" value="supporters"> Supporters only</label></div></fieldset>
@@ -99,6 +99,34 @@
  </div>
 </section>
 
+<section class="section route-page" id="requests" data-pages="requests" hidden>
+ <div class="section-head"><div><h2>Requests for help</h2><p>Ask for a coupon for one product or service from a partner. You never receive money.</p></div><div class="group"><a class="btn sec small" href="/members/caregiver">Caregiver studio →</a></div></div>
+ <div class="care-grid">
+  <form class="care-card" id="request-form" novalidate>
+   <h3>New request for help</h3><div class="muted">Choose a dog and what it needs. A coordinator will approve or refuse it.</div>
+   <label for="request-dog">Which dog is it for?</label><select id="request-dog"></select>
+   <label for="request-item">Which product or service?</label><select id="request-item" aria-describedby="request-price"></select>
+   <div class="muted" id="request-price" aria-live="polite"></div>
+   <label for="request-reason">Why is it needed?</label><textarea id="request-reason" maxlength="500" rows="4" aria-describedby="request-status"></textarea>
+   <button class="btn" type="submit">Send request →</button><div class="form-status" id="request-status" role="status" aria-live="polite"></div>
+  </form>
+  <aside class="care-card"><h3>My requests</h3><div id="request-list"></div></aside>
+ </div>
+</section>
+<section class="section route-page" id="desk" data-pages="desk" hidden>
+ <div class="section-head"><div><h2>Coordinator desk</h2><p>Decide on requests for help, issue coupons and manage the money.</p></div><div class="group"><a class="btn sec small" href="/members/caregiver">Caregiver studio →</a></div></div>
+ <div class="form-status" id="desk-status" role="status" aria-live="polite"></div>
+ <div class="care-grid desk-grid">
+  <div class="desk-main">
+   <div class="care-card"><h3>Requests to decide</h3><div id="desk-pending"></div></div>
+   <div class="care-card"><h3>Approved, waiting for money</h3><div id="desk-waiting"></div></div>
+   <div class="care-card"><h3>Issued coupons</h3><div id="desk-coupons"></div></div>
+  </div>
+  <aside class="care-card"><h3>General fund and site budget</h3><div id="desk-funds"></div>
+   <form id="desk-move-form" novalidate><label for="desk-move-amount">Amount to move to the site budget (GEL)</label><input id="desk-move-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="desk-move-status"><button class="btn small" type="submit">Move to the budget</button><div class="form-status error" id="desk-move-status" role="alert"></div></form>
+  </aside>
+ </div>
+</section>
 <section class="section route-page" id="ambassador" data-pages="fundraise" hidden>
  <div class="ambassador"><div><span class="pill">Fundraise together</span><h2 style="margin-top:13px">Multiply your kindness.</h2><p>Set a personal fundraising goal, invite your friends and see the help your community brings. Your network can fund an entire rescue mission.</p><div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:20px"><div><b style="font-size:27px">$200</b><div class="subtle">example personal goal</div></div><div><b style="font-size:27px">10 friends</b><div class="subtle">giving $20 each</div></div></div></div>
  <div class="mission"><h3 style="margin:0 0 3px">Create your personal mission</h3><small>Demo link generator · name is optional</small><form id="mission-form"><label for="amb-name">Display name</label><input id="amb-name" maxlength="40" placeholder="e.g. Alex"><label for="amb-goal">Your fundraising goal</label><select id="amb-goal"><option value="100">Raise $100</option><option value="200" selected>Raise $200</option><option value="500">Raise $500</option><option value="1000">Raise $1,000</option></select><button class="btn" type="submit">Create my share link →</button></form><div hidden id="mission-result" class="mission-link"><a id="mission-url" href="#"></a><button class="btn sec small" data-action="copy-mission">Copy my link</button></div></div></div>
@@ -134,5 +162,6 @@
 <script src="/assets/impact.js"></script>
 <script src="/assets/badges.js"></script>
 <script src="/assets/partners.js"></script>
+<script src="/assets/coupons.js"></script>
 <script src="/assets/router.js"></script>
 </body></html>
