@@ -100,6 +100,94 @@ function focusPageHeading() {
   heading.setAttribute('tabindex', '-1');
   heading.focus({ preventScroll: true });
 }
+/* Public navigation: keeps the links on one line and moves those that do not fit, in
+   their original order, into the "More" list. The links are the ones written in
+   index.html; they are moved, never copied. A closed list is hidden, so its links
+   cannot receive focus. */
+const navBar = q('.navlinks'),
+  navLinks = [...navBar.querySelectorAll('a')],
+  navMore = document.createElement('div'),
+  navButton = document.createElement('button'),
+  navList = document.createElement('div');
+navMore.className = 'nav-more';
+navMore.hidden = true;
+navButton.type = 'button';
+navButton.setAttribute('aria-expanded', 'false');
+navButton.setAttribute('aria-controls', 'nav-more-list');
+navList.id = 'nav-more-list';
+navList.className = 'nav-more-list';
+navList.hidden = true;
+navMore.append(navButton, navList);
+navBar.append(navMore);
+navBar.classList.add('js-fit');
+const navIsOpen = () => navButton.getAttribute('aria-expanded') === 'true';
+function setNavOpen(open, refocus = false) {
+  navButton.setAttribute('aria-expanded', String(open));
+  navList.hidden = !open;
+  if (!open && refocus) navButton.focus();
+}
+function layoutNav() {
+  const focused = navBar.contains(document.activeElement) ? document.activeElement : null,
+    wasOpen = navIsOpen();
+  navButton.textContent = tr('More');
+  navMore.hidden = true;
+  navMore.classList.remove('active');
+  navLinks.forEach(a => navBar.insertBefore(a, navMore));
+  const gap = parseFloat(getComputedStyle(navBar).columnGap) || 0,
+    width = navBar.clientWidth,
+    sizes = navLinks.map(a => a.getBoundingClientRect().width),
+    total = sizes.reduce((sum, w) => sum + w, 0) + gap * (sizes.length - 1);
+  let visible = navLinks.length;
+  if (total > width + 0.5) {
+    navMore.hidden = false;
+    let used = navMore.getBoundingClientRect().width;
+    visible = 0;
+    for (const w of sizes) {
+      if (used + gap + w > width + 0.5) break;
+      used += gap + w;
+      visible++;
+    }
+    const hiddenLinks = navLinks.slice(visible);
+    hiddenLinks.forEach(a => navList.append(a));
+    navMore.classList.toggle(
+      'active',
+      hiddenLinks.some(a => a.getAttribute('aria-current') === 'page'),
+    );
+  }
+  setNavOpen(wasOpen && !navMore.hidden);
+  // Moving an element drops its focus: give it back.
+  if (focused && document.activeElement !== focused) {
+    const shown = !focused.closest('[hidden]');
+    (shown ? focused : navMore.hidden ? navLinks[0] : navButton).focus({ preventScroll: true });
+  }
+}
+navButton.addEventListener('click', () => setNavOpen(!navIsOpen()));
+navList.addEventListener('click', e => {
+  if (e.target.closest('a')) setNavOpen(false);
+});
+document.addEventListener('click', e => {
+  if (!navMore.contains(e.target)) setNavOpen(false);
+});
+navMore.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && navIsOpen()) {
+    e.preventDefault();
+    setNavOpen(false, true);
+  }
+});
+navMore.addEventListener('focusout', e => {
+  if (e.relatedTarget && !navMore.contains(e.relatedTarget)) setNavOpen(false);
+});
+let navWidth = 0;
+new ResizeObserver(() => {
+  if (navBar.clientWidth !== navWidth) {
+    navWidth = navBar.clientWidth;
+    layoutNav();
+  }
+}).observe(navBar);
+window.addEventListener('resize', layoutNav);
+window.addEventListener('orientationchange', layoutNav);
+document.fonts?.ready.then(layoutNav);
+document.fonts?.addEventListener?.('loadingdone', layoutNav);
 function renderRoute() {
   let url = new URL(location.href),
     route = routeFor(url.pathname);
@@ -132,6 +220,7 @@ function renderRoute() {
     if (active) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
+  layoutNav();
   document.title = tr(route.title) + ' | Paws of Georgia';
   q('#signin-error').hidden = true;
   if (route.page === 'members') {

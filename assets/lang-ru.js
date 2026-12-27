@@ -20,6 +20,8 @@ const langRu = {
     'Зал славы',
   'Transparency':
     'Прозрачность',
+  'More':
+    'Ещё',
   'Sign in':
     'Войти',
   'Basket':
