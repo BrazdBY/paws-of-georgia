@@ -355,6 +355,46 @@ const balance = (s, k) => L.balances(s).groups[k];
   });
 }
 
+// A donation keeps the dollars shown to the donor and the rate used; examples are marked.
+{
+  const s0 = L.createState();
+  const d = ok(L.addDonation(s0, { id: 'a', item: 'food', amount: GEL(70), usd: 26, rate: 2.7, example: true, donor: 'alex', actor: 'x', now: T0 })).donations[0];
+  assert.equal(d.usd, 26);
+  assert.equal(d.rate, 2.7);
+  assert.equal(d.example, true);
+  const plain = ok(L.addDonation(s0, { id: 'b', amount: 100, actor: 'x', now: T0 })).donations[0];
+  assert.deepEqual([plain.usd, plain.rate, plain.example], [null, null, false]);
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, usd: 1.5, actor: 'x', now: T0 }), 'invalid_usd');
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, usd: -1, actor: 'x', now: T0 }), 'invalid_usd');
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, rate: 0, actor: 'x', now: T0 }), 'invalid_rate');
+  refuse(L.addDonation(s0, { id: 'c', amount: 100, rate: '2.7', actor: 'x', now: T0 }), 'invalid_rate');
+}
+
+// Saved ledger data is trusted only when it has the right shape and keeps every rule.
+{
+  const good = donate(L.createState(), { id: 'g1', item: 'food', amount: GEL(70), usd: 26, rate: 2.7 });
+  assert.equal(L.isSound(L.createState()), true);
+  assert.equal(L.isSound(JSON.parse(JSON.stringify(good))), true);
+  const broken = mutate => {
+    const copy = JSON.parse(JSON.stringify(good));
+    mutate(copy);
+    return L.isSound(copy);
+  };
+  for (const bad of [undefined, null, 'ledger', 5, [], {}, { donations: 'x' }])
+    assert.equal(L.isSound(bad), false, JSON.stringify(bad));
+  assert.equal(broken(s => delete s.history), false);
+  assert.equal(broken(s => (s.requests = {})), false);
+  assert.equal(broken(s => s.coupons.push(7)), false);
+  assert.equal(broken(s => (s.donations[0].spent = GEL(71))), false, 'More used than received');
+  assert.equal(broken(s => (s.donations[0].amount = 'a lot')), false);
+  assert.equal(broken(s => (s.donations[0].amount = 0)), false);
+  assert.equal(broken(s => (s.donations[0].reserved = -1)), false);
+  assert.equal(broken(s => (s.donations[0].dog = 5)), false);
+  assert.equal(broken(s => (s.donations[0].rate = 'x')), false);
+  assert.equal(broken(s => s.donations.push({ ...s.donations[0] })), false, 'Duplicate id');
+  assert.equal(broken(s => (s.donations[0].moved = 1)), false, 'Budget on purpose money');
+}
+
 // A long sequence of mixed operations: no balance goes negative and the sums always agree.
 {
   let seed = 12345;

@@ -139,6 +139,7 @@ for (const name of [
   'lang-ru',
   'i18n',
   'demo-data',
+  'ledger',
   'catalog',
   'impact',
   'badges',
@@ -582,6 +583,159 @@ assert.match(nodes.get('#partner-list').innerHTML, /70 лари/);
 run("setLanguage('ka')");
 assert.match(nodes.get('#partner-list').innerHTML, /თბილისი/);
 run("setLanguage('en');navigate('/')");
+// The ledger is the source for new donations; the old records keep their own status.
+{
+  const saved = () => JSON.parse(memory.get('pog-impact-v2'));
+  const examples = () => run('ledger.donations.map(d => d.id + ":" + d.example).join()');
+  run("resetDemo();PawsAuth.signIn('donor')");
+  // Example donations are in the ledger from the start, marked, and saved with the data.
+  assert.equal(run('ledger.donations.length'), 3);
+  assert.equal(run('ledger.donations.every(d => d.example === true)'), true);
+  assert.equal(run('PawsLedger.isSound(ledger)'), true);
+  assert.equal(saved().ledger.donations.length, 3);
+  const totalBefore = nodes.get('#total-raised').textContent;
+  run("add('chip','luna');add('foster','luna');add('foster','luna');add('food');confirmPledge()");
+  // One ledger donation per unit, with the item's price in tetri, the rate and the purpose.
+  const mine = JSON.parse(run('JSON.stringify(ledger.donations.filter(d => !d.example))'));
+  assert.deepEqual(
+    mine.map(d => [d.dog, d.item, d.amount, d.usd, d.rate, d.donor, d.example, d.spent]),
+    [
+      ['luna', 'chip', 4500, 17, 2.7, 'demo-donor-alex', false, 0],
+      ['luna', 'foster', 3000, 11, 2.7, 'demo-donor-alex', false, 0],
+      ['luna', 'foster', 3000, 11, 2.7, 'demo-donor-alex', false, 0],
+      [null, 'food', 7000, 26, 2.7, 'demo-donor-alex', false, 0],
+    ],
+  );
+  assert.equal(run('PawsLedger.isSound(ledger)'), true);
+  assert.equal(saved().ledger.donations.length, 7);
+  assert.equal(saved().ledger.history.length, 7);
+  // What the donor sees is the same as before: dollars, units and the Allocated status.
+  const added = run('records.filter(r => !r.sample).map(r => r.need + ":" + r.dog + ":" + r.units + ":" + r.amount + ":" + r.stage).join()');
+  assert.equal(added, 'chip:luna:1:17:1,foster:luna:2:22:1,food:pooled:1:26:1');
+  assert.equal(nodes.get('#total-raised').textContent, '$' + (1988 + 17 + 22 + 26).toLocaleString('en-US'));
+  assert.notEqual(totalBefore, nodes.get('#total-raised').textContent);
+  assert.equal(run('pledge.foster + pledge.chip + pledge.food'), 4);
+  assert.equal(run("dogFunded('luna', 'foster')"), 2 + 2);
+  // The derived status is not stored; the link to the ledger donations is.
+  const stored = saved().records.filter(r => !r.sample);
+  assert.equal(stored.every(r => !('stage' in r) && !('spentAmount' in r) && r.ledgerIds.length === r.units), true);
+  assert.ok(saved().records.filter(r => r.sample).every(r => 'stage' in r && !('ledgerIds' in r)));
+  // Status follows the ledger: one unit of two spent is still Allocated, both spent is Spent.
+  const foster = run("records.find(r => r.need === 'foster' && !r.sample)");
+  const spend = (id, by) => {
+    const s = saved();
+    s.ledger.donations.find(d => d.id === id).spent = by;
+    memory.set('pog-impact-v2', JSON.stringify(s));
+    run('loadSaved()');
+  };
+  spend(foster.ledgerIds[0], 3000);
+  assert.equal(run(`[recordById('${foster.id}').stage, recordById('${foster.id}').spentAmount].join()`), '1,11');
+  spend(foster.ledgerIds[1], 3000);
+  assert.equal(run(`[recordById('${foster.id}').stage, recordById('${foster.id}').spentAmount].join()`), '2,22');
+  assert.equal(run('myRecords().length'), 6);
+  assert.ok(!('stage' in saved().records.find(r => r.id === foster.id)));
+  // A donation whose ledger entries are missing still shows as Allocated.
+  spend(foster.ledgerIds[0], 0);
+  const s2 = saved();
+  s2.ledger.donations = s2.ledger.donations.filter(d => !foster.ledgerIds.includes(d.id));
+  memory.set('pog-impact-v2', JSON.stringify(s2));
+  run('loadSaved()');
+  assert.equal(run(`recordById('${foster.id}').stage`), 1);
+  // Money of ledger donations cannot also be spent by the old expense form.
+  run("resetDemo();add('foster','milo');confirmPledge()");
+  const fresh = run("records.at(-1).id");
+  run("PawsAuth.signIn('coordinator')");
+  nodes.get('#care-dog').value = 'milo';
+  nodes.get('#care-type').value = 'spent';
+  run('refreshCare()');
+  assert.doesNotMatch(nodes.get('#care-allocation').innerHTML, new RegExp(fresh));
+  nodes.get('#care-dog').value = 'luna';
+  run('refreshCare()');
+  assert.match(nodes.get('#care-allocation').innerHTML, /demo-luna-bed/, 'Examples keep the old form');
+  assert.throws(
+    () => run(`publishEvent(eventSpec('milo','spent','Invoice','supporters','${fresh}',0,0,[],20,'X'))`),
+    /correct stage/,
+  );
+  assert.equal(run(`recordById('${fresh}').stage`), 1);
+  nodes.get('#care-dog').value = 'luna';
+  nodes.get('#care-type').value = 'photo';
+  run('refreshCare()');
+  // Donations saved by the earlier version (no ledger at all) stay visible and use the old form.
+  const old = saved();
+  delete old.ledger;
+  old.records = old.records.filter(r => r.sample);
+  old.records.push({ id: 'old-luna', dog: 'luna', need: 'foster', units: 1, amount: 11, stage: 1, sample: false, donorId: 'demo-donor-alex', at: '2026-12-20T09:00:00Z' });
+  memory.set('pog-impact-v2', JSON.stringify(old));
+  run('loadSaved()');
+  assert.equal(run("recordById('old-luna').stage"), 1);
+  assert.equal(run('ledger.donations.length'), 3, 'No ledger saved: examples only');
+  run("PawsAuth.signIn('donor')");
+  assert.equal(run('myRecords().some(r => r.id === "old-luna")'), true);
+  run("PawsAuth.signIn('coordinator')");
+  nodes.get('#care-dog').value = 'luna';
+  nodes.get('#care-type').value = 'spent';
+  run('refreshCare()');
+  assert.match(nodes.get('#care-allocation').innerHTML, /old-luna/);
+  run("publishEvent(eventSpec('luna','spent','Invoice','supporters','old-luna',0,0,[],10,'OLD'))");
+  assert.equal(run("recordById('old-luna').stage"), 2);
+  assert.equal(saved().ledger.donations.length, 3);
+  nodes.get('#care-type').value = 'photo';
+  run('refreshCare()');
+  // A damaged saved ledger is replaced by the example data; the site does not fail.
+  run("resetDemo();PawsAuth.signIn('donor');add('chip','luna');confirmPledge()");
+  const keep = run("records.at(-1).id");
+  for (const damaged of ['text', 7, [], { donations: 'x' }, { donations: [], requests: [], coupons: [], expenses: [], settlements: [] }, { donations: [{ id: 'z', dog: null, item: null, amount: 100, moved: 0, reserved: 0, spent: 200, bReserved: 0, bSpent: 0 }], requests: [], coupons: [], expenses: [], settlements: [], history: [] }]) {
+    const s = saved();
+    s.ledger = damaged;
+    memory.set('pog-impact-v2', JSON.stringify(s));
+    run('loadSaved();renderSavedData()');
+    assert.equal(examples(), 'example-ledger-food:true,example-ledger-milo-trainer:true,example-ledger-general:true', JSON.stringify(damaged));
+    assert.equal(run(`recordById('${keep}').stage`), 1);
+    assert.equal(run('myRecords().length'), 4);
+  }
+  // Donating still works after that, and the ledger is saved again.
+  run("add('exam','milo');confirmPledge()");
+  assert.equal(saved().ledger.donations.length, 4);
+  assert.equal(run('PawsLedger.isSound(PawsStore.read("pog-impact-v2").ledger)'), true);
+  // A ledger donation made in another tab is kept, not overwritten.
+  run('resetDemo()');
+  const theirs = saved();
+  theirs.ledger.donations.push({ ...theirs.ledger.donations[0], id: 'other-tab' });
+  memory.set('pog-impact-v2', JSON.stringify(theirs));
+  run("add('exam');confirmPledge()");
+  assert.ok(saved().ledger.donations.some(d => d.id === 'other-tab'), 'Ledger donation from another tab was lost');
+  assert.equal(saved().ledger.donations.length, 5);
+  // The same basket is never donated twice, and when storage is full nothing changes.
+  const count = () => saved().ledger.donations.length;
+  const n = count();
+  run("add('exam')");
+  const setItem = ctx.localStorage.setItem;
+  ctx.localStorage.setItem = (key, value) => {
+    if (key === 'pog-impact-v2') throw new Error('Storage is full');
+    setItem(key, value);
+  };
+  run('confirmPledge()');
+  ctx.localStorage.setItem = setItem;
+  assert.equal(count(), n, 'A donation that could not be saved must not reach the ledger');
+  assert.equal(run('ledger.donations.length'), n, 'Nor the ledger in this tab');
+  assert.equal(memory.get('pog-cart'), '{"exam":1}');
+  run('confirmPledge()');
+  assert.equal(count(), n + 1);
+  run('confirmPledge()');
+  assert.equal(count(), n + 1, 'The same basket is not donated twice');
+  // Reset demo clears the ledger back to the examples, here and in the saved data.
+  run('resetDemo()');
+  assert.equal(examples(), 'example-ledger-food:true,example-ledger-milo-trainer:true,example-ledger-general:true');
+  assert.equal(saved().ledger.donations.length, 3);
+  assert.equal(saved().ledger.history.length, 3);
+  // Clearing all site data does the same in another tab.
+  run("PawsAuth.signIn('donor');add('exam');confirmPledge()");
+  assert.equal(run('ledger.donations.length'), 4);
+  memory.clear();
+  events['window:storage'].forEach(f => f({ key: null }));
+  assert.equal(run('ledger.donations.length'), 3);
+  run('resetDemo();PawsAuth.signOut()');
+}
 require('./ledger.cjs');
 console.log(
   'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',

@@ -57,17 +57,30 @@
 
   const exists = (list, id) => list.some(x => x.id === id);
 
-  function addDonation(state, { id, dog = null, item = null, amount, donor = null, actor, now }) {
+  const isUsd = n => n === null || (Number.isSafeInteger(n) && n >= 0);
+  const isRate = n => n === null || (typeof n === 'number' && Number.isFinite(n) && n > 0);
+
+  // `amount` is in tetri. `usd` (whole dollars) and `rate` (lari per dollar) record what the
+  // donor was shown and the rate used for it. `example` marks made-up donations.
+  function addDonation(
+    state,
+    { id, dog = null, item = null, amount, donor = null, usd = null, rate = null, example = false, actor, now },
+  ) {
     return operate(state, actor, now, s => {
       if (!isId(id) || exists(s.donations, id)) return fail('invalid_id');
       if (!isAmount(amount)) return fail('invalid_amount');
       if ((dog !== null && !isId(dog)) || (item !== null && !isId(item))) return fail('invalid_purpose');
+      if (!isUsd(usd)) return fail('invalid_usd');
+      if (!isRate(rate)) return fail('invalid_rate');
       s.donations.push({
         id,
         dog,
         item,
         amount,
         donor,
+        usd,
+        rate,
+        example: example === true,
         moved: 0,
         reserved: 0,
         spent: 0,
@@ -481,9 +494,34 @@
     return problems;
   }
 
+  // True when saved data has the shape of a ledger and keeps every rule. Used before saved data
+  // is trusted, so that a damaged ledger is replaced instead of breaking the site.
+  function isSound(state) {
+    try {
+      if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
+      const lists = Object.keys(createState());
+      if (!lists.every(k => Array.isArray(state[k]))) return false;
+      const plain = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+      if (!lists.every(k => state[k].every(plain))) return false;
+      const ids = new Set();
+      for (const d of state.donations) {
+        if (!isId(d.id) || ids.has(d.id)) return false;
+        ids.add(d.id);
+        if (!(d.dog === null || isId(d.dog)) || !(d.item === null || isId(d.item))) return false;
+        for (const f of ['moved', 'reserved', 'spent', 'bReserved', 'bSpent'])
+          if (!Number.isSafeInteger(d[f]) || d[f] < 0) return false;
+        if (!isAmount(d.amount) || !isUsd(d.usd ?? null) || !isRate(d.rate ?? null)) return false;
+      }
+      return checkInvariants(state).length === 0;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     COUPON_DAYS,
     createState,
+    isSound,
     addDonation,
     splitDonation,
     moveToBudget,

@@ -316,6 +316,13 @@ const seedRecords = [
     at: '2026-12-19T09:30:00Z',
   },
 ];
+// Example donations in the ledger (amounts in tetri), so that later screens have something to
+// show. They are not part of any donor's records and are marked as examples.
+const seedLedgerDonations = [
+  { id: 'example-ledger-food', dog: null, item: 'food', amount: 7000, usd: usdFromTetri(7000) },
+  { id: 'example-ledger-milo-trainer', dog: 'milo', item: 'trainer', amount: 6000, usd: usdFromTetri(6000) },
+  { id: 'example-ledger-general', dog: null, item: null, amount: 5000, usd: usdFromTetri(5000) },
+];
 const seedEvents = [
   {
     id: 'example-food',
