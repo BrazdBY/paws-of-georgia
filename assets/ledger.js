@@ -42,6 +42,7 @@
     const out = body(draft);
     if (out.ok === false) return out;
     const { entry, ...rest } = out;
+    if (!entry) return { ok: true, state, ...rest };
     draft.history.push({
       seq: draft.history.length + 1,
       actor,
@@ -147,6 +148,15 @@
       const d = donationOf(s, a.donationId);
       d[a.pool === 'budget' ? 'bReserved' : 'reserved'] -= a.amount;
       d[a.pool === 'budget' ? 'bSpent' : 'spent'] += a.amount;
+    }
+  }
+
+  // Reverses `spend`: a redemption undone puts the money back into the reserve.
+  function unspend(s, allocations) {
+    for (const a of allocations) {
+      const d = donationOf(s, a.donationId);
+      d[a.pool === 'budget' ? 'bReserved' : 'reserved'] += a.amount;
+      d[a.pool === 'budget' ? 'bSpent' : 'spent'] -= a.amount;
     }
   }
 
@@ -262,6 +272,8 @@
           total += c.price;
           ids.push(c.id);
         }
+      // Nothing expired: no change and no history entry.
+      if (!ids.length) return { expired: ids, entry: null };
       return { expired: ids, entry: { action: 'coupons_expired', amount: total, detail: { ids } } };
     });
   }
@@ -278,6 +290,8 @@
       if (c.status === 'redeemed' || c.status === 'paid')
         return fail('already_redeemed', { at: c.redeemedAt, location: c.redeemedLocation });
       if (c.status === 'expired' || now >= c.expiresAt) return fail('expired');
+      // The money is spent at redemption; the project then owes it to the partner.
+      spend(s, c.allocations);
       c.status = 'redeemed';
       c.redeemedAt = now;
       c.redeemedLocation = location;
@@ -293,6 +307,7 @@
       if (!c) return fail('not_found');
       if (c.settlementId !== null) return fail('in_settlement');
       if (c.status !== 'redeemed') return fail('wrong_status', { status: c.status });
+      unspend(s, c.allocations);
       c.status = 'issued';
       c.redeemedAt = null;
       c.redeemedLocation = null;
@@ -338,9 +353,8 @@
       if (!st) return fail('not_found');
       if (st.status === 'paid') return fail('already_paid', { at: st.paidAt });
       for (const id of st.couponIds) {
-        const c = couponOf(s, id);
-        spend(s, c.allocations);
-        c.status = 'paid';
+        // Only records that the debt to the partner is paid; donation balances do not change.
+        couponOf(s, id).status = 'paid';
       }
       st.status = 'paid';
       st.paidAt = now;
@@ -370,6 +384,7 @@
         actual: null,
         status: 'reserved',
         allocations,
+        spentAllocations: [],
         recordedAt: null,
       });
       return { expenseId: id, entry: { action: 'expense_reserved', amount: max, ref: id } };
@@ -395,6 +410,7 @@
       }
       spend(s, used);
       release(s, back);
+      e.spentAllocations = used;
       e.actual = actual;
       e.status = 'recorded';
       e.recordedAt = now;
@@ -436,7 +452,14 @@
       budget.spent += d.bSpent;
       budget.available += budgetFree(d);
     }
-    return { groups, budget };
+    // Owed: redeemed and not yet paid. Paid: settled with the partner.
+    const partners = {};
+    for (const c of state.coupons) {
+      if (c.status !== 'redeemed' && c.status !== 'paid') continue;
+      const p = (partners[c.partnerId] ??= { owed: 0, paid: 0 });
+      p[c.status === 'paid' ? 'paid' : 'owed'] += c.price;
+    }
+    return { groups, budget, partners };
   }
 
   // Returns a list of broken rules (empty when the state is sound).

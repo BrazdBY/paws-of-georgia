@@ -230,13 +230,52 @@ const balance = (s, k) => L.balances(s).groups[k];
     paid.coupons.map(c => c.status),
     ['paid', 'paid', 'redeemed'],
   );
-  assert.equal(balance(paid, '*/food').spent, GEL(40));
-  assert.equal(balance(paid, '*/food').reserved, GEL(20));
+  assert.equal(balance(paid, '*/food').spent, GEL(60));
+  assert.equal(balance(paid, '*/food').reserved, 0);
+  assert.deepEqual(L.balances(paid).partners, {
+    'shop-a': { owed: 0, paid: GEL(40) },
+    'shop-b': { owed: GEL(20), paid: 0 },
+  });
+  assert.equal(JSON.stringify(paid.donations), JSON.stringify(settled.donations), 'Paying changes no donation balance');
   const twice = refuse(L.markSettlementPaid(paid, { settlementId: 'st1', actor: 'coord', now: T0 }), 'already_paid');
   assert.equal(twice.at, T0 + 9500);
   refuse(L.markSettlementPaid(paid, { settlementId: 'none', actor: 'coord', now: T0 }), 'not_found');
   refuse(L.cancelCoupon(paid, { couponId: 'c1', actor: 'coord', now: T0 }), 'wrong_status');
   refuse(L.redeemCoupon(paid, { code: 'S1', partnerId: 'shop-a', location: 'l', actor: 'a', now: T0 }), 'already_redeemed');
+}
+
+// Money is spent at redemption; payment only settles the debt to the partner.
+{
+  let s = donate(L.createState(), { item: 'food', amount: GEL(100) });
+  s = approved(s, { id: 'r1' });
+  s = ok(issue(s, { requestId: 'r1', couponId: 'c1', code: 'M1', price: GEL(70) }));
+  assert.equal(balance(s, '*/food').reserved, GEL(70));
+  s = ok(L.redeemCoupon(s, { code: 'M1', partnerId: 'shop-a', location: 'l', actor: 'clerk', now: T0 + 1 }));
+  const red = s;
+  assert.equal(balance(s, '*/food').spent, GEL(70));
+  assert.equal(balance(s, '*/food').reserved, 0);
+  assert.deepEqual(L.balances(s).partners['shop-a'], { owed: GEL(70), paid: 0 });
+  const undone = ok(L.undoRedemption(s, { couponId: 'c1', actor: 'coord', now: T0 + 2 }));
+  assert.equal(balance(undone, '*/food').reserved, GEL(70));
+  assert.equal(balance(undone, '*/food').spent, 0);
+  assert.deepEqual(L.balances(undone).partners, {});
+  s = ok(L.createSettlement(red, { id: 'st1', partnerId: 'shop-a', from: 0, to: T0 + 10, actor: 'coord', now: T0 + 3 }));
+  s = ok(L.markSettlementPaid(s, { settlementId: 'st1', actor: 'coord', now: T0 + 4 }));
+  assert.equal(balance(s, '*/food').spent, GEL(70));
+  assert.deepEqual(L.balances(s).partners['shop-a'], { owed: 0, paid: GEL(70) });
+}
+
+// expireCoupons adds no history entry when nothing expired.
+{
+  let s = donate(L.createState(), { item: 'food', amount: GEL(100) });
+  const none = ok(L.expireCoupons(s, { actor: 'system', now: T0 }));
+  assert.equal(none.history.length, s.history.length);
+  s = approved(s, { id: 'r1' });
+  s = ok(issue(s, { requestId: 'r1', code: 'E1' }));
+  const same = ok(L.expireCoupons(s, { actor: 'system', now: T0 + DAY }));
+  assert.equal(same.history.length, s.history.length);
+  const gone = ok(L.expireCoupons(s, { actor: 'system', now: T0 + 30 * DAY }));
+  assert.equal(gone.history.length, s.history.length + 1);
 }
 
 // Expenses: reserve a maximum, record the actual; one request is paid only once.
@@ -271,6 +310,11 @@ const balance = (s, k) => L.balances(s).groups[k];
     m.donations.map(d => [d.id, d.spent, d.reserved]),
     [['a', GEL(50), 0], ['b', GEL(10), 0]],
   );
+  // The reserve keeps the maximum; the real share taken from each donation is stored apart.
+  const e = m.expenses[0];
+  assert.deepEqual(e.allocations.map(a => [a.donationId, a.amount]), [['a', GEL(50)], ['b', GEL(50)]]);
+  assert.deepEqual(e.spentAllocations.map(a => [a.donationId, a.amount]), [['a', GEL(50)], ['b', GEL(10)]]);
+  assert.equal(e.spentAllocations.reduce((t, a) => t + a.amount, 0), e.actual);
 }
 
 // Splitting a donation larger than the need.
@@ -404,7 +448,8 @@ const balance = (s, k) => L.balances(s).groups[k];
     if (r.ok) {
       applied++;
       s = deepFreeze(r.state);
-      assert.equal(s.history.length, historyLength + 1, 'Each operation adds one entry');
+      const quiet = r.expired && r.expired.length === 0;
+      assert.equal(s.history.length, historyLength + (quiet ? 0 : 1), 'Each operation adds one entry');
       historyLength = s.history.length;
     } else refused++;
     assert.deepEqual(L.checkInvariants(s), [], 'Step ' + step);
