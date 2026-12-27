@@ -92,6 +92,7 @@ jobs:
           - Follow AGENTS.md and CONTRIBUTING.md. Stay strictly within the issue.
           - Add or update a regression test when behaviour changes. Never weaken a test.
           - Run these before finishing, and fix what fails: node scripts/check-demo.cjs, node tests/demo-smoke.cjs, node tests/server-smoke.cjs
+          - Run each of these exactly as written, one command per call. Every other shell command is refused.
           - Do not touch .github/. Do not use git: the workflow commits and opens the pull request.
           - If files contain merge conflict markers, resolve them.
           - Existing changes on this branch are your earlier attempt. The owner's latest comments say what to change.
