@@ -1291,6 +1291,8 @@ const langRu = {
   'The payment reference is too long.': 'Номер или пометка платежа слишком длинные.',
   'Nothing to settle: no redeemed coupons are waiting in this period. Nothing was created.':
     'Рассчитывать нечего: в этом периоде нет погашенных купонов, ожидающих расчёта. Ничего не создано.',
+  'The list of coupons has changed. Check the new list and total, then create the settlement.':
+    'Список купонов изменился. Проверьте новый список и итог, затем создайте расчёт.',
   'This settlement is already marked as paid.': 'Этот расчёт уже отмечен как оплаченный.',
   'Choose one of the partner’s locations.': 'Выберите один из адресов партнёра.',
   '{n} coupon, total {total}|{n} coupons, total {total}':

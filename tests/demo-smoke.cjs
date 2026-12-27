@@ -1834,6 +1834,9 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   assert.equal(saved().settlements[0].id, 'other-tab');
   // Back to the state before the other tab, to go on with this tab's own settlement.
   write(JSON.parse(before));
+  // The list on the page is now out of date: it is shown again before anything is created.
+  assert.equal(run("runSettleAction('create').reason"), 'list_changed');
+  assert.equal(saved().settlements.length, 0);
   assert.equal(run("runSettleAction('create').ok"), true);
   assert.equal(status(), 'Settlement created: 1 coupon, total 70 GEL.');
   assert.equal(saved().settlements.length, 1);

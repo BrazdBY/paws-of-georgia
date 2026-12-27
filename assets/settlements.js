@@ -60,8 +60,11 @@ function settlementPreview(choice = settleChoice()) {
     to: choice.period.to,
   });
 }
-// Creates the settlement on the latest saved data. Nothing is created for an empty period.
-function createSettlementNow(choice = settleChoice()) {
+// The ids of the coupons in the list on the page, or null when no list is shown.
+let shownCoupons = null;
+// Creates the settlement on the latest saved data. `expected` holds the coupons shown on the
+// page. Nothing is created for an empty period or when the list has changed since.
+function createSettlementNow(choice = settleChoice(), expected = null) {
   if (!choice.partner) return { ok: false, reason: 'no_partner' };
   if (!choice.period.ok) return choice.period;
   return commitLedger(['coordinator'], (state, actor, now) =>
@@ -72,6 +75,7 @@ function createSettlementNow(choice = settleChoice()) {
       locations: choice.partner.locations.map(l => l.id),
       from: choice.period.from,
       to: choice.period.to,
+      expected,
       actor,
       now,
     }),
@@ -102,6 +106,7 @@ const settleErrors = {
   invalid_time: msg('The payment day cannot be in the future.'),
   invalid_reference: msg('The payment reference is too long.'),
   nothing_to_settle: msg('Nothing to settle: no redeemed coupons are waiting in this period. Nothing was created.'),
+  list_changed: msg('The list of coupons has changed. Check the new list and total, then create the settlement.'),
   already_paid: msg('This settlement is already marked as paid.'),
   not_found: msg('This was changed in another tab or window. The page now shows how it is.'),
   invalid_location: msg('Choose one of the partner’s locations.'),
@@ -125,7 +130,8 @@ function placeText(partnerId, location) {
   return partner && partner.locations.length > 1 ? (place ? tr(place.city) : tr('All locations')) : '';
 }
 // The days of a period as shown: the last day is the day before `to`.
-const periodText = (from, to) => dateText(from) + ' – ' + dateText(to - 1);
+const periodText = (from, to) =>
+  dateText(from) === dateText(to - 1) ? dateText(from) : dateText(from) + ' – ' + dateText(to - 1);
 function couponLines(coupons) {
   return (
     '<ul class="settle-coupons">' +
@@ -142,6 +148,7 @@ function couponLines(coupons) {
 }
 function renderSettlePreview() {
   const box = q('#settle-preview');
+  shownCoupons = null;
   if (!q('#settle-from').value && !q('#settle-to').value) {
     box.innerHTML = '';
     return;
@@ -151,6 +158,7 @@ function renderSettlePreview() {
     box.innerHTML = '<div class="care-card"><p class="notice">' + esc(settleError(out)) + '</p></div>';
     return;
   }
+  shownCoupons = out.coupons.map(c => c.id);
   box.innerHTML = out.coupons.length
     ? '<div class="care-card"><h3>' +
       esc(tr('Redeemed coupons not in a settlement')) +
@@ -295,7 +303,7 @@ function runSettleAction(action, id) {
   let out, done;
   if (action === 'create') {
     // An empty list is refused by the rules (nothing_to_settle) and creates nothing.
-    out = createSettlementNow(settleChoice());
+    out = createSettlementNow(settleChoice(), shownCoupons);
     if (out.ok)
       done = tr('Settlement created: {summary}.', {
         summary: couponCount(ledger.settlements.find(s => s.id === out.settlementId).couponIds.length, out.total),

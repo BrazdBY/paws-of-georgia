@@ -300,6 +300,8 @@ const balance = (s, k) => L.balances(s).groups[k];
   refuse(L.createSettlement(s, { id: 'e2', partnerId: 'shop-a', location: 'a-2', from: T0 + 250, to: T0 + 900, actor: 'coord', now: T0 + 1000 }), 'nothing_to_settle');
 
   // One place only: its coupons are fixed with their total; the others stay unsettled.
+  // A list that is not the one the coordinator saw is refused.
+  refuse(L.createSettlement(s, { id: 'e3', partnerId: 'shop-a', from: T0, to: T0 + 1000, expected: ['other'], actor: 'coord', now: T0 + 1000 }), 'list_changed');
   const one = ok(L.createSettlement(s, { id: 'st-1', partnerId: 'shop-a', location: 'a-1', locations: places, from: T0, to: T0 + 1000, actor: 'coord', now: T0 + 1000 }));
   assert.deepEqual(one.settlements[0].couponIds, ['k1', 'k3', 'k4']);
   assert.equal(one.settlements[0].total, GEL(80));

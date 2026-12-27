@@ -1265,7 +1265,7 @@ const langKa = {
   'You have not redeemed any coupons yet.': 'ჯერ არც ერთი კუპონი არ გამოგიყენებია.',
   'Settlements with partners': 'ანგარიშსწორება პარტნიორებთან',
   'See what the project owes each partner for redeemed coupons, and record when it was paid.':
-    'ნახეთ, რამდენი ემართება პროექტს თითოეული პარტნიორის წინაშე გამოყენებული კუპონებისთვის, და ჩაწერეთ, როდის გადაიხადა.',
+    'ნახე, რამდენი აქვს პროექტს გადასახდელი თითოეული პარტნიორისთვის გამოყენებული კუპონების გამო, და ჩაწერე, როდის გადაიხადა.',
   'No real payment is made here. Marking a settlement as paid only records a payment that was made outside this demo.':
     'აქ რეალური გადახდა არ სრულდება. ანგარიშსწორების გადახდილად მონიშვნა მხოლოდ ინახავს გადახდას, რომელიც ამ დემოს გარეთ შესრულდა.',
   'New settlement': 'ახალი ანგარიშსწორება',
@@ -1278,20 +1278,22 @@ const langKa = {
   'Settlements': 'ანგარიშსწორებები',
   'Owed and paid, by partner': 'დავალიანება და გადახდილი, პარტნიორების მიხედვით',
   'Redeemed coupons are already counted as spent in the donation balances. Spent is not the same as paid: a partner is paid only when a settlement is marked as paid.':
-    'გამოყენებული კუპონები შეწირულობების ნაშთებში უკვე დახარჯულად ითვლება. დახარჯული არ ნიშნავს გადახდილს: პარტნიორს გადახდილი აქვს მხოლოდ მაშინ, როცა ანგარიშსწორება გადახდილად არის მონიშნული.',
-  'Your settlements': 'თქვენი ანგარიშსწორებები',
+    'გამოყენებული კუპონები შემოწირულობების ნაშთებში უკვე დახარჯულად ითვლება. დახარჯული არ ნიშნავს გადახდილს: პარტნიორს გადახდილი აქვს მხოლოდ მაშინ, როცა ანგარიშსწორება გადახდილად არის მონიშნული.',
+  'Your settlements': 'შენი ანგარიშსწორებები',
   'The project pays you for redeemed coupons in settlements. This page only shows them; it makes no payment.':
-    'პროექტი გამოყენებულ კუპონებს ანგარიშსწორებებით გიხდით. ეს გვერდი მხოლოდ აჩვენებს მათ და გადახდას არ ასრულებს.',
-  'Choose a partner.': 'აირჩიეთ პარტნიორი.',
-  'Choose the first and the last day of the period.': 'აირჩიეთ პერიოდის პირველი და ბოლო დღე.',
+    'პროექტი გამოყენებულ კუპონებს ანგარიშსწორებებით გიხდის. ეს გვერდი მხოლოდ აჩვენებს მათ და გადახდას არ ასრულებს.',
+  'Choose a partner.': 'აირჩიე პარტნიორი.',
+  'Choose the first and the last day of the period.': 'აირჩიე პერიოდის პირველი და ბოლო დღე.',
   'The last day cannot be before the first day.': 'ბოლო დღე პირველ დღემდე ვერ იქნება.',
-  'Choose the day the payment was made.': 'აირჩიეთ გადახდის დღე.',
+  'Choose the day the payment was made.': 'აირჩიე გადახდის დღე.',
   'The payment day cannot be in the future.': 'გადახდის დღე მომავალში ვერ იქნება.',
   'The payment reference is too long.': 'გადახდის მითითება ზედმეტად გრძელია.',
   'Nothing to settle: no redeemed coupons are waiting in this period. Nothing was created.':
     'გასაანგარიშებელი არაფერია: ამ პერიოდში გამოყენებული კუპონები არ ელოდება. არაფერი შეიქმნა.',
+  'The list of coupons has changed. Check the new list and total, then create the settlement.':
+    'კუპონების სია შეიცვალა. შეამოწმე ახალი სია და ჯამი, შემდეგ შექმენი ანგარიშსწორება.',
   'This settlement is already marked as paid.': 'ეს ანგარიშსწორება უკვე გადახდილად არის მონიშნული.',
-  'Choose one of the partner’s locations.': 'აირჩიეთ პარტნიორის ერთ-ერთი ფილიალი.',
+  'Choose one of the partner’s locations.': 'აირჩიე პარტნიორის ერთ-ერთი ფილიალი.',
   '{n} coupon, total {total}|{n} coupons, total {total}': 'კუპონი: {n}, ჯამი: {total}',
   'All locations': 'ყველა ფილიალი',
   'Redeemed coupons not in a settlement': 'გამოყენებული კუპონები ანგარიშსწორების გარეშე',
@@ -1316,7 +1318,7 @@ const langKa = {
   'Settlement created: {summary}.': 'ანგარიშსწორება შეიქმნა. {summary}.',
   'Marked as paid. No real payment was made by this page.':
     'გადახდილად მონიშნულია. ამ გვერდს რეალური გადახდა არ შეუსრულებია.',
-  'Still owed to you: {amount}': 'თქვენ კიდევ გემართებათ: {amount}',
-  'Paid to you: {amount}': 'თქვენ გადაგიხადეს: {amount}',
-  'You have no settlements yet.': 'ანგარიშსწორებები ჯერ არ გაქვთ.',
+  'Still owed to you: {amount}': 'შენთვის ჯერ გადასახდელია: {amount}',
+  'Paid to you: {amount}': 'შენთვის გადახდილია: {amount}',
+  'You have no settlements yet.': 'ანგარიშსწორებები ჯერ არ გაქვს.',
 };

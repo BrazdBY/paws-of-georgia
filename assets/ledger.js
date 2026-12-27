@@ -534,13 +534,20 @@
   // A settlement fixes the list and the total of those coupons. A coupon is put in one
   // settlement only: once it has a settlementId it is never listed again, so creating the same
   // settlement twice (also from another tab, on the latest data) finds nothing the second time.
-  function createSettlement(state, { id, partnerId, location = null, locations, from, to, actor, now }) {
+  // `expected`, when given, holds the ids of the coupons the coordinator saw: if the list is
+  // different by now, nothing is created and the new list has to be looked at first.
+  function createSettlement(
+    state,
+    { id, partnerId, location = null, locations, from, to, expected = null, actor, now },
+  ) {
     return operate(state, actor, now, s => {
       if (!isId(id) || exists(s.settlements, id)) return fail('invalid_id');
       const found = settlementCandidates(s, { partnerId, location, locations, from, to });
       if (!found.ok) return found;
       if (!found.coupons.length) return fail('nothing_to_settle');
       const ids = found.coupons.map(c => c.id);
+      if (expected !== null && (expected.length !== ids.length || !ids.every(i => expected.includes(i))))
+        return fail('list_changed');
       for (const c of s.coupons) if (ids.includes(c.id)) c.settlementId = id;
       s.settlements.push({
         id,
