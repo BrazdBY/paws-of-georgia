@@ -506,4 +506,61 @@ const balance = (s, k) => L.balances(s).groups[k];
     s.history.map((h, i) => i + 1),
   );
 }
+// Amounts typed by a donor, and days of food.
+{
+  const parse = text => L.parseUsd(text);
+  assert.deepEqual(parse('10'), { ok: true, usd: 10 });
+  assert.deepEqual(parse(' 25.00 '), { ok: true, usd: 25 });
+  assert.deepEqual(parse('10000'), { ok: true, usd: L.MAX_GIFT_USD });
+  const reasons = {
+    '': 'empty',
+    '   ': 'empty',
+    abc: 'not_a_number',
+    '1e3': 'not_a_number',
+    '1,000': 'not_a_number',
+    '$5': 'not_a_number',
+    '0': 'not_positive',
+    '0.00': 'not_positive',
+    '-1': 'not_positive',
+    '-0.5': 'not_positive',
+    '10001': 'too_large',
+    '99999999999999999999999999999': 'too_large',
+    ['1' + '0'.repeat(400)]: 'too_large',
+    '12.5': 'not_whole',
+    '0.5': 'not_whole',
+  };
+  for (const [text, reason] of Object.entries(reasons)) refuse(parse(text), reason);
+  for (const bad of [null, undefined, 5, {}]) refuse(parse(bad), 'empty');
+  assert.equal(L.tetriFromUsd(10, 2.7), 2700);
+  assert.equal(L.tetriFromUsd(25, 2.7), 6750);
+  assert.equal(L.DAY_OF_FOOD * L.DAYS_PER_BAG, GEL(70));
+  // Days of food add up per dog and for the shared need, and only for the food item.
+  let s = L.createState();
+  s = donate(s, { id: 'day-1', dog: 'luna', item: 'food', amount: 350, part: 'day' });
+  s = donate(s, { id: 'day-2', dog: 'luna', item: 'food', amount: 700, part: 'day' });
+  s = donate(s, { id: 'day-3', dog: null, item: 'food', amount: 350, part: 'day' });
+  s = donate(s, { id: 'bag', dog: 'luna', item: 'food', amount: GEL(70) });
+  s = donate(s, { id: 'gift', dog: 'luna', item: null, amount: 1000 });
+  assert.equal(L.foodFunded(s, 'luna'), 1050);
+  assert.equal(L.foodFunded(s, null), 350);
+  assert.equal(L.foodFunded(s, 'milo'), 0);
+  assert.equal(s.donations.find(d => d.id === 'bag').part, undefined);
+  refuse(L.addDonation(s, { id: 'x1', dog: 'luna', item: 'exam', amount: 350, part: 'day', actor: 'a', now: T0 }), 'invalid_purpose');
+  refuse(L.addDonation(s, { id: 'x2', dog: 'luna', item: null, amount: 350, part: 'day', actor: 'a', now: T0 }), 'invalid_purpose');
+  refuse(L.addDonation(s, { id: 'x3', dog: 'luna', item: 'food', amount: 350, part: 'week', actor: 'a', now: T0 }), 'invalid_purpose');
+  assert.equal(L.isSound(s), true);
+  // A gift of days larger than what the bag still lacks: the rest stays with the dog, or goes
+  // to the general fund for the shared need.
+  const dog = L.splitDonation({ dog: 'luna', item: 'food', amount: 8750 }, 5950);
+  assert.deepEqual(dog, [
+    { dog: 'luna', item: 'food', amount: 5950 },
+    { dog: 'luna', item: null, amount: 2800 },
+  ]);
+  assert.deepEqual(L.splitDonation({ dog: null, item: 'food', amount: 8750 }, 5950), [
+    { dog: null, item: 'food', amount: 5950 },
+    { dog: null, item: null, amount: 2800 },
+  ]);
+  assert.deepEqual(L.splitDonation({ dog: 'luna', item: 'food', amount: 350 }, 350), [{ dog: 'luna', item: 'food', amount: 350 }]);
+  assert.deepEqual(L.splitDonation({ dog: null, item: 'food', amount: 350 }, 0), [{ dog: null, item: null, amount: 350 }]);
+}
 console.log('Ledger tests passed: coupons, budget, redemption, settlements, expenses and invariants.');

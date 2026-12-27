@@ -957,4 +957,78 @@ const langKa = {
     'ძაღლების ტრენერის ერთი ვიზიტი, რათა ძაღლმა შეეგუოს გარემოს და ძირითადი წესები ისწავლოს.',
   '60 GEL / visit':
     '60 ლარი / ვიზიტი',
+  'Give any amount':
+    'შესთავაზეთ ნებისმიერი თანხა',
+  'Give without choosing a purpose. The coordinator decides how to use this gift.':
+    'გაჩუქეთ დანიშნულების არჩევის გარეშე. როგორ გამოიყენებს ამ საჩუქარს, კოორდინატორი გადაწყვეტს.',
+  'Amounts in USD · GEL shown beside them':
+    'თანხები აშშ დოლარში · ლარი ნაჩვენებია გვერდით',
+  'Amount in USD':
+    'თანხა აშშ დოლარში',
+  '{n} day of food for the shared food need|{n} days of food for the shared food need':
+    '{n} დღის საკვები საერთო საკვების საჭიროებისთვის',
+  '{n} day of food for {dog}|{n} days of food for {dog}':
+    '{n} დღის საკვები: {dog}',
+  'A gift for {dog}':
+    'საჩუქარი: {dog}',
+  'A gift to the general fund':
+    'საჩუქარი ზოგად ფონდს',
+  'Enter an amount in US dollars.':
+    'შეიყვანეთ თანხა აშშ დოლარში.',
+  'The amount must be a number, for example 10.':
+    'თანხა უნდა იყოს რიცხვი, მაგალითად 10.',
+  'The amount must be more than zero.':
+    'თანხა ნულზე მეტი უნდა იყოს.',
+  'That amount is too large. The most you can give at once is $10,000.':
+    'ეს თანხა ძალიან დიდია. ერთდროულად მაქსიმუმ $10,000-ის გაჩუქება შეიძლება.',
+  'Enter a whole number of dollars, for example 10.':
+    'შეიყვანეთ მთელი რაოდენობის დოლარი, მაგალითად 10.',
+  'Received in this demonstration: {gift}.':
+    'მიღებულია ამ დემონსტრაციაში: {gift}.',
+  '{done} of {total} days of food toward the next bag':
+    '{done} / {total} დღის საკვები შემდეგი ტომრისთვის',
+  '{n} bag covered|{n} bags covered':
+    'დაფარულია {n} ტომარა',
+  'One day of food':
+    'ერთი დღის საკვები',
+  'One day of food costs {amount}, one twentieth of a bag.':
+    'ერთი დღის საკვების ღირებულებაა {amount}, ტომრის ოცდამეათედი.',
+  'Add one day of food':
+    'დაამატეთ ერთი დღის საკვები',
+  'A gift to the general fund added to your basket':
+    'საჩუქარი ზოგად ფონდს დაემატა კალათაში',
+  'A gift for {dog} added to your basket':
+    'საჩუქარი ({dog}) დაემატა კალათაში',
+  'The basket cannot hold more days of food.':
+    'კალათაში მეტი დღის საკვები ვეღარ დაემატება.',
+  'A day of food for the shared food need added to your basket':
+    'ერთი დღის საკვები საერთო საჭიროებისთვის დაემატა კალათაში',
+  'A day of food for {dog} added to your basket':
+    'ერთი დღის საკვები ({dog}) დაემატა კალათაში',
+  'The rest, {amount}, goes to the general fund.':
+    'დანარჩენი, {amount}, მიდის ზოგად ფონდში.',
+  'The rest, {amount}, goes to {dog}.':
+    'დანარჩენი, {amount}, მიდის: {dog}.',
+  '{amount} goes to the food need.':
+    '{amount} მიდის საკვების საჭიროებაზე.',
+  'This food need is already covered.':
+    'ეს საკვების საჭიროება უკვე დაფარულია.',
+  'The coordinator decides how to use this gift.':
+    'როგორ გამოიყენებს ამ საჩუქარს, კოორდინატორი გადაწყვეტს.',
+  'Remove: {need}':
+    'წაშლა: {need}',
+  'Remove':
+    'წაშლა',
+  'Give any amount to {dog}':
+    'ნებისმიერი თანხა: {dog}',
+  'Your gift':
+    'თქვენი საჩუქარი',
+  'Held in the general fund. The coordinator decides how to use this gift.':
+    'ინახება ზოგად ფონდში. როგორ გამოიყენებს ამ საჩუქარს, კოორდინატორი გადაწყვეტს.',
+  'Kept for this dog; not yet spent.':
+    'შენახულია ამ ძაღლისთვის; ჯერ არ დახარჯულა.',
+  'Any amount, no item chosen':
+    'ნებისმიერი თანხა, ნივთი არჩეული არ არის',
+  '{n} day of food funded in the demo.|{n} days of food funded in the demo.':
+    'დემოში დაფინანსდა {n} დღის საკვები.',
 };

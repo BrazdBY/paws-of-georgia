@@ -29,17 +29,30 @@ function achievementsFor(account, allocations, events) {
         tr('I support Georgia’s street dogs'),
         tr('Every contribution helps make rescue possible.'),
       );
-    const food = mine.filter(r => r.need === 'food');
-    if (food.length) {
-      const bags = quantity(food);
+    // Bags of food, and days of food (20 days make one bag of 20 kg, so a day is 1 kg).
+    const food = mine.filter(r => r.need === 'food' && !r.purpose);
+    const foodDays = mine.filter(r => r.purpose === 'day');
+    if (food.length || foodDays.length) {
+      const bags = quantity(food),
+        days = quantity(foodDays);
       add(
         'food',
         'food',
-        tr('I sponsored {weight} kg of dog food', { weight: bags * 20 }),
-        tr(
-          '{n} bag of food funded in the demo.|{n} bags of food funded in the demo.',
-          { n: bags },
-        ),
+        tr('I sponsored {weight} kg of dog food', { weight: bags * 20 + days }),
+        [
+          bags
+            ? tr('{n} bag of food funded in the demo.|{n} bags of food funded in the demo.', {
+                n: bags,
+              })
+            : '',
+          days
+            ? tr('{n} day of food funded in the demo.|{n} days of food funded in the demo.', {
+                n: days,
+              })
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
       );
     }
     for (const dog of Object.keys(dogConfig)) {

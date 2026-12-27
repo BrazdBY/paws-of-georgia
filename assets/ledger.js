@@ -8,6 +8,11 @@
   else root.PawsLedger = factory();
 })(typeof globalThis === 'undefined' ? this : globalThis, function () {
   const COUPON_DAYS = 30;
+  // "One day of food": 3.50 GEL, one twentieth of a 70 GEL bag.
+  const DAYS_PER_BAG = 20;
+  const DAY_OF_FOOD = 350;
+  // The largest amount a donor can give in one gift, in whole US dollars.
+  const MAX_GIFT_USD = 10000;
   const DAY = 24 * 60 * 60 * 1000;
 
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -64,7 +69,19 @@
   // donor was shown and the rate used for it. `example` marks made-up donations.
   function addDonation(
     state,
-    { id, dog = null, item = null, amount, donor = null, usd = null, rate = null, example = false, actor, now },
+    {
+      id,
+      dog = null,
+      item = null,
+      amount,
+      donor = null,
+      usd = null,
+      rate = null,
+      example = false,
+      part = null,
+      actor,
+      now,
+    },
   ) {
     return operate(state, actor, now, s => {
       if (!isId(id) || exists(s.donations, id)) return fail('invalid_id');
@@ -72,6 +89,8 @@
       if ((dog !== null && !isId(dog)) || (item !== null && !isId(item))) return fail('invalid_purpose');
       if (!isUsd(usd)) return fail('invalid_usd');
       if (!isRate(rate)) return fail('invalid_rate');
+      // `part: 'day'` marks a day of food, which adds up with others towards a bag.
+      if (part !== null && (part !== 'day' || item !== 'food')) return fail('invalid_purpose');
       s.donations.push({
         id,
         dog,
@@ -81,6 +100,7 @@
         usd,
         rate,
         example: example === true,
+        ...(part ? { part } : {}),
         moved: 0,
         reserved: 0,
         spent: 0,
@@ -89,6 +109,29 @@
       });
       return { entry: { action: 'donation_added', amount, ref: id } };
     });
+  }
+
+  // Reads the amount a donor typed, in whole US dollars. Returns { ok: true, usd } or
+  // { ok: false, reason }: empty, not_a_number, not_positive, too_large or not_whole.
+  function parseUsd(text) {
+    const s = typeof text === 'string' ? text.trim() : '';
+    if (s === '') return fail('empty');
+    if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return fail('not_a_number');
+    const n = Number(s);
+    if (n <= 0) return fail('not_positive');
+    if (n > MAX_GIFT_USD) return fail('too_large');
+    if (!Number.isInteger(n)) return fail('not_whole');
+    return { ok: true, usd: n };
+  }
+
+  // The tetri that a whole-dollar amount is worth at `rate` lari per dollar.
+  const tetriFromUsd = (usd, rate) => Math.round(usd * rate * 100);
+
+  // Tetri given as days of food for one dog (dog = its id) or for the shared need (dog = null).
+  function foodFunded(state, dog = null) {
+    return state.donations
+      .filter(d => d.part === 'day' && d.item === 'food' && d.dog === dog)
+      .reduce((t, d) => t + d.amount, 0);
   }
 
   // Splits a donation that is larger than what is still needed. The surplus of a dog's need
@@ -520,6 +563,12 @@
 
   return {
     COUPON_DAYS,
+    DAYS_PER_BAG,
+    DAY_OF_FOOD,
+    MAX_GIFT_USD,
+    parseUsd,
+    tetriFromUsd,
+    foodFunded,
     createState,
     isSound,
     addDonation,
