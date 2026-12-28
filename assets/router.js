@@ -248,6 +248,8 @@ function renderRoute() {
     history.replaceState({}, '', url.pathname + url.search);
     route = routeFor(url.pathname);
   }
+  // The camera of the partner desk is released when the page, the account or the place changes.
+  syncPartnerScan(route.page);
   renderMemberBar();
   document.querySelectorAll('[data-pages]').forEach(el => {
     el.hidden = !el.dataset.pages.split(' ').includes(route.page);
@@ -398,6 +400,7 @@ document.addEventListener('click', e => {
   }
 });
 q('#signout').addEventListener('click', () => {
+  stopPartnerScan();
   PawsAuth.signOut();
   setCareStatus('');
   q('#care-form').reset();

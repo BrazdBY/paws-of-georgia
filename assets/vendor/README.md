@@ -22,3 +22,12 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## jsQR.js
+
+- Package: [jsqr](https://github.com/cozmo/jsQR) 1.4.0, file `dist/jsQR.js`
+- Published archive: `sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==` (npm)
+- License: Apache License 2.0, full text in [jsQR.LICENSE.txt](jsQR.LICENSE.txt)
+- Purpose: reads a coupon QR code from a camera picture on the device. It makes no network requests.
+
+Use: `const found = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });`, then read `found?.data` (text that must be treated as untrusted).

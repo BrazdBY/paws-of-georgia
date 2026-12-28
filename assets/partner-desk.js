@@ -267,15 +267,19 @@ function renderPartnerDesk() {
   renderPartnerSettlements();
 }
 
-q('#partner-check-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const text = q('#partner-code').value;
+// Checks the code and shows the result. Used by the form and by scanning (partner-scan.js).
+function runPartnerCheck(text) {
   const out = partnerCheck(text);
   showPartnerView(
     out.ok
       ? { kind: 'found', code: text, item: out.item, price: out.price, expiresAt: out.expiresAt }
       : { kind: 'error', out },
   );
+  return out;
+}
+q('#partner-check-form').addEventListener('submit', e => {
+  e.preventDefault();
+  runPartnerCheck(q('#partner-code').value);
 });
 document.addEventListener('click', e => {
   const button = e.target?.closest?.('[data-partner="redeem"]');

@@ -149,6 +149,7 @@ for (const name of [
   'vendor/qrcode',
   'my-coupons',
   'partner-desk',
+  'partner-scan',
   'settlements',
   'router',
 ])
@@ -2335,7 +2336,491 @@ assert.match(html, /The coordinator decides how to use this gift\./);
   run("setLanguage('en')");
   run('resetDemo();PawsAuth.signOut()');
 }
-require('./ledger.cjs');
-console.log(
-  'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters and HTML escaping.',
-);
+// Scanning a coupon QR code on the partner desk, with a fake camera and a fake reader. The
+// camera is asked for only after the button, a good code is checked once and never redeemed,
+// anything else is refused in plain words, and the camera is released in every case.
+async function scanTests() {
+  const store = () => JSON.parse(memory.get('pog-impact-v2'));
+  const saved = () => store().ledger;
+  const raw = () => memory.get('pog-impact-v2');
+  const as = role => run(`PawsAuth.signIn('${role}')`);
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const originals = {
+    setTimeout: ctx.setTimeout,
+    clearTimeout: ctx.clearTimeout,
+    createElement: document.createElement,
+  };
+
+  // Frames are run by hand: the fake timer keeps what was scheduled.
+  const timers = new Map();
+  let timerId = 1;
+  ctx.setTimeout = (fn, ms) => {
+    // Only the frame reader of the scan is kept; other timers (a toast) are not part of this test.
+    if (!String(fn).includes('scanTick')) return 0;
+    timers.set(timerId, { fn, ms });
+    return timerId++;
+  };
+  ctx.clearTimeout = id => timers.delete(id);
+  const tick = () => {
+    const entry = [...timers][0];
+    assert.ok(entry, 'A frame is scheduled');
+    timers.delete(entry[0]);
+    entry[1].fn();
+  };
+
+  // The fake camera: every request waits until the test answers it.
+  const requests = [];
+  const tracks = [];
+  const makeStream = () => {
+    const track = { stopped: false, stop() { this.stopped = true; } };
+    tracks.push(track);
+    return { getTracks: () => [track], track };
+  };
+  const useCamera = () => {
+    ctx.navigator = {
+      mediaDevices: {
+        getUserMedia: constraints => new Promise((resolve, reject) => requests.push({ constraints, resolve, reject })),
+      },
+    };
+  };
+  const live = () => tracks.filter(t => !t.stopped).length;
+  // The fake reader returns what the test sets and remembers how it was called.
+  let reading = null;
+  const reads = [];
+  const useReader = () => {
+    ctx.jsQR = (data, width, height, options) => {
+      reads.push({ width, height, options });
+      return reading;
+    };
+  };
+  // The page: a video that is ready, a canvas that draws nothing, and a place for scripts.
+  const video = nodes.get('#partner-scan-video');
+  Object.assign(video, { readyState: 4, videoWidth: 1280, videoHeight: 720, play: async () => {}, pause() {}, srcObject: null });
+  const scripts = [];
+  document.head = { append: node => scripts.push(node) };
+  const draws = [];
+  document.createElement = tag =>
+    tag === 'canvas'
+      ? {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            drawImage: (v, x, y, w, h) => draws.push([w, h]),
+            getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(4), width: w, height: h }),
+          }),
+        }
+      : element();
+  const statusNode = nodes.get('#partner-scan-status');
+  let statusText = '';
+  let statusWrites = 0;
+  Object.defineProperty(statusNode, 'textContent', {
+    configurable: true,
+    get: () => statusText,
+    set: value => {
+      statusWrites++;
+      statusText = value;
+    },
+  });
+  const status = () => statusText;
+  const panel = nodes.get('#partner-scan');
+  const startButton = nodes.get('#partner-scan-start');
+  const stopButton = nodes.get('#partner-scan-stop');
+  const code = () => nodes.get('#partner-code');
+  const result = () => nodes.get('#partner-result').innerHTML;
+  const press = async button => {
+    button.click();
+    await flush();
+  };
+  const answer = async (index, value) => {
+    requests[index].resolve(value);
+    await flush();
+  };
+  const fail = async (index, name) => {
+    requests[index].reject({ name });
+    await flush();
+  };
+  const fresh = () => {
+    requests.length = 0;
+    tracks.length = 0;
+    reads.length = 0;
+    draws.length = 0;
+    scripts.length = 0;
+    timers.clear();
+    reading = null;
+  };
+  const released = () => {
+    assert.equal(live(), 0, 'The camera is released');
+    assert.equal(panel.hidden, true, 'The picture is hidden');
+    assert.equal(video.srcObject, null);
+    assert.equal(timers.size, 0, 'No frame is read any more');
+    assert.equal(run('partnerScan'), null);
+    assert.equal(startButton.disabled, false);
+  };
+  const scanning = async () => {
+    await press(startButton);
+    await answer(requests.length - 1, makeStream());
+  };
+  const makeCoupon = (dog, offer) => {
+    as('caregiver');
+    run(`createHelpRequest(${JSON.stringify({ dog, offer, reason: 'Needed' })})`);
+    as('coordinator');
+    const request = saved().requests.at(-1);
+    assert.equal(run(`deskApprove(${JSON.stringify(request.id)})`).issued, true);
+    return saved().coupons.at(-1);
+  };
+  const signInPartner = (partner, place) => {
+    run(`partnerSignIn(${JSON.stringify(partner)}, ${JSON.stringify(place)})`);
+    assert.equal(location.pathname, '/members/partner');
+  };
+  const storage = key => events['window:storage'].forEach(f => f({ key }));
+
+  // What the page promises in its markup.
+  assert.match(html, /<button class="btn sec" type="button" id="partner-scan-start">Scan QR code<\/button>/);
+  assert.match(html, /<video id="partner-scan-video" playsinline muted /);
+  assert.match(html, /id="partner-scan-stop">Stop scanning<\/button>/);
+  assert.match(html, /id="partner-scan-status" role="status" aria-live="polite"/);
+  assert.doesNotMatch(html, /jsQR/, 'The reader is not loaded with the page');
+  assert.match(html, /no picture is saved or sent anywhere/);
+
+  run('resetDemo()');
+  // Enough free money for two coupons: a general gift of 500 GEL moved to the site budget.
+  memory.set(
+    'pog-impact-v2',
+    JSON.stringify({
+      ...store(),
+      ledger: JSON.parse(
+        run(`JSON.stringify(PawsLedger.addDonation(ledger, { id: 'general-gift', amount: 50000,
+          actor: 'demo-donor-alex', now: Date.now() }).state)`),
+      ),
+    }),
+  );
+  as('coordinator');
+  assert.equal(run("deskMove('500')").ok, true);
+  const coupon = makeCoupon('milo', 'exam|fernhollow');
+  const other = makeCoupon('luna', 'exam|fernhollow');
+  panel.hidden = true;
+  code().value = '';
+  nodes.get('#partner-result').innerHTML = '';
+  useCamera();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await flush();
+
+  // Opening the page asks for nothing: no camera, no reader.
+  assert.equal(requests.length, 0);
+  assert.equal(scripts.length, 0);
+  assert.equal(panel.hidden, true);
+
+  // What counts as a coupon code: the full code only, never a link or a long text.
+  const isCode = text => run(`isCouponCode(${JSON.stringify(text)})`);
+  assert.equal(isCode(coupon.code), true);
+  assert.equal(isCode(coupon.code.toLowerCase()), true);
+  for (const text of ['https://example.com/' + coupon.code, 'javascript:alert(1)', '<img src=x onerror=alert(1)>', '', 'ABCD-EFGH', coupon.code + coupon.code, 'A'.repeat(5000), 'O'.repeat(20), 'ABCDEFGHJKMNPQRSTVWX' + '!'])
+    assert.equal(isCode(text), false, text.slice(0, 40));
+  assert.equal(run('isCouponCode(42)'), false);
+
+  // Only a partner can scan.
+  as('donor');
+  await press(startButton);
+  assert.equal(requests.length, 0);
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+
+  // The reader is loaded when the button is pressed, and a failed load says so and can be retried.
+  await press(startButton);
+  assert.equal(scripts.length, 1, 'The reader is loaded on the button');
+  assert.equal(scripts[0].src, '/assets/vendor/jsQR.js');
+  assert.equal(panel.hidden, false);
+  assert.equal(focused, stopButton, 'Focus goes to Stop scanning');
+  assert.equal(startButton.disabled, true);
+  assert.equal(requests.length, 0, 'No camera before the reader is there');
+  scripts[0].error();
+  await flush();
+  assert.match(status(), /The QR reader could not be loaded\. Type the code instead\./);
+  assert.equal(requests.length, 0);
+  assert.equal(focused, startButton, 'Focus returns to the scan button');
+  released();
+  await press(startButton);
+  assert.equal(scripts.length, 2, 'Pressing again tries to load it again');
+  useReader();
+  scripts[1].load();
+  await flush();
+  assert.equal(requests.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(requests[0].constraints)), { video: { facingMode: 'environment' }, audio: false });
+  assert.equal(status(), 'Starting the camera…');
+  await answer(0, makeStream());
+  assert.notEqual(video.srcObject, null, 'The camera picture is shown');
+  assert.equal(video.muted, true);
+  assert.equal(video.attributes.playsinline, '');
+  assert.equal(status(), 'Scanning for a QR code.');
+  assert.equal(live(), 1);
+  // Frames are read small and not too often.
+  assert.equal(timers.size, 1);
+  assert.ok([...timers.values()][0].ms >= 100 && [...timers.values()][0].ms <= 200);
+  tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(reads.at(-1))), {
+    width: 640,
+    height: 360,
+    options: { inversionAttempts: 'dontInvert' },
+  });
+  assert.deepEqual(draws.at(-1), [640, 360]);
+  assert.equal(code().value, '', 'Nothing was read yet');
+  assert.equal(timers.size, 1, 'The next frame is scheduled');
+  // A small picture is read as it is.
+  video.videoWidth = 320;
+  video.videoHeight = 240;
+  tick();
+  assert.deepEqual(draws.at(-1), [320, 240]);
+  video.videoWidth = 480;
+  video.videoHeight = 1000;
+  tick();
+  assert.deepEqual(draws.at(-1), [307, 640]);
+  video.videoWidth = 1280;
+  video.videoHeight = 720;
+  // A picture that is not ready is skipped.
+  video.readyState = 1;
+  const readCount = reads.length;
+  tick();
+  assert.equal(reads.length, readCount);
+  video.readyState = 4;
+
+  // A QR code that is not a coupon is never opened or shown; scanning goes on and says it once.
+  const here = location.href;
+  const unsafe = ['https://evil.example/?x=' + coupon.code, '<img src=x onerror=alert(1)>', 'Z'.repeat(3000)];
+  for (const text of unsafe) {
+    reading = { data: text };
+    tick();
+    assert.match(status(), /This QR code is not a coupon\./);
+    assert.equal(status().includes('evil') || status().includes('<img'), false, 'The text is not echoed');
+    assert.equal(location.href, here, 'Nothing is opened');
+    assert.equal(code().value, '');
+    assert.equal(result(), '');
+    assert.equal(run('partnerScan') !== null, true, 'Scanning continues');
+    assert.equal(live(), 1);
+  }
+  const writes = statusWrites;
+  reading = { data: unsafe[2] };
+  for (let i = 0; i < 5; i++) tick();
+  assert.equal(statusWrites, writes, 'The same QR code is announced once, not on every frame');
+
+  // A coupon code: the camera stops, the code is filled in, and it is checked once, not redeemed.
+  run(`globalThis.checkOriginal = partnerCheck; globalThis.checkCalls = 0;
+    partnerCheck = function (text) { checkCalls++; return checkOriginal(text); };`);
+  const before = raw();
+  reading = { data: coupon.code };
+  tick();
+  released();
+  assert.equal(code().value, coupon.code);
+  assert.equal(run('checkCalls'), 1, 'Checked once');
+  assert.match(result(), /A vet check/);
+  assert.match(result(), /data-partner="redeem"/);
+  assert.equal(raw(), before, 'Scanning changes nothing');
+  assert.equal(saved().coupons.find(c => c.id === coupon.id).status, 'issued');
+  assert.equal(saved().history.filter(h => h.action === 'coupon_redeemed').length, 0);
+  assert.equal(focused, nodes.get('#partner-result'), 'Focus goes to the result');
+  assert.equal(status(), '');
+  assert.equal(run('checkCalls'), 1);
+  // Redeeming is the separate button.
+  assert.equal(run('runPartnerRedeem().ok'), true);
+  assert.equal(saved().coupons.find(c => c.id === coupon.id).status, 'redeemed');
+  run('partnerCheck = checkOriginal');
+  // Typing still works the same way.
+  nodes.get('#partner-code').value = other.code;
+  nodes.get('#partner-check-form').submit({ preventDefault() {} });
+  assert.match(result(), /A vet check/);
+
+  // Stop scanning releases the camera and puts focus back on the scan button.
+  await scanning();
+  assert.equal(live(), 1);
+  await press(stopButton);
+  released();
+  assert.equal(status(), 'Scanning stopped.');
+  assert.equal(focused, startButton);
+  // A stopped scan does not read again.
+  assert.equal(timers.size, 0);
+
+  // Every refusal says what is wrong and advises typing the code.
+  const refusals = [
+    ['NotAllowedError', /camera is blocked\..*type the code instead\./],
+    ['PermissionDeniedError', /camera is blocked\./],
+    ['NotFoundError', /No camera was found on this device\. Type the code instead\./],
+    ['NotReadableError', /used by another app\..*type the code instead\./],
+    ['AbortError', /used by another app\./],
+    ['TypeError', /could not be started\. Type the code instead\./],
+  ];
+  for (const [name, expected] of refusals) {
+    fresh();
+    await press(startButton);
+    await fail(0, name);
+    assert.match(status(), expected, name);
+    assert.match(status(), /type the code instead/i, name);
+    assert.equal(focused, startButton, name);
+    released();
+  }
+  // The browser or the address does not allow the camera.
+  ctx.navigator = {};
+  ctx.window.isSecureContext = false;
+  await press(startButton);
+  assert.match(status(), /not secure\. Open the page with https, or type the code instead\./);
+  assert.equal(focused, startButton);
+  released();
+  ctx.window.isSecureContext = true;
+  await press(startButton);
+  assert.match(status(), /This browser does not allow the camera\. Type the code instead\./);
+  released();
+  delete ctx.navigator;
+  await press(startButton);
+  assert.match(status(), /does not allow the camera/);
+  released();
+  useCamera();
+  delete ctx.window.isSecureContext;
+  // A refusal is also a normal way to end: the page can scan again afterwards.
+  fresh();
+  await scanning();
+  assert.equal(live(), 1);
+  await press(stopButton);
+  released();
+
+  // The camera is released when the person leaves the page ...
+  fresh();
+  await scanning();
+  run("navigate('/partners')");
+  released();
+  run("navigate('/members/partner')");
+  // ... signs out ...
+  await scanning();
+  nodes.get('#signout').click();
+  released();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // ... changes to another partner place in this tab ...
+  await scanning();
+  signInPartner('bramblepaw', 'bramblepaw-batumi');
+  released();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // ... or the account is changed or signed out in another tab ...
+  await scanning();
+  memory.set('pog-session', JSON.stringify('donor'));
+  storage('pog-session');
+  released();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await scanning();
+  memory.delete('pog-session');
+  storage('pog-session');
+  released();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await scanning();
+  memory.set('pog-partner', JSON.stringify({ partner: 'bramblepaw', location: 'bramblepaw-tbilisi' }));
+  storage('pog-partner');
+  released();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // ... an unrelated change in another tab does not stop it ...
+  await scanning();
+  storage('pog-language');
+  assert.equal(live(), 1);
+  // ... the tab is hidden ...
+  document.hidden = true;
+  events.visibilitychange.forEach(f => f());
+  document.hidden = false;
+  released();
+  assert.match(status(), /Scanning stopped because the page was hidden\./);
+  // ... or closed.
+  await scanning();
+  events['window:pagehide'].forEach(f => f());
+  released();
+
+  // The permission question is still open when the person stops: a camera granted later is
+  // released at once and never shown.
+  fresh();
+  await press(startButton);
+  await press(stopButton);
+  released();
+  const late = makeStream();
+  await answer(0, late);
+  assert.equal(late.track.stopped, true, 'A late camera is released');
+  released();
+  assert.equal(video.srcObject, null);
+  assert.equal(status(), 'Scanning stopped.');
+  // ... the person leaves the page ...
+  fresh();
+  await press(startButton);
+  run("navigate('/partners')");
+  const away = makeStream();
+  await answer(0, away);
+  assert.equal(away.track.stopped, true);
+  run("navigate('/members/partner')");
+  released();
+  // ... signs out ...
+  fresh();
+  await press(startButton);
+  nodes.get('#signout').click();
+  const gone = makeStream();
+  await answer(0, gone);
+  assert.equal(gone.track.stopped, true);
+  released();
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // ... the answer is a refusal after stopping: nothing is said any more ...
+  fresh();
+  await press(startButton);
+  await press(stopButton);
+  await fail(0, 'NotAllowedError');
+  assert.equal(status(), 'Scanning stopped.');
+  // ... and an old request never takes over a newer scan.
+  fresh();
+  await press(startButton);
+  await press(stopButton);
+  await press(startButton);
+  assert.equal(requests.length, 2);
+  const first = makeStream();
+  await answer(0, first);
+  assert.equal(first.track.stopped, true);
+  assert.equal(video.srcObject, null, 'The old camera is not shown');
+  assert.equal(panel.hidden, false, 'The new scan goes on');
+  const second = makeStream();
+  await answer(1, second);
+  assert.equal(second.track.stopped, false);
+  assert.equal(video.srcObject, second);
+  await press(stopButton);
+  assert.equal(second.track.stopped, true);
+  released();
+  // The reader is still loading when the person stops: no camera is asked for afterwards.
+  delete ctx.jsQR;
+  fresh();
+  await press(startButton);
+  await press(stopButton);
+  useReader();
+  scripts[0].load();
+  await flush();
+  assert.equal(requests.length, 0, 'No camera after stopping');
+  released();
+
+  // Messages in the other languages.
+  for (const [language, expected] of [
+    ['ka', /კამერა დაბლოკილია/],
+    ['ru', /Камера заблокирована/],
+  ]) {
+    run(`setLanguage('${language}')`);
+    fresh();
+    await press(startButton);
+    await fail(0, 'NotAllowedError');
+    assert.match(status(), expected);
+    released();
+  }
+  run("setLanguage('en')");
+
+  ctx.setTimeout = originals.setTimeout;
+  ctx.clearTimeout = originals.clearTimeout;
+  document.createElement = originals.createElement;
+  delete document.head;
+  delete ctx.jsQR;
+  delete ctx.navigator;
+  run('resetDemo();PawsAuth.signOut()');
+}
+scanTests()
+  .then(() => {
+    require('./ledger.cjs');
+    console.log(
+      'Demo smoke tests passed: routing, access roles, sponsor timeline, allocation, expense, verification, shareable badges, languages, dog filters, camera scanning and HTML escaping.',
+    );
+  })
+  .catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });

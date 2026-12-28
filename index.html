@@ -169,11 +169,21 @@
    <form class="care-card" id="partner-check-form" novalidate>
     <h3>Check a coupon</h3>
     <label for="partner-code">Coupon code</label>
-    <input id="partner-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="partner-hint partner-result">
+    <div class="scan-row">
+     <input id="partner-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="partner-hint partner-result">
+     <button class="btn sec" type="button" id="partner-scan-start">Scan QR code</button>
+    </div>
     <div class="muted" id="partner-hint">Type the short code or the full code. Capital letters, spaces and dashes do not matter.</div>
+    <div class="muted" id="partner-scan-privacy">Scanning reads the picture on this device only; no picture is saved or sent anywhere.</div>
+    <p class="form-status" id="partner-scan-status" role="status" aria-live="polite"></p>
+    <div class="scan-panel" id="partner-scan" hidden>
+     <video id="partner-scan-video" playsinline muted aria-label="Camera picture"></video>
+     <p class="muted">Hold the QR code of the coupon in front of the camera. The code is checked, not redeemed.</p>
+     <button class="btn sec" type="button" id="partner-scan-stop">Stop scanning</button>
+    </div>
     <button class="btn" type="submit">Check coupon</button>
    </form>
-   <div id="partner-result" role="status" aria-live="polite"></div>
+   <div id="partner-result" role="status" aria-live="polite" tabindex="-1"></div>
   </div>
   <aside class="care-card"><h3>Coupons you redeemed</h3><div id="partner-redeemed"></div></aside>
  </div>
@@ -218,6 +228,7 @@
 <script src="/assets/vendor/qrcode.js"></script>
 <script src="/assets/my-coupons.js"></script>
 <script src="/assets/partner-desk.js"></script>
+<script src="/assets/partner-scan.js"></script>
 <script src="/assets/settlements.js"></script>
 <script src="/assets/router.js"></script>
 </body></html>
