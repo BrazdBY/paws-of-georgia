@@ -31,7 +31,7 @@ The repository is public; its license is undecided. Please agree contribution te
 | /members/coupons | Caregiver/coordinator: own coupons with a QR code; add a photo and a note after a coupon is used |
 | /members/coordinator | Coordinator desk: decide on requests, issue and cancel coupons, confirm results, record expenses |
 | /members/settlements | Coordinator: settle with partners for redeemed coupons |
-| /members/partner | Partner: check and redeem a coupon, see own redeemed coupons and settlements |
+| /members/partner | Partner: check and redeem a coupon (type the code or scan its QR code with the camera), see own redeemed coupons and settlements |
 
 ### Try the workflow
 
@@ -56,7 +56,7 @@ A volunteer (a caregiver, who may also be the dog's owner) never receives money.
 1. **Donate.** Sign in as Alex and give for a dog and item (for example a leash for Luna) or any amount. The gift is a ledger donation.
 2. **Ask.** As Nino, open **Requests for help**, choose the dog and an item with its partner and agreed price, and say why it is needed.
 3. **Approve and issue.** As Mariam, open the **Coordinator desk** and approve. If enough money is free, the price is **reserved** (from the gift for that dog and item first, then for the item, then for the dog, then the site budget) and a coupon is issued. Several donors can pay one coupon. Another coordinator must approve: nobody decides on their own request.
-4. **Redeem.** As Nino, open **My coupons** and show the QR code or short code. Sign in as a partner (choose partner and place), check the code and press **Redeem coupon**. The reserved money becomes **spent**, and the project **owes** the partner.
+4. **Redeem.** As Nino, open **My coupons** and show the QR code or short code. Sign in as a partner (choose partner and place), check the code (type it, or press **Scan QR code** and point the camera at the QR code) and press **Redeem coupon**. Scanning only fills in the code and checks it; it never redeems. The camera is asked for only when the scan button is pressed, pictures are read on the device and never saved or sent, and the camera needs **https or localhost** (a plain `http://` address on another host does not allow it; type the code instead). The reserved money becomes **spent**, and the project **owes** the partner.
 5. **Show the result.** As Nino, open the used coupon and add a photo and a note.
 6. **Confirm.** As Mariam, open **Results to confirm** on the desk and confirm. The person who asked for the item cannot confirm it. Alex now sees **Verified** and the **confirmed** amount; the dog's page shows the received item as a timeline entry (the item and the day only: no price, coupon code, volunteer or donor name; the photo appears after confirmation).
 7. **Settle.** As Mariam, open **Settlements with partners**, choose partner, place and period, create the settlement and record the payment made outside the demo. No real payment is made.
@@ -87,6 +87,7 @@ To correct a translation, open `assets/lang-ka.js` (Georgian) or `assets/lang-ru
 - `assets/impact.js`: allocation tracking, dog timelines, caregiver editor and transitions.
 - `assets/ledger.js`: money and coupon rules without any page code (donations, reserve, redeem, results, settlements, totals); the same rules must run inside database transactions on a server.
 - `assets/coupons.js`, `assets/my-coupons.js`, `assets/partner-desk.js`, `assets/settlements.js`: requests and the coordinator desk, the volunteer's coupons and results, the partner desk and the settlements.
+- `assets/partner-scan.js`: scanning a coupon QR code with the camera on the partner desk; it loads `assets/vendor/jsQR.js` only when scanning starts.
 - `assets/badges.js`: derived achievements, privacy-safe share text and square/story PNG generation.
 - `assets/router.js`: navigation and explicit member access policy.
 - `vercel.json`: sends every page address to `index.html`, so a new page only needs adding to `assets/router.js`.

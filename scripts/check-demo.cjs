@@ -67,6 +67,14 @@ assert.ok(
   'vercel.json CSP header must match the meta tag',
 );
 assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'Inline <script> blocks are blocked by CSP');
+// The QR reader is large: it is loaded by partner-scan.js when scanning starts, not by the page.
+assert.doesNotMatch(html, /jsQR/, 'The QR reader must not be loaded with the page');
+assert.ok(fs.existsSync(path.join(root, 'assets/vendor/jsQR.js')), 'Missing assets/vendor/jsQR.js');
+assert.match(
+  fs.readFileSync(path.join(root, 'assets/partner-scan.js'), 'utf8'),
+  /'\/assets\/vendor\/jsQR\.js'/,
+  'partner-scan.js must load the bundled reader',
+);
 for (const file of [
   'index.html',
   ...[
@@ -78,6 +86,7 @@ for (const file of [
     'coupons',
     'my-coupons',
     'partner-desk',
+    'partner-scan',
     'settlements',
     'router',
   ].map(n => 'assets/' + n + '.js'),
@@ -113,6 +122,7 @@ for (const name of [
   'coupons',
   'my-coupons',
   'partner-desk',
+  'partner-scan',
   'settlements',
 ])
   for (const match of read(name).matchAll(/\b(?:tr|msg)\(\s*'([^']+)'/g)) english.add(match[1]);
