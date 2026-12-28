@@ -1252,7 +1252,7 @@ const langKa = {
   'Stop scanning': 'სკანირების შეჩერება',
   'Camera picture': 'კამერის გამოსახულება',
   'Scanning reads the picture on this device only; no picture is saved or sent anywhere.': 'სკანირებისას გამოსახულება მხოლოდ ამ მოწყობილობაზე იკითხება; არც ერთი კადრი არ ინახება და არსად იგზავნება.',
-  'Hold the QR code of the coupon in front of the camera. The code is checked, not redeemed.': 'კუპონის QR კოდი კამერის წინ დაიჭირე. კოდი მხოლოდ მოწმდება, კუპონი არ გაიცემა.',
+  'Hold the QR code of the coupon in front of the camera. The code is checked, not redeemed.': 'კუპონის QR კოდი კამერის წინ დაიჭირე. კოდი მხოლოდ მოწმდება, კუპონი არ გამოიყენება.',
   'Starting the camera…': 'კამერა ირთვება…',
   'Scanning for a QR code.': 'მიმდინარეობს QR კოდის ძებნა.',
   'Scanning stopped.': 'სკანირება შეჩერდა.',
