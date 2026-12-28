@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f3e8"><meta name="robots" content="noindex,nofollow">
+<title>Paws of Georgia — Every paw deserves a chance</title>
+<link rel="stylesheet" href="/paws-of-georgia/assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#top">Skip to content</a>
+<div class="demo">CONCEPT PREVIEW · Illustrative prices, dogs and activity · No real donations collected</div>
+<header class="wrap nav">
+  <a class="brand" href="/paws-of-georgia/" translate="no"><span class="mark" aria-hidden="true">🐾</span><span>Paws of<br>Georgia</span></a>
+  <nav class="navlinks" aria-label="Public navigation"><a href="/paws-of-georgia/give">Give help</a><a href="/paws-of-georgia/dogs">Meet the dogs</a><a href="/paws-of-georgia/fundraise">Fundraise</a><a href="/paws-of-georgia/partners">Partners</a><a href="/paws-of-georgia/hall-of-fame">Hall of Fame</a><a href="/paws-of-georgia/transparency">Transparency</a></nav>
+  <div class="header-actions"><select class="language" id="language" aria-label="Language" translate="no"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option><option value="ru" lang="ru">Русский</option></select><a class="btn sec small" href="/paws-of-georgia/members" id="account-link">Sign in</a><button class="btn small" data-action="open-cart">Basket <span id="nav-count">0</span></button></div>
+</header>
+<div class="member-bar" id="member-bar" hidden><div class="wrap member-row"><div><b id="member-name"></b><small id="member-role"></small></div><div class="member-links"><a id="member-impact-link" href="/paws-of-georgia/members/impact">My impact</a><a id="member-care-link" href="/paws-of-georgia/members/caregiver">Caregiver studio</a><a id="member-requests-link" href="/paws-of-georgia/members/requests">Requests for help</a><a id="member-coupons-link" href="/paws-of-georgia/members/coupons">My coupons</a><a id="member-desk-link" href="/paws-of-georgia/members/coordinator">Coordinator desk</a><a id="member-settlements-link" href="/paws-of-georgia/members/settlements">Settlements</a><a id="member-partner-link" href="/paws-of-georgia/members/partner" hidden>Partner desk</a><a id="member-badges-link" href="/paws-of-georgia/members/badges">My badges</a><a href="/paws-of-georgia/members">Switch account</a><button class="small-link" id="signout">Sign out</button></div></div></div>
+<main id="top" class="wrap" tabindex="-1">
+<div class="link-banner" id="ref-banner"></div>
+<section class="hero" data-pages="home" hidden>
+  <div><span class="pill">Emergency rescue appeal · Georgia</span><h1>Every paw deserves <em>a chance.</em></h1><p>Help volunteers get street dogs into safety. Choose exactly what to fund, from a bag of food to a safe place to sleep and the journey to a forever home.</p><div class="actions"><a class="btn" href="/paws-of-georgia/give">Choose how to help <span aria-hidden="true">→</span></a><a class="btn sec" href="/paws-of-georgia/fundraise">Start a fundraiser</a></div></div>
+  <div class="hero-image"><img loading="lazy" src="/paws-of-georgia/assets/photos/hero.webp" alt="Illustrative portrait of a tan dog outdoors"><span class="imagecap">Illustrative stock photo</span></div>
+</section>
+<section data-pages="home" class="impact-panel" aria-label="Example emergency campaign status" hidden>
+  <div><div class="big" id="total-raised"></div><div class="sub" id="goal-text"></div><div class="track"><i id="overall-bar" style="width:0"></i></div></div>
+  <div class="border"><div class="big">50</div><div class="sub">dogs in the example rescue cohort</div></div>
+  <div class="border"><div class="big" id="safe-count"></div><div class="sub">foster nights funded</div></div>
+  <div class="border"><div class="big" id="food-count"></div><div class="sub">bags of food funded</div></div>
+</section>
+<div class="workflow-links" data-pages="home" hidden><div><strong>See your support in action</strong><div class="muted">Sign in to follow sponsored dogs or post caregiver updates.</div></div><div class="group"><a class="btn sec" href="/paws-of-georgia/members/impact">My impact →</a><a class="btn sec" href="/paws-of-georgia/members/caregiver">Caregiver workspace →</a></div></div>
+<section class="section route-page" id="give-any" data-pages="give" hidden>
+ <div class="section-head"><div><h2>Give any amount</h2><p>Give without choosing a purpose. The coordinator decides how to use this gift.</p></div><small>Amounts in USD · GEL shown beside them</small></div>
+ <form class="gift-form gift-box" id="give-form" data-gift-form="pooled" novalidate>
+  <label for="give-amount">Amount in USD</label>
+  <div class="gift-row"><input id="give-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" aria-describedby="give-gel give-error"><span class="gift-gel" id="give-gel" aria-live="polite"></span></div>
+  <div class="form-status error" id="give-error" role="alert"></div>
+  <button class="btn small" type="submit">Add to basket</button>
+ </form>
+</section>
+<section class="section route-page" id="needs" data-pages="home give" hidden>
+ <div class="section-head"><div><h2>Choose your impact</h2><p>Fund a specific need. Every gift contributes to a shared mission.</p></div><small>Example costs in USD · GEL estimates shown</small></div>
+ <div class="tabs" id="need-tabs" role="group" aria-label="Filter needs"><button class="tab active" data-filter="all" aria-pressed="true">All needs</button><button class="tab" data-filter="emergency" aria-pressed="false">Urgent care</button><button class="tab" data-filter="medical" aria-pressed="false">Medical</button><button class="tab" data-filter="travel" aria-pressed="false">Road to adoption</button><button class="tab" data-filter="supplies" aria-pressed="false">Supplies and training</button></div>
+ <div class="needs" id="need-list"></div>
+</section>
+<section class="section route-page" id="dogs" data-pages="dogs" hidden>
+ <div class="section-head"><div><h2>Meet the dogs</h2><p>See the steps from rescue to a forever home.</p></div><small>Illustrative profiles and stock photographs</small></div>
+ <div class="tabs" id="dog-tabs" role="group" aria-label="Filter dogs"><button class="tab active" data-dog-filter="all" aria-pressed="true">All dogs <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="sponsor" aria-pressed="false">Needs a sponsor <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="foster" aria-pressed="false">In foster care <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="future" aria-pressed="false">Future adoption <span class="tab-count" translate="no"></span></button><button class="tab" data-dog-filter="adopted" aria-pressed="false">Adopted <span class="tab-count" translate="no"></span></button></div>
+ <p class="subtle" id="dog-filter-status" role="status" translate="no"></p>
+ <div class="tiles" id="dog-list"></div>
+</section>
+<section class="section route-page" id="dog-detail" data-pages="dog" hidden>
+  <a class="back-link" href="/paws-of-georgia/dogs">← All dogs</a>
+  <article class="dog-detail-card" id="dog-detail-content"></article>
+</section>
+<section class="section route-page" id="members" data-pages="members" hidden>
+  <div class="member-intro"><span class="pill">Demo accounts</span><h1>Welcome to the member area.</h1><p id="member-intro-text">Choose a role to explore how the platform works. No real account or credentials are required.</p><div id="member-current"></div></div>
+  <div class="notice" id="signin-error" role="alert" style="max-width:720px;margin:20px auto" hidden></div>
+  <div class="account-grid">
+    <article class="account-card"><span class="account-icon">♡</span><h2>Alex</h2><b>Donor account</b><p>View your allocations, follow sponsored dogs, and access supporter-only updates.</p><button class="btn" data-signin="donor">Enter donor area →</button></article>
+    <article class="account-card"><span class="account-icon">📷</span><h2>Nino</h2><b>Caregiver account</b><p>Upload photos, record care milestones and request help for dogs.</p><button class="btn" data-signin="caregiver">Enter caregiver area →</button></article>
+    <article class="account-card"><span class="account-icon">✓</span><h2>Mariam</h2><b>Coordinator account</b><p>Record expenses, attach evidence, and verify outcomes for donor reporting.</p><button class="btn" data-signin="coordinator">Enter coordinator area →</button></article>
+    <article class="account-card"><span class="account-icon">🏪</span><h2>Partner</h2><b>Partner account</b><p>Check a coupon, hand over the product or service, and confirm it.</p>
+      <form class="partner-signin" id="partner-signin-form" novalidate>
+        <label for="partner-pick">Which partner are you?</label><select id="partner-pick"></select>
+        <div id="partner-location-row" hidden><label for="partner-location">Which location?</label><select id="partner-location"></select></div>
+        <button class="btn" type="submit">Enter partner area →</button>
+      </form></article>
+  </div>
+  <div class="notice" style="max-width:720px;margin:20px auto">These fictional roles share local demonstration data on this device. A real launch will use authenticated accounts, server-side access rules, and private storage.</div>
+</section>
+<section class="section route-page" id="not-found" data-pages="notfound" hidden><div class="section-head"><div><h2>Page not found</h2><p>Return to the campaign or browse dogs.</p></div></div><a class="btn" href="/paws-of-georgia/">Back to home</a></section>
+
+<section class="section route-page" id="impact" data-pages="impact" hidden>
+ <div class="section-head"><div><h2>My impact</h2><p>See what your support paid for, and what happened next.</p></div><div class="group"><small id="impact-view-label">Demo donor account · member view</small><a class="btn sec small" href="/paws-of-georgia/members/badges">My badges →</a></div></div>
+ <div class="impact-grid">
+   <div class="impact-card"><div class="impact-stats"><div><b id="my-total">$0</b><small>Contributed</small></div><div><b id="my-dogs">0</b><small>Dogs supported</small></div><div><b id="my-verified">0</b><small>Verified outcomes</small></div></div>
+   <div class="tabs" id="impact-tabs" role="group" aria-label="Filter contributions"><button class="tab active" data-impact-filter="all" aria-pressed="true">All contributions</button><button class="tab" data-impact-filter="targeted" aria-pressed="false">Dog sponsorships</button><button class="tab" data-impact-filter="pooled" aria-pressed="false">Collective needs</button></div><div id="my-allocations"></div></div>
+   <aside class="impact-card"><h3>Updates from your dogs</h3><p class="muted">Your feed follows the dogs you sponsor. Public and supporter-only updates appear here.</p><div id="my-updates"></div><div class="notice" style="margin-top:15px">This is an interactive preview. New simulated pledges and notes on this device will appear here. Nothing is charged or uploaded to a server.</div></aside>
+ </div>
+</section>
+<section class="section route-page" data-pages="badges" id="badges" hidden>
+ <div class="section-head"><div><h2>My badges</h2><p>Celebrate your contribution. Download a post or story and invite friends to help.</p></div><small id="badge-count"></small></div>
+ <div class="notice badge-notice">These cards reflect simulated contributions and public demo activity only. No real donations or outcomes are claimed. Share links point to public pages, never your private account.</div>
+ <div class="badge-grid" id="badge-list"></div>
+ <div class="notice" id="badge-fallback" hidden><label for="badge-fallback-text">Copy this text and public link to share</label><textarea id="badge-fallback-text" rows="3" readonly></textarea></div>
+</section>
+<section class="section route-page" id="caregiver" data-pages="caregiver" hidden>
+ <div class="section-head"><div><h2>Caregiver studio</h2><p>Post a photo, record a milestone, or attach evidence in seconds.</p></div><div class="group"><small>Demo member workspace</small><a class="btn sec small" href="/paws-of-georgia/members/badges">My badges →</a></div></div>
+ <div class="care-grid">
+  <form class="care-card" id="care-form">
+   <h3>New update</h3><div class="muted">Choose a dog or a collective need, then add a note or photo.</div>
+   <label for="care-dog">Who is this update for?</label><select id="care-dog"></select>
+   <label for="care-type">Update type</label><select id="care-type"><option value="photo">Photo / care update</option><option value="milestone">Completed rescue milestone</option><option value="need">New request for help</option><option value="spent">Record purchase / expense evidence</option><option value="verified">Verify funded outcome</option></select>
+   <div id="care-milestone-row" hidden><label for="care-milestone">Milestone</label><select id="care-milestone"></select></div>
+   <div id="care-allocation-row" hidden><label for="care-allocation">Linked funded item</label><select id="care-allocation"></select><div class="muted" id="care-allocation-hint" style="margin-top:5px"></div></div>
+   <div id="care-expense-row" hidden><div class="notice">This older form works only for donations saved by earlier versions of the demo and for the examples. Money from new donations is spent on the coordinator desk, with a coupon or a recorded expense. <a href="/paws-of-georgia/members/coordinator">Coordinator desk</a></div><label for="care-expense">Amount actually spent (USD)</label><input id="care-expense" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal"><div class="muted">An unspent balance remains visible to the donor.</div><label for="care-reference">Invoice or receipt reference <span class="optional">(optional)</span></label><input id="care-reference" maxlength="100" placeholder="e.g. Clinic invoice 018"></div>
+   <div id="care-request-row" class="notice" hidden>Help for a dog is requested as a coupon for one product or service. A coordinator decides on it. <a href="/paws-of-georgia/members/requests">Open requests for help</a></div>
+   <label for="care-note">What's happening?</label><textarea id="care-note" maxlength="650" placeholder="Ate well, went for a walk, settled into foster care…" rows="3"></textarea>
+   <label for="care-photo">Add photos <span class="optional">(up to 3)</span></label><div class="upload-zone"><b>📷 Take or choose photos</b><small>Photos are stored only on this device in the demo</small><input id="care-photo" type="file" accept="image/*" multiple aria-label="Take or choose photos"></div><div class="file-list" id="care-file-list"></div>
+   <fieldset><legend>Who can see this?</legend><div class="radio-line"><label><input type="radio" name="visibility" value="public" checked> Public</label><label><input type="radio" name="visibility" value="supporters"> Supporters only</label></div></fieldset>
+   <button class="btn" type="submit" id="care-submit">Publish demo update →</button><div class="form-status" id="care-status" role="status" aria-live="polite"></div>
+  </form>
+  <aside class="care-card"><h3 id="care-preview-title">Luna's recent updates</h3><p class="muted">This preview includes caregiver and supporter updates. The public profile hides supporter-only updates.</p><div class="timeline" id="care-preview"></div><button class="btn sec small" style="width:100%;margin-top:14px" id="care-view-dog">View public profile →</button></aside>
+ </div>
+</section>
+
+<section class="section route-page" id="requests" data-pages="requests" hidden>
+ <div class="section-head"><div><h2>Requests for help</h2><p>Ask for a coupon for one product or service from a partner. You never receive money.</p></div><div class="group"><a class="btn sec small" href="/paws-of-georgia/members/caregiver">Caregiver studio →</a></div></div>
+ <div class="care-grid">
+  <form class="care-card" id="request-form" novalidate>
+   <h3>New request for help</h3><div class="muted">Choose a dog and what it needs. A coordinator will approve or refuse it.</div>
+   <label for="request-dog">Which dog is it for?</label><select id="request-dog"></select>
+   <label for="request-item">Which product or service?</label><select id="request-item" aria-describedby="request-price"></select>
+   <div class="muted" id="request-price" aria-live="polite"></div>
+   <label for="request-reason">Why is it needed?</label><textarea id="request-reason" maxlength="500" rows="4" aria-describedby="request-status"></textarea>
+   <button class="btn" type="submit">Send request →</button><div class="form-status" id="request-status" role="status" aria-live="polite"></div>
+  </form>
+  <aside class="care-card"><h3>My requests</h3><div id="request-list"></div></aside>
+ </div>
+</section>
+<section class="section route-page" id="my-coupons" data-pages="coupons" hidden>
+ <div class="section-head"><div><h2>My coupons</h2><p>Show a coupon at the partner to receive the product or service. You never receive money.</p></div><div class="group"><a class="btn sec small" href="/paws-of-georgia/members/requests">Requests for help →</a></div></div>
+ <div class="care-card" id="my-coupon-list"></div>
+</section>
+<section class="section route-page" id="desk" data-pages="desk" hidden>
+ <div class="section-head"><div><h2>Coordinator desk</h2><p>Decide on requests for help, issue coupons and manage the money.</p></div><div class="group"><a class="btn sec small" href="/paws-of-georgia/members/caregiver">Caregiver studio →</a></div></div>
+ <div class="form-status" id="desk-status" role="status" aria-live="polite"></div>
+ <div class="care-grid desk-grid">
+  <div class="desk-main">
+   <div class="care-card"><h3>Requests to decide</h3><div id="desk-pending"></div></div>
+   <div class="care-card"><h3>Approved, waiting for money</h3><div id="desk-waiting"></div></div>
+   <div class="care-card"><h3>Issued coupons</h3><div id="desk-coupons"></div></div>
+   <div class="care-card"><h3>Redeemed coupons</h3><div id="desk-redeemed"></div></div>
+   <div class="care-card"><h3>Results to confirm</h3><p class="muted">The volunteer adds a photo and a note after a coupon is used. Another coordinator than the one who asked for the item confirms it.</p><div id="desk-results"></div></div>
+   <div class="care-card"><h3>Reserved expenses</h3><div id="desk-expenses"></div></div>
+   <div class="care-card"><h3>Recorded expenses</h3><p class="muted">Receipts are private. They are shown only on this page, never on public pages.</p><div id="desk-recorded"></div></div>
+  </div>
+  <aside class="care-card"><h3>General fund and site budget</h3><div id="desk-funds"></div>
+   <form id="desk-move-form" novalidate><label for="desk-move-amount">Amount to move to the site budget (GEL)</label><input id="desk-move-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="desk-move-status"><button class="btn small" type="submit">Move to the budget</button><div class="form-status error" id="desk-move-status" role="alert"></div></form>
+  </aside>
+ </div>
+</section>
+<section class="section route-page" id="settlements" data-pages="settlements" hidden>
+ <div class="section-head"><div><h2>Settlements with partners</h2><p>See what the project owes each partner for redeemed coupons, and record when it was paid.</p></div><div class="group"><a class="btn sec small" href="/paws-of-georgia/members/coordinator">Coordinator desk →</a></div></div>
+ <div class="notice">No real payment is made here. Marking a settlement as paid only records a payment that was made outside this demo.</div>
+ <div class="form-status" id="settle-status" role="status" aria-live="polite"></div>
+ <div class="care-grid desk-grid">
+  <div class="desk-main">
+   <form class="care-card" id="settle-form" novalidate>
+    <h3>New settlement</h3>
+    <label for="settle-partner">Partner</label><select id="settle-partner"></select>
+    <div id="settle-location-row" hidden><label for="settle-location">Location</label><select id="settle-location"></select></div>
+    <label for="settle-from">First day of the period</label><input id="settle-from" type="date" aria-describedby="settle-hint">
+    <label for="settle-to">Last day of the period</label><input id="settle-to" type="date" aria-describedby="settle-hint">
+    <div class="muted" id="settle-hint">Both days are included. Only redeemed coupons that are not in a settlement yet are listed.</div>
+    <button class="btn" type="submit">Show redeemed coupons</button>
+   </form>
+   <div id="settle-preview" aria-live="polite"></div>
+   <div class="care-card"><h3>Settlements</h3><div id="settle-list"></div></div>
+  </div>
+  <aside class="care-card"><h3>Owed and paid, by partner</h3><p class="muted">Redeemed coupons are already counted as spent in the donation balances. Spent is not the same as paid: a partner is paid only when a settlement is marked as paid.</p><div id="settle-partners"></div></aside>
+ </div>
+</section>
+<section class="section route-page" id="partner-desk" data-pages="partner" hidden>
+ <div class="section-head"><div><h2>Partner desk</h2><p>Check a coupon, hand over the product or service, then confirm it.</p></div><div class="group"><small id="partner-place" translate="no"></small></div></div>
+ <div class="care-grid">
+  <div>
+   <form class="care-card" id="partner-check-form" novalidate>
+    <h3>Check a coupon</h3>
+    <label for="partner-code">Coupon code</label>
+    <div class="scan-row">
+     <input id="partner-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="partner-hint partner-result">
+     <button class="btn sec" type="button" id="partner-scan-start">Scan QR code</button>
+    </div>
+    <div class="muted" id="partner-hint">Type the short code or the full code. Capital letters, spaces and dashes do not matter.</div>
+    <div class="muted" id="partner-scan-privacy">Scanning reads the picture on this device only; no picture is saved or sent anywhere.</div>
+    <p class="form-status" id="partner-scan-status" role="status" aria-live="polite"></p>
+    <div class="scan-panel" id="partner-scan" hidden>
+     <video id="partner-scan-video" playsinline muted aria-label="Camera picture"></video>
+     <p class="muted">Hold the QR code of the coupon in front of the camera. The code is checked, not redeemed.</p>
+     <button class="btn sec" type="button" id="partner-scan-stop">Stop scanning</button>
+    </div>
+    <button class="btn" type="submit">Check coupon</button>
+   </form>
+   <div id="partner-result" role="status" aria-live="polite" tabindex="-1"></div>
+  </div>
+  <aside class="care-card"><h3>Coupons you redeemed</h3><div id="partner-redeemed"></div></aside>
+ </div>
+ <div class="care-card" id="partner-settlement-card"><h3>Your settlements</h3><p class="muted">The project pays you for redeemed coupons in settlements. This page only shows them; it makes no payment.</p><div id="partner-owed"></div><div id="partner-settlements"></div></div>
+</section>
+<section class="section route-page" id="ambassador" data-pages="fundraise" hidden>
+ <div class="ambassador"><div><span class="pill">Fundraise together</span><h2 style="margin-top:13px">Multiply your kindness.</h2><p>Set a personal fundraising goal, invite your friends and see the help your community brings. Your network can fund an entire rescue mission.</p><div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:20px"><div><b style="font-size:27px">$200</b><div class="subtle">example personal goal</div></div><div><b style="font-size:27px">10 friends</b><div class="subtle">giving $20 each</div></div></div></div>
+ <div class="mission"><h3 style="margin:0 0 3px">Create your personal mission</h3><small>Demo link generator · name is optional</small><form id="mission-form"><label for="amb-name">Display name</label><input id="amb-name" maxlength="40" placeholder="e.g. Alex"><label for="amb-goal">Your fundraising goal</label><select id="amb-goal"><option value="100">Raise $100</option><option value="200" selected>Raise $200</option><option value="500">Raise $500</option><option value="1000">Raise $1,000</option></select><button class="btn" type="submit">Create my share link →</button></form><div hidden id="mission-result" class="mission-link"><a id="mission-url" href="#"></a><button class="btn sec small" data-action="copy-mission">Copy my link</button></div></div></div>
+</section>
+<section class="section route-page" id="heroes" data-pages="fame" hidden>
+ <div class="section-head"><div><h2>Hall of Fame</h2><p>Celebrating everyone who makes rescue possible.</p></div><div class="group"><small>Sample community leaderboard · recognition is opt-in</small><a class="btn sec small" href="/paws-of-georgia/members/badges">Your badges →</a></div></div>
+ <div class="tabs" id="fame-tabs" role="group" aria-label="Filter Hall of Fame"><button class="tab active" data-fame="volunteers" aria-pressed="true">Volunteers</button><button class="tab" data-fame="donors" aria-pressed="false">Donors</button><button class="tab" data-fame="ambassadors" aria-pressed="false">Ambassadors</button></div>
+ <div class="leaderboard"><div class="honor"><h3 id="fame-title">The people on the ground</h3><p id="fame-desc">Recognizing time, care and the everyday work of getting dogs to safety.</p><div class="winner"><div class="avatar">★</div><div><b id="fame-winner">Nino K.</b><small id="fame-winner-detail">24 dogs cared for · example highlight</small></div></div></div><div id="fame-list"></div></div>
+</section>
+<section class="section route-page" id="partners" data-pages="partners" hidden>
+ <div class="section-head"><div><h2>Our partners</h2><p>Shops, vets and trainers who provide what the dogs need.</p></div><small>Fictional partners and prices, for demonstration only</small></div>
+ <div class="report-card how-coupon"><h3>How a coupon works</h3><ol><li>A volunteer who cares for a dog receives a coupon for one product or one service. They never receive money.</li><li>The volunteer shows the coupon at a partner, who checks it and hands over the product or service.</li><li>The project pays the partner from donations, at the agreed price.</li></ol></div>
+ <div class="partner-grid" id="partner-list"></div>
+</section>
+<section class="section route-page" id="transparency" data-pages="transparency" hidden>
+ <div class="section-head"><div><h2>Know where your help goes.</h2><p>Clear costs, accountable volunteers and measurable outcomes.</p></div></div>
+ <div class="report"><div class="report-card"><h3>Transparent unit costs</h3><p>Example prices based on public Georgian retail and veterinary listings; room and volunteer rates need confirmation. USD prices use a planning exchange rate of approximately 2.7 GEL per dollar, rounded. <a href="https://chuki.ge/ru/services/procedures" target="_blank" rel="noopener">Vet price reference</a> · <a href="https://myjumanji.ge/?branch=tbilisi&lang=en" target="_blank" rel="noopener">Food price reference</a>.</p></div><div class="report-card"><h3>Money in this demo</h3><p>Totals from the ledger of this demo, including the example gifts. Spent money has been used for a coupon that a partner redeemed or for a recorded expense. A partner is paid later, in a settlement.</p><div class="trail-totals" id="transparency-totals"></div></div><div class="report-card"><h3>From pledge to proof</h3><p>In a live campaign, funds would be linked to a verified invoice, delivery or completed care milestone, with consent-based updates. This prototype records only simulated pledges on your device. It cannot process money or contact adopters.</p></div></div>
+</section>
+</main>
+<footer class="footer"><div class="wrap footer-content"><div><a class="brand" href="/paws-of-georgia/" translate="no"><span class="mark">🐾</span>Paws of Georgia</a><p>Prototype for an emergency rescue initiative. All dogs, totals and rankings shown are illustrative. No affiliation with an existing charity is claimed. Photos sourced from <a href="https://www.pexels.com/photo/close-up-of-a-dog-11683908/" target="_blank" rel="noopener" translate="no">Mia X</a>, <a href="https://www.pexels.com/photo/white-and-brown-short-coated-dog-9513912/" target="_blank" rel="noopener" translate="no">Alyssa Rose</a> and <a href="https://www.pexels.com/photo/a-dog-looking-up-at-the-camera-in-the-fall-16252668/" target="_blank" rel="noopener" translate="no">Elina Volkova</a> on Pexels.</p></div><div class="footer-actions"><a href="/paws-of-georgia/transparency">Transparency & costs</a><a href="/paws-of-georgia/members">Member area</a><button class="btn sec small" data-action="reset-demo">Reset my demo</button></div></div></footer>
+<button class="cart-fab" id="cart-fab" data-action="open-cart">View basket · <span id="fab-total">$0</span></button>
+<div class="overlay" id="overlay"><div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button class="close" data-action="close-dialog" aria-label="Close dialog">×</button><div id="dialog-body"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+
+<script src="/paws-of-georgia/assets/pages-base.js"></script>
+<script src="/paws-of-georgia/assets/demo-store.js"></script>
+<script src="/paws-of-georgia/assets/lang-ka.js"></script>
+<script src="/paws-of-georgia/assets/lang-ru.js"></script>
+<script src="/paws-of-georgia/assets/i18n.js"></script>
+<script src="/paws-of-georgia/assets/demo-data.js"></script>
+<script src="/paws-of-georgia/assets/ledger.js"></script>
+<script src="/paws-of-georgia/assets/catalog.js"></script>
+<script src="/paws-of-georgia/assets/impact.js"></script>
+<script src="/paws-of-georgia/assets/badges.js"></script>
+<script src="/paws-of-georgia/assets/partners.js"></script>
+<script src="/paws-of-georgia/assets/coupons.js"></script>
+<script src="/paws-of-georgia/assets/vendor/qrcode.js"></script>
+<script src="/paws-of-georgia/assets/my-coupons.js"></script>
+<script src="/paws-of-georgia/assets/partner-desk.js"></script>
+<script src="/paws-of-georgia/assets/partner-scan.js"></script>
+<script src="/paws-of-georgia/assets/settlements.js"></script>
+<script src="/paws-of-georgia/assets/router.js"></script>
+</body></html>
