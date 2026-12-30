@@ -2345,6 +2345,8 @@ async function scanTests() {
   const raw = () => memory.get('pog-impact-v2');
   const as = role => run(`PawsAuth.signIn('${role}')`);
   const flush = () => new Promise(resolve => setImmediate(resolve));
+  // The page that has focus: the dialog remembers it to give focus back when it closes.
+  Object.defineProperty(document, 'activeElement', { configurable: true, get: () => focused });
   const originals = {
     setTimeout: ctx.setTimeout,
     clearTimeout: ctx.clearTimeout,
@@ -2355,18 +2357,22 @@ async function scanTests() {
   const timers = new Map();
   let timerId = 1;
   ctx.setTimeout = (fn, ms) => {
-    // Only the frame reader of the scan is kept; other timers (a toast) are not part of this test.
-    if (!String(fn).includes('scanTick')) return 0;
+    // Only the frame reader and the banner timer of the scan are kept; other timers (a toast)
+    // are not part of this test.
+    if (!String(fn).includes('scanTick') && !String(fn).includes('scanBannerOff')) return 0;
     timers.set(timerId, { fn, ms });
     return timerId++;
   };
   ctx.clearTimeout = id => timers.delete(id);
-  const tick = () => {
-    const entry = [...timers][0];
-    assert.ok(entry, 'A frame is scheduled');
+  const pending = name => [...timers].filter(([, t]) => String(t.fn).includes(name));
+  const runTimer = (name, what) => {
+    const entry = pending(name)[0];
+    assert.ok(entry, what);
     timers.delete(entry[0]);
     entry[1].fn();
   };
+  const tick = () => runTimer('scanTick', 'A frame is scheduled');
+  const expireBanner = () => runTimer('scanBannerOff', 'The banner has a timer');
 
   // The fake camera: every request waits until the test answers it.
   const requests = [];
@@ -2376,8 +2382,14 @@ async function scanTests() {
     tracks.push(track);
     return { getTracks: () => [track], track };
   };
+  // The fake vibration motor: what the page asked for.
+  const vibrations = [];
   const useCamera = () => {
     ctx.navigator = {
+      vibrate: pattern => {
+        vibrations.push(JSON.parse(JSON.stringify(pattern))); // a copy made in this realm
+        return true;
+      },
       mediaDevices: {
         getUserMedia: constraints => new Promise((resolve, reject) => requests.push({ constraints, resolve, reject })),
       },
@@ -2427,6 +2439,38 @@ async function scanTests() {
   const stopButton = nodes.get('#partner-scan-stop');
   const code = () => nodes.get('#partner-code');
   const result = () => nodes.get('#partner-result').innerHTML;
+  // The banner over the picture: how often its words were written (a screen reader hears each
+  // write once), and the picture frame that is scrolled into view.
+  const banner = nodes.get('#partner-scan-banner');
+  const bannerNode = nodes.get('#partner-scan-banner-text');
+  let bannerWrites = 0;
+  let bannerWords = '';
+  Object.defineProperty(bannerNode, 'textContent', {
+    configurable: true,
+    get: () => bannerWords,
+    set: value => {
+      if (value) bannerWrites++;
+      bannerWords = value;
+    },
+  });
+  const NOT_COUPON = 'This is not a coupon. Point the camera at the QR code of a coupon.';
+  const scrolls = [];
+  nodes.get('#partner-scan-frame').scrollIntoView = options => scrolls.push(options);
+  // The result window and its buttons.
+  const dialogText = () => nodes.get('#dialog-body').innerHTML;
+  const windowOpen = () => run('scanDialog') !== null;
+  const pressScan = action => {
+    const target = {
+      closest: selector => (selector.includes('data-scan-action') ? { dataset: { scanAction: action } } : null),
+    };
+    events.click.forEach(f => f({ target }));
+  };
+  const scanCoupon = async text => {
+    fresh();
+    await scanning();
+    reading = { data: text };
+    tick();
+  };
   const press = async button => {
     button.click();
     await flush();
@@ -2445,6 +2489,8 @@ async function scanTests() {
     reads.length = 0;
     draws.length = 0;
     scripts.length = 0;
+    vibrations.length = 0;
+    scrolls.length = 0;
     timers.clear();
     reading = null;
   };
@@ -2479,6 +2525,8 @@ async function scanTests() {
   assert.match(html, /<video id="partner-scan-video" playsinline muted /);
   assert.match(html, /id="partner-scan-stop">Stop scanning<\/button>/);
   assert.match(html, /id="partner-scan-status" role="status" aria-live="polite"/);
+  // The banner is inside the area of the video, an alert, hidden at first, with an icon that is hidden from screen readers.
+  assert.match(html, /<div class="scan-frame" id="partner-scan-frame">\s*<video id="partner-scan-video"[^>]*><\/video>\s*<div class="scan-banner" id="partner-scan-banner" role="alert" hidden><span class="scan-banner-icon" aria-hidden="true">[^<]*<\/span><span id="partner-scan-banner-text"><\/span><\/div>\s*<\/div>/);
   assert.doesNotMatch(html, /jsQR/, 'The reader is not loaded with the page');
   assert.match(html, /no picture is saved or sent anywhere/);
 
@@ -2498,6 +2546,9 @@ async function scanTests() {
   assert.equal(run("deskMove('500')").ok, true);
   const coupon = makeCoupon('milo', 'exam|fernhollow');
   const other = makeCoupon('luna', 'exam|fernhollow');
+  const cancelled = makeCoupon('milo', 'exam|fernhollow');
+  assert.equal(run(`deskCancel(${JSON.stringify(cancelled.id)}, 'Dog was adopted')`).ok, true);
+  const racing = makeCoupon('luna', 'exam|fernhollow');
   panel.hidden = true;
   code().value = '';
   nodes.get('#partner-result').innerHTML = '';
@@ -2531,6 +2582,9 @@ async function scanTests() {
   assert.equal(panel.hidden, false);
   assert.equal(focused, stopButton, 'Focus goes to Stop scanning');
   assert.equal(startButton.disabled, true);
+  // The picture with its banner area is scrolled into view; with reduced motion, without animation.
+  assert.deepEqual(JSON.parse(JSON.stringify(scrolls)), [{ behavior: 'smooth', block: 'center' }]);
+  assert.equal(banner.hidden, true, 'No banner when scanning starts');
   assert.equal(requests.length, 0, 'No camera before the reader is there');
   scripts[0].error();
   await flush();
@@ -2582,50 +2636,352 @@ async function scanTests() {
   assert.equal(reads.length, readCount);
   video.readyState = 4;
 
-  // A QR code that is not a coupon is never opened or shown; scanning goes on and says it once.
+  // A QR code that is not a coupon is never opened or shown. A banner appears over the picture,
+  // the camera keeps running, and nothing is said in the status line.
   const here = location.href;
   const unsafe = ['https://evil.example/?x=' + coupon.code, '<img src=x onerror=alert(1)>', 'Z'.repeat(3000)];
+  vibrations.length = 0;
+  const bannerBefore = bannerWrites;
   for (const text of unsafe) {
     reading = { data: text };
     tick();
-    assert.match(status(), /This QR code is not a coupon\./);
-    assert.equal(status().includes('evil') || status().includes('<img'), false, 'The text is not echoed');
+    assert.equal(banner.hidden, false, 'The banner is shown');
+    assert.equal(bannerNode.textContent, NOT_COUPON);
+    assert.equal(status(), 'Scanning for a QR code.', 'The message is not repeated in the status line');
+    assert.equal(bannerNode.textContent.includes('evil') || bannerNode.textContent.includes('<img'), false, 'The text is not echoed');
     assert.equal(location.href, here, 'Nothing is opened');
     assert.equal(code().value, '');
     assert.equal(result(), '');
+    assert.equal(windowOpen(), false, 'No window for a foreign code');
     assert.equal(run('partnerScan') !== null, true, 'Scanning continues');
     assert.equal(live(), 1);
   }
+  // It is announced and felt once, however many frames show the code, even a different code.
+  assert.equal(bannerWrites - bannerBefore, 1, 'The banner is announced once');
+  assert.deepEqual(vibrations, [[200, 100, 200]], 'Two short pulses, once');
   const writes = statusWrites;
   reading = { data: unsafe[2] };
   for (let i = 0; i < 5; i++) tick();
-  assert.equal(statusWrites, writes, 'The same QR code is announced once, not on every frame');
+  assert.equal(statusWrites, writes, 'The status line is not touched');
+  assert.equal(bannerWrites - bannerBefore, 1, 'It does not flicker or repeat on every frame');
+  assert.equal(vibrations.length, 1);
+  // Each frame with a foreign code moves the end 3 seconds away; there is one timer only.
+  assert.equal(pending('scanBannerOff').length, 1);
+  assert.equal(pending('scanBannerOff')[0][1].ms, 3000);
+  // A frame without a code does not hide it by itself; the timer does, 3 seconds after the last one.
+  reading = null;
+  tick();
+  assert.equal(banner.hidden, false);
+  expireBanner();
+  assert.equal(banner.hidden, true, 'The banner goes away by itself');
+  assert.equal(bannerNode.textContent, '');
+  assert.equal(pending('scanBannerOff').length, 0);
+  assert.equal(live(), 1, 'The camera runs on');
+  // The same code in view again after that is a new appearance.
+  reading = { data: unsafe[2] };
+  tick();
+  assert.equal(banner.hidden, false);
+  assert.equal(bannerWrites - bannerBefore, 2);
+  assert.equal(vibrations.length, 2);
+  // It goes at once when scanning ends ...
+  await press(stopButton);
+  released();
+  assert.equal(banner.hidden, true);
+  assert.equal(pending('scanBannerOff').length, 0);
+  // ... and when a coupon code is read (below).
+  await scanning();
+  reading = { data: unsafe[0] };
+  tick();
+  assert.equal(banner.hidden, false);
 
-  // A coupon code: the camera stops, the code is filled in, and it is checked once, not redeemed.
+  // A coupon that can be redeemed: the camera stops, the banner goes, the code is filled in and
+  // checked once, and the green window opens. Scanning does not redeem. The result is in the
+  // window only: #partner-result stays empty.
   run(`globalThis.checkOriginal = partnerCheck; globalThis.checkCalls = 0;
     partnerCheck = function (text) { checkCalls++; return checkOriginal(text); };`);
   const before = raw();
+  vibrations.length = 0;
   reading = { data: coupon.code };
   tick();
   released();
+  assert.equal(banner.hidden, true, 'The banner goes at once when a coupon is read');
   assert.equal(code().value, coupon.code);
   assert.equal(run('checkCalls'), 1, 'Checked once');
-  assert.match(result(), /A vet check/);
-  assert.match(result(), /data-partner="redeem"/);
+  assert.equal(result(), '', 'Nothing in #partner-result');
+  assert.equal(windowOpen(), true);
+  assert.match(dialogText(), /class="scan-result scan-ok"/);
+  assert.match(dialogText(), /<span class="scan-icon" aria-hidden="true">/, 'An icon that screen readers skip');
+  assert.match(dialogText(), /<h2 id="dialog-title">This coupon can be redeemed<\/h2>/);
+  assert.match(dialogText(), /A vet check/);
+  assert.match(dialogText(), /Vet check|Service|Product/, 'The kind');
+  assert.match(dialogText(), /GEL|₾/, 'The price');
+  assert.match(dialogText(), /Valid until /);
+  assert.match(dialogText(), /Checking has not changed anything yet\./);
+  assert.match(dialogText(), /data-scan-action="redeem">Redeem coupon<\/button>/);
+  assert.match(dialogText(), /data-scan-action="cancel">Cancel<\/button>/);
+  assert.equal(dialogText().includes(coupon.code), false, 'The code is not repeated in the window');
+  assert.deepEqual(vibrations, [200], 'One short pulse');
   assert.equal(raw(), before, 'Scanning changes nothing');
   assert.equal(saved().coupons.find(c => c.id === coupon.id).status, 'issued');
   assert.equal(saved().history.filter(h => h.action === 'coupon_redeemed').length, 0);
-  assert.equal(focused, nodes.get('#partner-result'), 'Focus goes to the result');
+  assert.equal(focused, nodes.get('#dialog'), 'Focus moves into the dialog');
   assert.equal(status(), '');
   assert.equal(run('checkCalls'), 1);
-  // Redeeming is the separate button.
-  assert.equal(run('runPartnerRedeem().ok'), true);
+  // "Cancel" closes the window and changes nothing; focus is back on "Scan QR code".
+  pressScan('cancel');
+  assert.equal(windowOpen(), false);
+  assert.equal(focused, startButton);
+  assert.equal(saved().coupons.find(c => c.id === coupon.id).status, 'issued');
+  assert.equal(result(), '');
+  // "Redeem coupon" uses the existing redeeming; pressing twice redeems once.
+  await scanCoupon(coupon.code);
+  vibrations.length = 0;
+  pressScan('redeem');
+  pressScan('redeem');
   assert.equal(saved().coupons.find(c => c.id === coupon.id).status, 'redeemed');
+  assert.equal(saved().history.filter(h => h.action === 'coupon_redeemed').length, 1, 'Redeemed once');
+  assert.match(dialogText(), /scan-ok/);
+  assert.match(dialogText(), /<h2 id="dialog-title">Coupon redeemed<\/h2>/);
+  assert.match(dialogText(), /The coupon cannot be used again\./);
+  assert.match(dialogText(), /data-scan-action="again">Scan another coupon<\/button>/);
+  assert.match(dialogText(), /data-scan-action="close">Close<\/button>/);
+  assert.doesNotMatch(dialogText(), /data-scan-action="redeem"/);
+  assert.equal(focused, nodes.get('#dialog'));
+  assert.equal(code().value, '', 'The code field is cleared');
+  assert.equal(result(), '');
+  assert.match(nodes.get('#partner-redeemed').innerHTML, /A vet check/, 'The partner list is updated');
+  assert.equal(windowOpen(), true);
+  // "Close" ends it; focus is back on "Scan QR code".
+  pressScan('close');
+  assert.equal(windowOpen(), false);
+  assert.equal(focused, startButton);
   run('partnerCheck = checkOriginal');
-  // Typing still works the same way.
+  // Typing still works the same way: on the page, without the window and without vibration.
+  vibrations.length = 0;
   nodes.get('#partner-code').value = other.code;
   nodes.get('#partner-check-form').submit({ preventDefault() {} });
   assert.match(result(), /A vet check/);
+  assert.match(result(), /data-partner="redeem"/);
+  assert.equal(windowOpen(), false);
+  assert.deepEqual(vibrations, []);
+  nodes.get('#partner-code').value = 'ABCDEFGHJKMNPQRSTVWX';
+  nodes.get('#partner-check-form').submit({ preventDefault() {} });
+  assert.match(result(), /No coupon was found for this code\./);
+  assert.equal(windowOpen(), false);
+
+  // Every refusal opens the red window with its own heading, the reason and what to do; the
+  // buttons are "Scan again" and "Type the code". The page result stays empty.
+  const refusalCases = [
+    ['not found', 'ABCDEFGHJKMNPQRSTVWX', /Coupon not found<\/h2>/, /No coupon was found for this code\./, /Scan again, or type the code by hand\./],
+    ['already used', coupon.code, /Coupon already used<\/h2>/, /This coupon was already used at .+ on /, /Do not hand anything over for this coupon\./],
+    ['cancelled', cancelled.code, /Coupon cancelled<\/h2>/, /This coupon was cancelled and cannot be used\./, /Do not hand anything over for this coupon\./],
+  ];
+  for (const [name, text, heading, reason, advice] of refusalCases) {
+    await scanCoupon(text);
+    released();
+    assert.equal(windowOpen(), true, name);
+    assert.match(dialogText(), /class="scan-result scan-bad"/, name);
+    assert.match(dialogText(), /<span class="scan-icon" aria-hidden="true">/, name);
+    assert.match(dialogText(), heading, name);
+    assert.match(dialogText(), reason, name);
+    assert.match(dialogText(), advice, name);
+    assert.match(dialogText(), /data-scan-action="again">Scan again<\/button>/, name);
+    assert.match(dialogText(), /data-scan-action="type">Type the code<\/button>/, name);
+    assert.doesNotMatch(dialogText(), /data-scan-action="redeem"/, name);
+    assert.deepEqual(vibrations, [[200, 100, 200]], name + ': two short pulses');
+    assert.equal(result(), '', name + ': nothing in #partner-result');
+    assert.equal(status(), '', name);
+    assert.equal(focused, nodes.get('#dialog'), name);
+    pressScan('type');
+    assert.equal(windowOpen(), false, name);
+  }
+  // Expired: with the date. The clock of the page is moved forward past the end of the coupon.
+  run('globalThis.realNow = Date.now; Date.now = () => realNow() + 400 * 86400000;');
+  await scanCoupon(other.code);
+  run('Date.now = realNow;');
+  assert.match(dialogText(), /scan-bad/);
+  assert.match(dialogText(), /Coupon expired<\/h2>/);
+  assert.match(dialogText(), /This coupon expired on /);
+  assert.match(dialogText(), /Do not hand anything over for this coupon\./);
+  pressScan('type');
+  // A coupon of another partner: the heading and the same words as on the page, nothing more.
+  signInPartner('bramblepaw', 'bramblepaw-batumi');
+  await scanCoupon(other.code);
+  assert.match(dialogText(), /Coupon for another partner<\/h2>/);
+  assert.match(dialogText(), /This coupon is for another partner, so you cannot redeem it\./);
+  assert.equal(/A vet check|Fernhollow|GEL/.test(dialogText()), false, 'Nothing about the coupon is revealed');
+  assert.equal(saved().coupons.find(c => c.id === other.id).status, 'issued');
+  pressScan('type');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // Any other refusal gets a general heading and the existing text.
+  run(`globalThis.checkOriginal = partnerCheck; partnerCheck = () => ({ ok: false, reason: 'something_new' });`);
+  await scanCoupon(other.code);
+  run('partnerCheck = checkOriginal');
+  assert.match(dialogText(), /scan-bad/);
+  assert.match(dialogText(), /This coupon cannot be redeemed<\/h2>/);
+  assert.match(dialogText(), /This could not be done\./);
+  assert.match(dialogText(), /Scan again, or type the code by hand\./);
+  pressScan('type');
+
+  // "Type the code": the window closes, focus is in the code field and its text is selected.
+  await scanCoupon(coupon.code);
+  let selected = 0;
+  code().select = () => selected++;
+  pressScan('type');
+  assert.equal(windowOpen(), false);
+  assert.equal(focused, code());
+  assert.equal(selected, 1, 'The text is selected');
+  assert.equal(code().value, coupon.code, 'The scanned code is in the field');
+  delete code().select;
+  // "Scan again": the window closes and the camera starts again.
+  await scanCoupon(coupon.code);
+  requests.length = 0;
+  pressScan('again');
+  await flush();
+  assert.equal(windowOpen(), false);
+  assert.equal(run('partnerScan') !== null, true, 'The camera starts again');
+  assert.equal(requests.length, 1);
+  assert.equal(panel.hidden, false);
+  assert.equal(focused, stopButton);
+  assert.equal(scrolls.length, 2, 'The picture is scrolled into view again');
+  await answer(0, makeStream());
+  assert.equal(live(), 1);
+  assert.equal(banner.hidden, true);
+  await press(stopButton);
+  released();
+  // After a successful redeeming, "Scan another coupon" starts the camera too.
+  await scanCoupon(racing.code);
+  pressScan('redeem');
+  assert.match(dialogText(), /Scan another coupon/);
+  requests.length = 0;
+  pressScan('again');
+  await flush();
+  assert.equal(windowOpen(), false);
+  assert.equal(requests.length, 1);
+  await press(stopButton);
+  released();
+
+  // The coupon was redeemed in another tab while the window was open: pressing "Redeem coupon"
+  // is refused, and the window turns red with the reason. Nothing is redeemed twice.
+  const racer = makeCoupon('luna', 'exam|fernhollow');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await scanCoupon(racer.code);
+  assert.match(dialogText(), /scan-ok/);
+  const redeemedElsewhere = JSON.parse(run(`JSON.stringify(PawsLedger.redeemCoupon(ledger, { code: ${JSON.stringify(racer.code)},
+    partnerId: 'fernhollow', location: 'fernhollow-tbilisi', actor: 'partner-other-tab', now: Date.now() }).state)`));
+  memory.set('pog-impact-v2', JSON.stringify({ ...store(), ledger: redeemedElsewhere }));
+  vibrations.length = 0;
+  const redeemedCount = saved().history.filter(h => h.action === 'coupon_redeemed').length;
+  pressScan('redeem');
+  assert.match(dialogText(), /scan-bad/);
+  assert.match(dialogText(), /Coupon already used<\/h2>/);
+  assert.match(dialogText(), /This coupon was already used at /);
+  assert.match(dialogText(), /data-scan-action="again"/);
+  assert.match(dialogText(), /data-scan-action="type"/);
+  assert.doesNotMatch(dialogText(), /data-scan-action="redeem"/);
+  assert.deepEqual(vibrations, [[200, 100, 200]]);
+  assert.equal(saved().history.filter(h => h.action === 'coupon_redeemed').length, redeemedCount, 'Not redeemed twice');
+  assert.equal(result(), '');
+  pressScan('type');
+
+  // Signing out with the window open closes it, and nothing can be redeemed afterwards.
+  // (The coupon `other` is still waiting; the partner place must be the same one to redeem it.)
+  await scanCoupon(other.code);
+  assert.equal(windowOpen(), true);
+  nodes.get('#signout').click();
+  assert.equal(windowOpen(), false, 'Sign-out closes the window');
+  pressScan('redeem');
+  assert.equal(saved().coupons.find(c => c.id === other.id).status, 'issued');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // Leaving the page, another partner place in this tab and a change of account in another tab close it too.
+  await scanCoupon(other.code);
+  run("navigate('/partners')");
+  assert.equal(windowOpen(), false, 'Leaving the page closes the window');
+  run("navigate('/members/partner')");
+  await scanCoupon(other.code);
+  signInPartner('bramblepaw', 'bramblepaw-batumi');
+  assert.equal(windowOpen(), false, 'Another place closes the window');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await scanCoupon(other.code);
+  memory.set('pog-session', JSON.stringify('donor'));
+  storage('pog-session');
+  assert.equal(windowOpen(), false, 'Another account in another tab closes the window');
+  pressScan('redeem');
+  assert.equal(saved().coupons.find(c => c.id === other.id).status, 'issued');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await scanCoupon(other.code);
+  memory.delete('pog-session');
+  storage('pog-session');
+  assert.equal(windowOpen(), false, 'Signing out in another tab closes the window');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  await scanCoupon(other.code);
+  memory.set('pog-partner', JSON.stringify({ partner: 'bramblepaw', location: 'bramblepaw-tbilisi' }));
+  storage('pog-partner');
+  assert.equal(windowOpen(), false, 'Another place in another tab closes the window');
+  pressScan('redeem');
+  assert.equal(saved().coupons.find(c => c.id === other.id).status, 'issued');
+  signInPartner('fernhollow', 'fernhollow-tbilisi');
+  // Escape, the close button and a click outside close it through the dialog itself.
+  await scanCoupon(other.code);
+  run('closeDialog()');
+  assert.equal(windowOpen(), false);
+  assert.equal(focused, startButton, 'Focus returns to Scan QR code');
+  // An unrelated change in another tab leaves it open.
+  await scanCoupon(other.code);
+  storage('pog-language');
+  assert.equal(windowOpen(), true);
+  run('closeDialog()');
+
+  // A browser without vibration (an iPhone) works the same, without errors.
+  const motor = ctx.navigator.vibrate;
+  delete ctx.navigator.vibrate;
+  await scanCoupon(unsafe[0]);
+  assert.equal(banner.hidden, false);
+  reading = { data: coupon.code };
+  tick();
+  assert.equal(windowOpen(), true);
+  assert.match(dialogText(), /Coupon already used<\/h2>/);
+  pressScan('type');
+  await scanCoupon(other.code);
+  assert.match(dialogText(), /scan-ok/);
+  pressScan('redeem');
+  assert.match(dialogText(), /Coupon redeemed/);
+  pressScan('close');
+  // A motor that throws is no problem either.
+  ctx.navigator.vibrate = () => {
+    throw new Error('not allowed');
+  };
+  await scanCoupon(unsafe[0]);
+  assert.equal(banner.hidden, false);
+  await press(stopButton);
+  ctx.navigator.vibrate = motor;
+  released();
+  // Reduced motion: the picture is scrolled into view without animation.
+  ctx.window.matchMedia = query => ({ matches: query.includes('reduce') });
+  fresh();
+  await press(startButton);
+  assert.deepEqual(JSON.parse(JSON.stringify(scrolls)), [{ behavior: 'auto', block: 'center' }]);
+  delete ctx.window.matchMedia;
+  await press(stopButton);
+  released();
+  // The window in the other languages.
+  for (const [language, heading, button] of [
+    ['ka', 'კუპონი უკვე გამოყენებულია', 'კოდის აკრეფა'],
+    ['ru', 'Купон уже использован', 'Ввести код вручную'],
+  ]) {
+    run(`setLanguage('${language}')`);
+    await scanCoupon(coupon.code);
+    assert.ok(dialogText().includes(heading), language);
+    assert.ok(dialogText().includes(button), language);
+    pressScan('type');
+    await scanCoupon(unsafe[0]);
+    assert.equal(bannerNode.textContent, language === 'ru' ? 'Это не купон. Наведите камеру на QR-код купона.' : 'ეს კუპონი არ არის. კამერა კუპონის QR კოდისკენ მიმართე.');
+    await press(stopButton);
+  }
+  run("setLanguage('en')");
+  fresh();
+  useCamera();
+  useReader();
 
   // Stop scanning releases the camera and puts focus back on the scan button.
   await scanning();
@@ -2808,6 +3164,7 @@ async function scanTests() {
   ctx.setTimeout = originals.setTimeout;
   ctx.clearTimeout = originals.clearTimeout;
   document.createElement = originals.createElement;
+  Object.defineProperty(document, 'activeElement', { configurable: true, writable: true, value: null });
   delete document.head;
   delete ctx.jsQR;
   delete ctx.navigator;

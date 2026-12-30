@@ -5,17 +5,25 @@
    is drawn to a small canvas, read, and dropped; nothing is stored or sent. Text read from a QR
    code is untrusted: it is never shown, opened or followed, only compared with the coupon code
    format. The camera is released when scanning ends for any reason (code read, stop button,
-   another page, sign-out, another account, a hidden tab), also when permission is granted late. */
+   another page, sign-out, another account, a hidden tab), also when permission is granted late.
+   What a scan shows: a QR code that is not a coupon gets a large banner over the picture (the
+   camera keeps running, nothing to press); a coupon code stops the camera and opens the site's
+   dialog, red when it cannot be redeemed and green when it can. Redeeming is a button there and
+   uses the same partner-desk.js code as the page. The result is shown in the dialog only, never
+   also in #partner-result. */
 
 const SCAN_MAX_SIDE = 640; // longest side of a frame that is read, in pixels
 const SCAN_INTERVAL = 150; // milliseconds between frames: about 6 to 7 a second
+const SCAN_BANNER_MS = 3000; // the banner goes away this long after the last frame with a foreign code
+const VIBRATE_ONCE = 200; // a coupon that can be redeemed
+const VIBRATE_TWICE = [200, 100, 200]; // a foreign code or a refusal
 
 const scanMessages = {
   starting: msg('Starting the camera…'),
   scanning: msg('Scanning for a QR code.'),
   stopped: msg('Scanning stopped.'),
   hidden: msg('Scanning stopped because the page was hidden. Press Scan QR code to start again.'),
-  foreign: msg('This QR code is not a coupon. Point the camera at the QR code of a coupon.'),
+  foreign: msg('This is not a coupon. Point the camera at the QR code of a coupon.'),
   blocked: msg('The camera is blocked. Allow it for this site in your browser settings, or type the code instead.'),
   missing: msg('No camera was found on this device. Type the code instead.'),
   busy: msg('The camera is used by another app. Close that app, or type the code instead.'),
@@ -25,9 +33,12 @@ const scanMessages = {
   failed: msg('The camera could not be started. Type the code instead.'),
 };
 
-// The running scan, or null: { stopped, stream, timer, owner, video, canvas, context, foreign }.
+// The running scan, or null: { stopped, stream, timer, owner, video, canvas, context, bannerOn, bannerTimer }.
 let partnerScan = null;
 let scanReaderLoading = null;
+// The result window of a scan, or null: { owner, kind: 'found' | 'done' | 'error', open, ... }.
+// It belongs to one partner place, like the camera.
+let scanDialog = null;
 
 const scanFailure = key => ({ scanKey: key });
 function scanErrorKey(error) {
@@ -103,6 +114,7 @@ function stopPartnerScan(end = {}) {
   partnerScan = null;
   session.stopped = true;
   clearTimeout(session.timer);
+  scanBannerOff(session);
   const video = q('#partner-scan-video');
   if (video.pause) video.pause();
   video.srcObject = null;
@@ -118,10 +130,52 @@ function stopPartnerScan(end = {}) {
 }
 
 // Stops a scan that does not belong to the page or the partner place any more.
+// The same goes for the result window of a scan.
 function syncPartnerScan(page) {
+  const away = page !== 'partner' || !PawsAuth.has('partner');
+  if (scanDialog && (away || scanDialog.owner !== partnerOwner())) closeScanDialog();
   if (!partnerScan) return;
-  if (page !== 'partner' || !PawsAuth.has('partner') || partnerScan.owner !== partnerOwner())
-    stopPartnerScan();
+  if (away || partnerScan.owner !== partnerOwner()) stopPartnerScan();
+}
+
+// A short vibration where the browser has it; without it (an iPhone) nothing happens.
+function scanVibrate(pattern) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function')
+      navigator.vibrate(pattern);
+  } catch {
+    // Vibration is only a hint.
+  }
+}
+
+// The banner over the picture. It appears (and is announced and vibrates) once, stays while
+// foreign codes keep being read, and goes 3 seconds after the last such frame.
+function scanBannerOn(session) {
+  if (!session.bannerOn) {
+    session.bannerOn = true;
+    q('#partner-scan-banner-text').textContent = tr(scanMessages.foreign);
+    q('#partner-scan-banner').hidden = false;
+    scanVibrate(VIBRATE_TWICE);
+  }
+  clearTimeout(session.bannerTimer);
+  session.bannerTimer = setTimeout(() => scanBannerOff(session), SCAN_BANNER_MS);
+}
+function scanBannerOff(session) {
+  clearTimeout(session.bannerTimer);
+  session.bannerTimer = 0;
+  session.bannerOn = false;
+  q('#partner-scan-banner').hidden = true;
+  q('#partner-scan-banner-text').textContent = '';
+}
+
+// So that the banner can be seen on a phone, the picture is scrolled into view.
+function scrollScanIntoView() {
+  const frame = q('#partner-scan-frame');
+  if (!frame || typeof frame.scrollIntoView !== 'function') return;
+  const calm =
+    typeof window.matchMedia === 'function' &&
+    Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  frame.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
 }
 
 async function startPartnerScan() {
@@ -134,13 +188,16 @@ async function startPartnerScan() {
     video: q('#partner-scan-video'),
     canvas: null,
     context: null,
-    foreign: null,
+    bannerOn: false,
+    bannerTimer: 0,
   };
   partnerScan = session;
+  scanBannerOff(session);
   q('#partner-scan').hidden = false;
   q('#partner-scan-start').disabled = true;
   setScanStatus('starting');
-  q('#partner-scan-stop').focus();
+  q('#partner-scan-stop').focus({ preventScroll: true });
+  scrollScanIntoView();
   try {
     const media = typeof navigator === 'undefined' ? null : navigator.mediaDevices;
     if (!media || typeof media.getUserMedia !== 'function')
@@ -205,11 +262,8 @@ function readScanFrame(session) {
 
 function handleScanned(session, text) {
   if (!isCouponCode(text)) {
-    // Said once for each different code, not on every frame. The text is never shown or opened.
-    if (session.foreign !== text) {
-      session.foreign = text;
-      setScanStatus('foreign', true);
-    }
+    // A banner over the picture, once while it stays in view. The text is never shown or opened.
+    scanBannerOn(session);
     return;
   }
   if (!PawsAuth.has('partner') || session.owner !== partnerOwner()) {
@@ -217,10 +271,172 @@ function handleScanned(session, text) {
     return;
   }
   const code = PawsLedger.normalizeCode(text);
-  stopPartnerScan({ focus: 'result' });
+  // Focus goes to the scan button first, so that closing the window brings it back there.
+  stopPartnerScan({ focus: 'start' });
   q('#partner-code').value = code;
-  runPartnerCheck(code);
+  showPartnerView(null); // the result is in the window only
+  const out = partnerCheck(code);
+  openScanDialog(
+    out.ok
+      ? { kind: 'found', code, item: out.item, price: out.price, expiresAt: out.expiresAt }
+      : { kind: 'error', out },
+  );
 }
+
+/* ---- The result window ---- */
+
+const scanHeadings = {
+  not_found: msg('Coupon not found'),
+  already_redeemed: msg('Coupon already used'),
+  expired: msg('Coupon expired'),
+  cancelled: msg('Coupon cancelled'),
+  another_partner: msg('Coupon for another partner'),
+};
+const scanButton = (action, label, secondary) =>
+  '<button class="btn' +
+  (secondary ? ' sec' : '') +
+  '" type="button" data-scan-action="' +
+  action +
+  '">' +
+  esc(tr(label)) +
+  '</button>';
+
+function scanDialogHtml(d) {
+  const good = d.kind !== 'error';
+  let inner;
+  if (d.kind === 'error') {
+    const known = Object.hasOwn(scanHeadings, d.out.reason);
+    inner =
+      '<h2 id="dialog-title">' +
+      esc(tr(known ? scanHeadings[d.out.reason] : msg('This coupon cannot be redeemed'))) +
+      '</h2><p>' +
+      esc(partnerError(d.out)) +
+      '</p><p class="scan-do">' +
+      esc(
+        tr(
+          known && d.out.reason !== 'not_found'
+            ? msg('Do not hand anything over for this coupon.')
+            : msg('Scan again, or type the code by hand.'),
+        ),
+      ) +
+      '</p><div class="scan-actions">' +
+      scanButton('again', msg('Scan again')) +
+      scanButton('type', msg('Type the code'), true) +
+      '</div>';
+  } else if (d.kind === 'done') {
+    inner =
+      '<h2 id="dialog-title">' +
+      esc(tr('Coupon redeemed')) +
+      '</h2><p><b>' +
+      esc(needLabel(d.item)) +
+      '</b></p><p>' +
+      esc(itemKind(d.item) + ' · ' + gelText(d.price)) +
+      '</p><p class="scan-do">' +
+      esc(tr('The coupon cannot be used again.')) +
+      '</p><div class="scan-actions">' +
+      scanButton('again', msg('Scan another coupon')) +
+      scanButton('close', msg('Close'), true) +
+      '</div>';
+  } else {
+    inner =
+      '<h2 id="dialog-title">' +
+      esc(tr('This coupon can be redeemed')) +
+      '</h2><p>' +
+      esc(tr('Hand over')) +
+      ':</p><p><b>' +
+      esc(needLabel(d.item)) +
+      '</b></p><p>' +
+      esc(itemKind(d.item) + ' · ' + gelText(d.price)) +
+      '</p><p>' +
+      esc(tr('Valid until {date}', { date: dateText(d.expiresAt) })) +
+      '</p><p class="scan-do">' +
+      esc(tr('Hand over the item, then confirm. Checking has not changed anything yet.')) +
+      '</p><div class="scan-actions">' +
+      scanButton('redeem', msg('Redeem coupon')) +
+      scanButton('cancel', msg('Cancel'), true) +
+      '</div>';
+  }
+  return (
+    '<div class="scan-result ' +
+    (good ? 'scan-ok' : 'scan-bad') +
+    '"><span class="scan-icon" aria-hidden="true">' +
+    (good ? '✔' : '✖') +
+    '</span>' +
+    inner +
+    '</div>'
+  );
+}
+
+// Shows the window; when it is open already, the same dialog changes in place and focus stays in it.
+function renderScanDialog() {
+  const d = scanDialog;
+  q('#dialog-body').innerHTML = scanDialogHtml(d);
+  if (d.open) q('#dialog').focus();
+  else {
+    d.open = true;
+    showDialog();
+  }
+}
+function openScanDialog(state) {
+  scanDialog = { ...state, owner: partnerOwner(), open: false };
+  scanVibrate(state.kind === 'found' ? VIBRATE_ONCE : VIBRATE_TWICE);
+  renderScanDialog();
+}
+function closeScanDialog() {
+  if (!scanDialog) return false;
+  closeDialog(); // the close hook below forgets the window
+  scanDialog = null;
+  return true;
+}
+// However the dialog is closed (button, Escape, outside click), the window is over.
+dialogCloseHooks.push(() => {
+  scanDialog = null;
+});
+
+// "Redeem coupon" in the window. Pressing it twice redeems once: the second press finds no
+// coupon waiting. A refusal (for example, redeemed in another tab meanwhile) turns it red.
+function redeemScanned() {
+  const d = scanDialog;
+  if (!d || d.kind !== 'found') return null;
+  d.kind = 'working';
+  const out = partnerRedeem(d.code);
+  loadSaved();
+  if (out.ok) {
+    const c = ledger.coupons.find(x => x.id === out.couponId);
+    scanDialog = { ...d, kind: 'done', item: c.item, price: c.price };
+    q('#partner-code').value = '';
+  } else {
+    scanDialog = { ...d, kind: 'error', out };
+    scanVibrate(VIBRATE_TWICE);
+  }
+  renderPartnerRedeemed();
+  renderScanDialog();
+  return out;
+}
+
+document.addEventListener('click', e => {
+  const button = e.target?.closest?.('[data-scan-action]');
+  if (!button || !scanDialog) return;
+  // A result of one partner place is never acted on from another one.
+  if (!PawsAuth.has('partner') || scanDialog.owner !== partnerOwner()) {
+    closeScanDialog();
+    return;
+  }
+  const action = button.dataset.scanAction;
+  if (action === 'redeem') redeemScanned();
+  else if (action === 'again') {
+    closeScanDialog();
+    startPartnerScan();
+  } else if (action === 'type') {
+    closeScanDialog();
+    const input = q('#partner-code');
+    input.focus();
+    if (typeof input.select === 'function') input.select();
+  } else if (action === 'cancel' || action === 'close') {
+    closeScanDialog();
+    q('#partner-scan-start').focus();
+  }
+});
 
 q('#partner-scan-start').addEventListener('click', () => {
   startPartnerScan();

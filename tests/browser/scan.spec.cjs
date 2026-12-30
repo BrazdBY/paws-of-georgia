@@ -102,24 +102,92 @@ test('the camera starts only after the button and is released', async ({ page })
   expect(await cameras(page)).toBe('ended ended');
 });
 
+const notCoupon = {
+  en: 'This is not a coupon. Point the camera at the QR code of a coupon.',
+  ka: 'ეს კუპონი არ არის. კამერა კუპონის QR კოდისკენ მიმართე.',
+  ru: 'Это не купон. Наведите камеру на QR-код купона.',
+};
 for (const language of ['en', 'ka', 'ru'])
-  test('a coupon is read, checked and not redeemed · ' + language, async ({ page }) => {
+  test('a coupon is read, checked in a window and redeemed from it · ' + language, async ({ page }) => {
     const code = await openPartnerDesk(page, language);
     await showToCamera(page, 'https://example.com/not-a-coupon');
     await page.locator('#partner-scan-start').click();
-    const status = page.locator('#partner-scan-status');
-    await expect(status).toHaveClass(/error/);
-    await expect(status).not.toContainText('example.com');
+    // A foreign code: a banner inside the picture, the camera keeps running, nothing is shown in the status line.
+    const banner = page.locator('#partner-scan-banner');
+    await expect(banner).toBeVisible();
+    await expect(banner).toHaveText(new RegExp(notCoupon[language].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    await expect(banner).not.toContainText('example.com');
+    await expect(page.locator('#partner-scan-status')).not.toHaveClass(/error/);
+    const inside = await page.evaluate(() => {
+      const frame = document.querySelector('#partner-scan-frame').getBoundingClientRect(),
+        box = document.querySelector('#partner-scan-banner').getBoundingClientRect();
+      return box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom;
+    });
+    expect(inside).toBe(true);
     expect(await cameras(page)).toBe('live');
     expect(await noSidewaysScroll(page)).toBe(true);
-    // Now the coupon is held in front of the same camera.
+    // The picture was scrolled into view.
+    await expect(page.locator('#partner-scan-frame')).toBeInViewport();
+    // Now the coupon is held in front of the same camera: the banner goes and the green window opens.
     await showToCamera(page, code);
-    await expect(page.locator('[data-partner="redeem"]')).toBeVisible();
+    const dialog = page.locator('#dialog');
+    await expect(page.locator('#overlay')).toHaveClass(/show/);
+    await expect(dialog.locator('.scan-ok')).toBeVisible();
+    await expect(banner).toBeHidden();
     await expect(page.locator('#partner-code')).toHaveValue(code);
-    await expect(page.locator('#partner-result')).toBeFocused();
+    await expect(dialog).toBeFocused();
+    await expect(page.locator('#partner-result')).toBeEmpty();
     expect(await cameras(page)).toBe('ended');
     expect(await page.evaluate(() => ledger.coupons.at(-1).status)).toBe('issued');
     expect(await noSidewaysScroll(page)).toBe(true);
-    await page.locator('[data-partner="redeem"]').click();
+    // Both buttons can be reached on a small phone screen.
+    await expect(dialog.locator('[data-scan-action="redeem"]')).toBeInViewport();
+    await expect(dialog.locator('[data-scan-action="cancel"]')).toBeInViewport();
+    await dialog.locator('[data-scan-action="redeem"]').click();
     expect(await page.evaluate(() => ledger.coupons.at(-1).status)).toBe('redeemed');
+    await expect(dialog.locator('[data-scan-action="again"]')).toBeVisible();
+    await expect(page.locator('#partner-result')).toBeEmpty();
+    // Escape closes it and focus is back on "Scan QR code".
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#overlay')).not.toHaveClass(/show/);
+    await expect(page.locator('#partner-scan-start')).toBeFocused();
   });
+
+test('a coupon that cannot be redeemed opens the red window; the buttons work', async ({ page }) => {
+  const code = await openPartnerDesk(page);
+  await page.evaluate(() => {
+    // Redeemed already, so that the scan finds it used.
+    const out = PawsLedger.redeemCoupon(ledger, {
+      code: ledger.coupons.at(-1).code,
+      partnerId: 'bramblepaw',
+      location: PawsAuth.partnerChoice().location,
+      actor: 'partner-test',
+      now: Date.now(),
+    });
+    savedImpact(records, careEvents, out.state);
+    loadSaved();
+  });
+  await showToCamera(page, code);
+  await page.locator('#partner-scan-start').click();
+  const dialog = page.locator('#dialog');
+  await expect(dialog.locator('.scan-bad')).toBeVisible();
+  await expect(dialog.locator('h2')).toHaveText('Coupon already used');
+  await expect(dialog).toContainText('This coupon was already used at');
+  await expect(page.locator('#partner-result')).toBeEmpty();
+  expect(await cameras(page)).toBe('ended');
+  expect(await noSidewaysScroll(page)).toBe(true);
+  // "Type the code": focus in the code field with its text selected.
+  await dialog.locator('[data-scan-action="type"]').click();
+  await expect(page.locator('#partner-code')).toBeFocused();
+  expect(await page.evaluate(() => {
+    const input = document.querySelector('#partner-code');
+    return input.selectionStart === 0 && input.selectionEnd === input.value.length && input.value.length > 0;
+  })).toBe(true);
+  // "Scan again": the camera starts again.
+  await page.locator('#partner-scan-start').click();
+  await expect(dialog.locator('.scan-bad')).toBeVisible();
+  await dialog.locator('[data-scan-action="again"]').click();
+  await expect(page.locator('#overlay')).not.toHaveClass(/show/);
+  await expect(page.locator('#partner-scan-stop')).toBeFocused();
+  expect(await cameras(page)).toBe('ended ended live');
+});
