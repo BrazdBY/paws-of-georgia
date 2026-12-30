@@ -177,7 +177,10 @@
     <div class="muted" id="partner-scan-privacy">Scanning reads the picture on this device only; no picture is saved or sent anywhere.</div>
     <p class="form-status" id="partner-scan-status" role="status" aria-live="polite"></p>
     <div class="scan-panel" id="partner-scan" hidden>
-     <video id="partner-scan-video" playsinline muted aria-label="Camera picture"></video>
+     <div class="scan-frame" id="partner-scan-frame">
+      <video id="partner-scan-video" playsinline muted aria-label="Camera picture"></video>
+      <div class="scan-banner" id="partner-scan-banner" role="alert" hidden><span class="scan-banner-icon" aria-hidden="true">✖</span><span id="partner-scan-banner-text"></span></div>
+     </div>
      <p class="muted">Hold the QR code of the coupon in front of the camera. The code is checked, not redeemed.</p>
      <button class="btn sec" type="button" id="partner-scan-stop">Stop scanning</button>
     </div>
