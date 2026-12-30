@@ -1263,7 +1263,7 @@ const langKa = {
   'Coupon expired': 'კუპონს ვადა გაუვიდა',
   'Coupon cancelled': 'კუპონი გაუქმებულია',
   'Coupon for another partner': 'კუპონი სხვა პარტნიორისაა',
-  'This coupon cannot be redeemed': 'ეს კუპონი ვერ გამოიყენება',
+  'This coupon cannot be redeemed': 'ამ კუპონის გამოყენება შეუძლებელია',
   'Do not hand anything over for this coupon.': 'ამ კუპონით არაფერი გადასცე.',
   'Scan again, or type the code by hand.': 'სკანირება გაიმეორე ან კოდი ხელით აკრიფე.',
   'Scan again': 'ხელახლა სკანირება',

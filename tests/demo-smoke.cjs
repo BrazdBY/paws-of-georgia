@@ -2843,8 +2843,10 @@ async function scanTests() {
   assert.equal(requests.length, 1);
   assert.equal(panel.hidden, false);
   assert.equal(focused, stopButton);
-  assert.equal(scrolls.length, 2, 'The picture is scrolled into view again');
+  // Each scan scrolls when it starts, and again when the camera has given the picture its height.
+  assert.equal(scrolls.length, 3, 'The picture is scrolled into view again');
   await answer(0, makeStream());
+  assert.equal(scrolls.length, 4, 'And once more at its real height');
   assert.equal(live(), 1);
   assert.equal(banner.hidden, true);
   await press(stopButton);

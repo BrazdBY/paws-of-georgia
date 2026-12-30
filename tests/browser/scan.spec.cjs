@@ -172,6 +172,8 @@ test('a coupon that cannot be redeemed opens the red window; the buttons work', 
   const dialog = page.locator('#dialog');
   await expect(dialog.locator('.scan-bad')).toBeVisible();
   await expect(dialog.locator('h2')).toHaveText('Coupon already used');
+  // The dark red of the window, not the pale grey of other dialogs.
+  await expect(dialog.locator('.scan-result p').first()).toHaveCSS('color', 'rgb(95, 15, 15)');
   await expect(dialog).toContainText('This coupon was already used at');
   await expect(page.locator('#partner-result')).toBeEmpty();
   expect(await cameras(page)).toBe('ended');

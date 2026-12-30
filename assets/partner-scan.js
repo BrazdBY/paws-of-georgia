@@ -218,6 +218,7 @@ async function startPartnerScan() {
     if (video.play) await video.play();
     if (session.stopped) return;
     setScanStatus('scanning');
+    scrollScanIntoView(); // the picture has its real height only now
     session.timer = setTimeout(() => scanTick(session), SCAN_INTERVAL);
   } catch (error) {
     if (session.stopped) return;
