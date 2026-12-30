@@ -78,11 +78,14 @@ function showDialog() {
   document.body.style.overflow = 'hidden';
   q('#dialog').focus();
 }
+// Other scripts can ask to be told when the dialog closes, however it was closed.
+const dialogCloseHooks = [];
 function closeDialog() {
   q('#overlay').classList.remove('show');
   document.body.style.overflow = '';
   if (priorFocus) priorFocus.focus();
   priorFocus = null;
+  dialogCloseHooks.forEach(hook => hook());
 }
 q('#overlay').addEventListener('click', e => {
   if (e.target === q('#overlay')) closeDialog();
