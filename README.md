@@ -7,6 +7,7 @@ Emergency dog rescue fundraising **concept preview**. All activity data, identit
 - [Stage 1 system design](docs/stage-1-system-design.md)
 - [Starter work packages](docs/starter-tasks.md)
 - [Contributor guide](CONTRIBUTING.md)
+- [SDLC guide for AI-assisted development](docs/sdlc/README.md)
 - [Security policy](SECURITY.md)
 - [Maintainer protection checklist](docs/maintainer-setup.md)
 
@@ -67,7 +68,7 @@ The **Transparency** page shows the totals of the demo ledger (received, reserve
 
 ### Social badges
 
-Sign in and open **My badges** from the member bar. Achievements are derived from your simulated allocations and your public demo updates; no actual donation or real outcome is implied. Export a square (1080×1080) or Story (1080×1920) PNG, use the native share sheet for images and links when supported (or copy text/link), or share public links to Facebook, WhatsApp and X. For Instagram, attach the downloaded image manually. Dog photos are included in PNG export when the image host allows cross-origin canvas access; otherwise a branded text card is exported. No private evidence or personal identifiers are included.
+Sign in and open **My badges** from the member bar. Achievements are derived from your simulated allocations and your public demo updates; no actual donation or real outcome is implied. Export a square (1080×1080) or Story (1080×1920) PNG, use the native share sheet for images and links when supported (or copy text/link), or share public links to Facebook, WhatsApp and X. For Instagram, attach the downloaded image manually. Dog photos are stored in this repository and included in the PNG; if a photo cannot be loaded, a branded text card is exported. No private evidence or personal identifiers are included.
 
 ### Languages
 
