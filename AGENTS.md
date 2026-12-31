@@ -22,6 +22,7 @@ This is a static, synthetic-data demo of a dog rescue and fundraising platform. 
 - [Stage 1 design](docs/stage-1-system-design.md): architecture, data model, workflows and security boundaries.
 - [Starter tasks](docs/starter-tasks.md): work packages.
 - [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md): contribution rules.
+- [SDLC guide](docs/sdlc/README.md): process, change recipes, tests and backlog for AI-assisted development.
 - [Maintainer setup](docs/maintainer-setup.md): CI, repository and deployment controls.
 
 Run `node scripts/serve-demo.cjs` (Node 20+, no dependencies). Before submitting changes, run `node scripts/check-demo.cjs`, `node tests/demo-smoke.cjs` and `node tests/server-smoke.cjs`.

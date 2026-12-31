@@ -5,10 +5,9 @@ The current demo is a static prototype. Work against synthetic data, not a live 
 ## Good first issues (independent, low-risk)
 
 - **Mobile caregiver UX:** improve keyboard/camera accessibility, clear progress/error feedback, accessible visibility control; preserve the current demo role flow.
-- **Dog directory:** filtering and accessible navigation by care/adoption state; use fixtures only.
 - **Timeline presentation:** accessible chronological view, photo thumbnails and empty states; no expansion of access permissions.
 - **Catalog:** accessible unit and quantity controls with deterministic cost calculations; keep all output clearly illustrative.
-- **Localization groundwork:** extract interface strings, prepare English/Georgian/Russian translation workflow; no real person data.
+- **Georgian review:** a native speaker checks the texts in `assets/lang-ka.js`; no real person data.
 - **Tests:** add regression tests for route navigation, role switching, unauthorized donor visibility, amount calculations, and photo errors.
 - **Documentation:** improve local setup and contributor accessibility; document platform limitations.
 
